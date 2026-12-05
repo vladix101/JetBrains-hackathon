@@ -409,8 +409,8 @@ Every character has a combo of three hits: `punch`, then the two entries of `com
     {
       "id": "intellij", "name": "IntelliJ IDEA", "title": "The Scientist", "language": "Java/Kotlin",
       "tagline": "Strong, slow start. Predicts everything.",
-      "ui": { "speed": 1, "power": 5, "defense": 5, "range": 3 },
-      "stats": { "hp": 900, "walkSpeed": 4.5, "damageTakenMultiplier": 1.0 },
+      "ui": { "speed": 2, "power": 5, "defense": 5, "range": 3 },
+      "stats": { "hp": 900, "walkSpeed": 5.5, "damageTakenMultiplier": 1.0 },
       "punch": { "damage": 40, "startup": 9, "active": 4, "recovery": 16, "whiffExtraRecovery": 0,
                  "hitbox": { "offsetX": 60, "offsetY": 130, "width": 170, "height": 90 },
                  "hitstun": 14, "blockstun": 9, "pushbackHit": 20, "pushbackBlock": 45 },
@@ -435,17 +435,17 @@ Every character has a combo of three hits: `punch`, then the two entries of `com
     {
       "id": "pycharm", "name": "PyCharm", "title": "Snake Charmer", "language": "Python",
       "tagline": "Slow, long reach. Hypnotizes.",
-      "ui": { "speed": 2, "power": 3, "defense": 3, "range": 5 },
+      "ui": { "speed": 2, "power": 2, "defense": 3, "range": 4 },
       "stats": { "hp": 750, "walkSpeed": 5, "damageTakenMultiplier": 1.0 },
-      "punch": { "damage": 28, "startup": 8, "active": 4, "recovery": 14, "whiffExtraRecovery": 0,
-                 "hitbox": { "offsetX": 60, "offsetY": 120, "width": 250, "height": 70 },
+      "punch": { "damage": 24, "startup": 8, "active": 4, "recovery": 14, "whiffExtraRecovery": 0,
+                 "hitbox": { "offsetX": 60, "offsetY": 120, "width": 200, "height": 70 },
                  "hitstun": 13, "blockstun": 8, "pushbackHit": 20, "pushbackBlock": 40 },
       "combo": [
-        { "damage": 25, "startup": 6, "active": 4, "recovery": 14, "whiffExtraRecovery": 0,
-          "hitbox": { "offsetX": 60, "offsetY": 160, "width": 280, "height": 90 },
+        { "damage": 22, "startup": 6, "active": 4, "recovery": 14, "whiffExtraRecovery": 0,
+          "hitbox": { "offsetX": 60, "offsetY": 160, "width": 230, "height": 90 },
           "hitstun": 16, "blockstun": 8, "pushbackHit": 20, "pushbackBlock": 40 },
-        { "damage": 40, "startup": 10, "active": 5, "recovery": 22, "whiffExtraRecovery": 0,
-          "hitbox": { "offsetX": 60, "offsetY": 140, "width": 470, "height": 90 },
+        { "damage": 34, "startup": 10, "active": 5, "recovery": 22, "whiffExtraRecovery": 0,
+          "hitbox": { "offsetX": 60, "offsetY": 140, "width": 380, "height": 90 },
           "hitstun": 24, "blockstun": 12, "pushbackHit": 140, "pushbackBlock": 60 }
       ],
       "ult": { "id": "snake_charm", "name": "Snake Charm", "kind": "cone",
@@ -622,3 +622,4 @@ Fallback (LAN mode): laptop hotspot or a travel router, open `http://<laptop-ip>
 | 15 | Memory Leak | Decided: a thrown drop; a miss leaves a puddle for 6 s that starts the bleed. Assumed: a blocked drop leaves none, one puddle per player, no new bleed while already bleeding; startup 14, range about 800 | Do those hold up in playtesting? |
 | 16 | Combos | Decided: three hits per character; the third hits of IntelliJ and PyCharm are long-reach melee; a landed combo disables block for 5 s. Assumed: PUNCH chains also on a miss or block; "three hits in a row" means one whole combo, so ults and single punches do not count; the tube splash is visual only; WebStorm's third hit deals damage once (its design shows two flashes); damage, reach and frames are first values | Do those hold up in playtesting? |
 | 17 | WebStorm balance | Decided: WebStorm was weaker than CLion in everything, so async / await was buffed (damage 140 → 180, warning 54 → 45 frames); its stats are unchanged. At 45 frames the slowest fighters can barely walk out of it from the center | Is it now too strong against IntelliJ and PyCharm? |
+| 18 | IntelliJ and PyCharm balance | Decided: IntelliJ lost because it was too slow, so its walk speed went from 4.5 to 5.5; PyCharm's punch and combo were weakened (damage 28/25/40 → 24/22/34, hitbox width 250/280/470 → 200/230/380), its ult unchanged. PyCharm is now the slowest walker | Do those hold up in playtesting? |

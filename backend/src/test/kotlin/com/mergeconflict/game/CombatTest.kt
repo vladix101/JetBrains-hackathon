@@ -223,7 +223,7 @@ class CombatTest {
         val before = m.p1.x
         m.setInput(1, RIGHT)
         m.step()
-        assertEquals(4.5 * 0.7, m.p1.x - before, 0.01)
+        assertEquals(5.5 * 0.7, m.p1.x - before, 0.01)
         m.setInput(1, 0)
 
         m.run(299)
