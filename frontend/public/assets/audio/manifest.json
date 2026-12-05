@@ -1,1 +1,14 @@
-{ "sfx": {}, "music": {} }
+{
+  "sfx": {
+    "hit": "punch.mp3",
+    "hit_finisher": "third-punch.mp3",
+    "ult_pycharm": "pycharm.mp3",
+    "ult_intellij": "intellij.mp3",
+    "ult_webstorm": "webstorm.mp3",
+    "ult_clion": "clion.mp3"
+  },
+  "music": {
+    "lobby": "loop-ZaSelect.ogg",
+    "fight": "loop2-ZaFight.ogg"
+  }
+}

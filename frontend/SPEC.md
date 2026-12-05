@@ -131,5 +131,7 @@ A state takes its frames either from a `row` of the sheet or from its own strip 
 
 ### 7.5 Audio
 
-- Web Audio; preload everything up front. SFX: hit, block, whoosh (punch), ult-start (one per character), KO, round start, UI. Music: lobby loop, fight loop, result sting. Missing files are silently skipped (TBD design).
-- `assets/audio/manifest.json` lists what exists: `{ "sfx": { "hit": "hit.ogg" }, "music": { "lobby": "lobby.ogg" } }`. Names: `hit`, `block`, `whoosh`, `ult_<characterId>`, `ko`, `round_start`, `ui`; music `lobby`, `fight`, `result`. No sounds are delivered yet. They are loaded when the page opens. Browsers block audio until a click or key press, so for sound without one, start the display's Chrome with `--autoplay-policy=no-user-gesture-required`.
+- Web Audio; preload everything up front. SFX: hit, finisher hit (the third combo hit landing), block, whoosh (punch), ult-start (one per character), KO, round start, UI. Music: lobby loop, fight loop, result sting. Missing files are silently skipped.
+- `assets/audio/manifest.json` lists what exists: `{ "sfx": { "hit": "hit.ogg" }, "music": { "lobby": "lobby.ogg" } }`. Names: `hit`, `hit_finisher`, `block`, `whoosh`, `ult_<characterId>`, `ko`, `round_start`, `ui`; music `lobby`, `fight`, `result`. The `lobby` loop also plays in character and arena select; loading is quiet.
+- Delivered: `hit`, `hit_finisher`, one voice line per character as `ult_<characterId>`, and the `lobby` and `fight` loops. TBD (design): `block`, `whoosh`, `ko`, `round_start`, `ui` and the `result` sting.
+- Sounds are loaded when the page opens. Browsers block audio until a click or key press, so for sound without one, start the display's Chrome with `--autoplay-policy=no-user-gesture-required`.

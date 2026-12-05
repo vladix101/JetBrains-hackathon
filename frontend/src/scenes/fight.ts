@@ -111,7 +111,9 @@ export class FightScene implements Scene {
           const blocked = ev.e === 'block';
           this.vfx.spark(ev.x ?? 0, FLOOR_Y - (ev.y ?? 0), blocked, now);
           if (!blocked) this.vfx.shake(14, 160, now);
-          audio.play(ev.e);
+          // The third hit of a combo lands with its own sound.
+          const finisher = !blocked && snap.f.some((f) => f.slot !== ev.slot && f.combo === 3);
+          audio.play(finisher ? 'hit_finisher' : ev.e);
           break;
         }
         case 'status_on':
