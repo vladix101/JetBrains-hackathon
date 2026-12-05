@@ -17,6 +17,7 @@ export interface CharacterDef {
   tagline: string;
   ui: { speed: number; power: number; defense: number; range: number };
   punch: { startup: number; active: number; recovery: number; hitbox: Hitbox };
+  victory: { title: string; message: string };
   ult: {
     name: string;
     kind: 'dash' | 'projectile' | 'cone' | 'delayed_strike';
@@ -53,6 +54,7 @@ function placeholder(id: CharacterId): CharacterDef {
     ui: { speed: 0, power: 0, defense: 0, range: 0 },
     punch: { startup: 0, active: 0, recovery: 0, hitbox: { offsetX: 0, offsetY: 0, width: 0, height: 0 } },
     ult: { name: '', kind: 'dash', startup: 0 },
+    victory: { title: '', message: '' },
   };
 }
 

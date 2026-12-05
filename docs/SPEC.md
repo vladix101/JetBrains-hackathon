@@ -300,7 +300,8 @@ Jump physics: `vy = +jumpVelocity` at takeoff, `vy -= gravity` per tick, land wh
 
 ### 4.5 Damage, block, meter
 
-- Unblocked hit: `damage * defender.damageTakenMultiplier * attacker warm-up factor`, rounded.
+- Unblocked hit: `damage * damageMultiplier * defender.damageTakenMultiplier * attacker warm-up factor`, rounded.
+- `damageMultiplier` (`globals.json`, 2.0) scales all damage: punches, ults, chip and LEAK ticks. The damage values in `characters.json` are before it. Raise it if rounds still run out of time.
 - Blocked hit on a blockable attack: `damage * blockChipRatio` (0.15) and `blockstun`. Attacks flagged `unblockable` / `ignoresBlock` ignore the block state.
 - Ult meter 0–100. Gain: `+meterPerDamageDealt * damage` for the attacker, `+meterPerDamageTaken * damage` for the defender (applies to blocked chip too, using chip damage). Meter is **not** gained from DoT.
 - Moving also fills the meter, slowly: `meterPerSecondMoving` (2.0, so 50 s of constant movement from empty) while walking either way or jumping. Only real displacement counts: standing, blocking, pushing into a wall, hitstop, intro and KO give nothing.
@@ -313,7 +314,7 @@ Jump physics: `vy = +jumpVelocity` at takeoff, `vy -= gravity` per tick, land wh
 
 - ASSUMPTION: best of 3 (`roundsToWin = 2`), 45 s per round.
 - Round: `INTRO` (120 frames, "Round N" then "FIGHT!") → `FIGHT` → `KO` (150 frames, banner "K.O." / "Time out").
-- Timeout: the larger share of one's own max HP (`hp / maxHp`) wins the round, not the larger number. Equal shares, or both fighters KO'd on the same tick: the round is replayed once; if that also ties, a server-side coin flip picks the round winner (either slot). Between rounds HP is restored to full and the ult meter resets to 0, so rounds are independent (ASSUMPTION, see Section 11).
+- Timeout: the larger share of one's own max HP (`hp / maxHp`) wins the round, not the larger number. Equal shares, or both fighters KO'd on the same tick: the round is replayed once; if that also ties, a server-side coin flip picks the round winner (either slot). Between rounds HP is restored to full. The ult meter carries over to the next round of the same match (a replayed round too) and starts at 0 in a new match.
 - Match ends when a slot reaches `roundsToWin`. Then phase `RESULT`.
 
 ### 4.7 Statuses
@@ -337,7 +338,8 @@ Jump physics: `vy = +jumpVelocity` at takeoff, `vy -= gravity` per tick, land wh
                "hurtbox": { "width": 120, "height": 300 }, "pushbox": { "width": 100, "height": 300 } },
   "combat": { "blockChipRatio": 0.15, "hitstopHit": 5, "hitstopBlock": 3, "stunLockGraceFrames": 8,
               "ultMeterMax": 100, "meterPerDamageDealt": 0.15, "meterPerDamageTaken": 0.25, "meterPerSecondMoving": 2.0,
-              "lowHpRatio": 0.25, "inputBufferFrames": 4, "backWalkMultiplier": 0.6 },
+              "lowHpRatio": 0.25, "inputBufferFrames": 4, "backWalkMultiplier": 0.6,
+              "damageMultiplier": 2.0 },
   "match": { "roundsToWin": 2, "roundSeconds": 45, "introFrames": 120, "koFrames": 150 },
   "timing": { "lobbyBannerMs": 2000, "selectIdleKickMs": 300000, "afterLockMs": 1500,
               "loadingMinMs": 7000, "resultMinMs": 12000, "idleKickMs": 300000,
@@ -369,7 +371,8 @@ Hitbox convention (facing right, mirrored when facing left): `offsetX` = distanc
                "status": { "name": "LEAK", "durationFrames": 480, "tickDamage": 10, "tickEvery": 60 },
                "hitstun": 16, "blockstun": 10, "pushbackHit": 80, "pushbackBlock": 50 },
       "passive": null,
-      "defeat": { "error": "Segmentation fault (core dumped)", "traits": "fastest, misses hurt", "message": "Pick your shots." }
+      "defeat": { "error": "Segmentation fault (core dumped)", "traits": "fastest, misses hurt", "message": "Pick your shots." },
+      "victory": { "title": "Exit code 0", "message": "Fast, clean, nothing leaked on your side." }
     },
     {
       "id": "intellij", "name": "IntelliJ IDEA", "title": "The Scientist", "language": "Java/Kotlin",
@@ -386,7 +389,8 @@ Hitbox convention (facing right, mirrored when facing left): `offsetX` = distanc
                "hitstun": 24, "blockstun": 14, "pushbackHit": 120, "pushbackBlock": 70 },
       "passive": { "id": "warmup", "name": "JIT warm-up", "status": "WARMUP",
                    "durationFrames": 600, "startFactorSpeed": 0.7, "startFactorDamage": 0.8 },
-      "defeat": { "error": "NullPointerException", "traits": "strong, slow start", "message": "You attacked before warmup. Block first." }
+      "defeat": { "error": "NullPointerException", "traits": "strong, slow start", "message": "You attacked before warmup. Block first." },
+      "victory": { "title": "0 errors, 0 warnings", "message": "Fully warmed up and unstoppable." }
     },
     {
       "id": "pycharm", "name": "PyCharm", "title": "Snake Charmer", "language": "Python",
@@ -403,7 +407,8 @@ Hitbox convention (facing right, mirrored when facing left): `offsetX` = distanc
                "status": { "name": "REVERSED", "durationFrames": 240 },
                "hitstun": 10, "blockstun": 0, "pushbackHit": 0, "pushbackBlock": 0 },
       "passive": null,
-      "defeat": { "error": "IndentationError", "traits": "slow, long range", "message": "Too slow up close. Keep your distance." }
+      "defeat": { "error": "IndentationError", "traits": "slow, long range", "message": "Too slow up close. Keep your distance." },
+      "victory": { "title": "All tests passed", "message": "Charmed them from a safe distance." }
     },
     {
       "id": "webstorm", "name": "WebStorm", "title": "Storm Spirit", "language": "JavaScript/TypeScript",
@@ -419,7 +424,8 @@ Hitbox convention (facing right, mirrored when facing left): `offsetX` = distanc
                "damage": 140, "blockable": false,
                "hitstun": 22, "blockstun": 0, "pushbackHit": 40, "pushbackBlock": 0 },
       "passive": null,
-      "defeat": { "error": "undefined is not a function", "traits": "fast, weak defense", "message": "Hit and run." }
+      "defeat": { "error": "undefined is not a function", "traits": "fast, weak defense", "message": "Hit and run." },
+      "victory": { "title": "Promise fulfilled", "message": "You never stood still long enough to get hit." }
     }
   ]
 }
@@ -459,7 +465,7 @@ Shown on the loading screen (random, one per match) and optionally on the result
 }
 ```
 
-Per-character "why you lost" content lives in `characters.json` (`defeat`), not here.
+Per-character "why you lost" (`defeat`) and winner (`victory`) texts live in `characters.json`, not here. The `victory` texts are placeholders (TBD design).
 
 ---
 
@@ -550,7 +556,7 @@ Fallback (LAN mode): laptop hotspot or a travel router, open `http://<laptop-ip>
 | 5 | Reward / funnel | Link button on both phones; winner gets a code only if a codes file is provided | What does JetBrains actually offer (unique codes, one shared link, QR)? Final URL? |
 | 6 | Art format | Spritesheet strips per state, with fallbacks | Will designers deliver full animations or only static poses? (Static poses already work via the fallback.) |
 | 7 | Solo play | Not in v1 | Do you want a bot for visitors who arrive alone (stretch)? |
-| 8 | Meter between rounds | Resets to 0 each round | Carry over instead? |
+| 8 | Meter between rounds | Decided: carries over within a match | None |
 | 9 | HUD/timer visual design | Placeholder | TBD design |
 | 10 | Tip wording | The 10 sourced tips from `temp-assets/tips.ts` (see `tips.md`) | Check tip 4 ("double-tap Ctrl") on macOS before the demo. Add control tips for first-time players? |
 | 11 | Idle kick | A lone player waiting in the lobby loses the slot after `idleKickMs` (5 min), since nothing can be locked yet | Stop the timer while there is no challenger? |

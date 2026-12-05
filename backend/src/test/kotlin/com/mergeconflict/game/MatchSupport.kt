@@ -1,6 +1,7 @@
 package com.mergeconflict.game
 
 import com.mergeconflict.data.CharacterId
+import com.mergeconflict.data.Globals
 import com.mergeconflict.testData
 import kotlin.random.Random
 
@@ -11,13 +12,17 @@ const val PUNCH = InputBits.PUNCH
 const val ULT = InputBits.ULT
 const val DOWN = InputBits.DOWN
 
+/** The real settings without the damage scaling, so tests can compare with characters.json. */
+val baseGlobals = testData.globals.let { it.copy(combat = it.combat.copy(damageMultiplier = 1.0)) }
+
 /** A match that has already left the intro. */
 fun fight(
     p1: CharacterId = CharacterId.CLION,
     p2: CharacterId = CharacterId.PYCHARM,
     random: Random = Random(1),
+    globals: Globals = baseGlobals,
 ): Match {
-    val match = Match(testData.globals, testData.character(p1), testData.character(p2), random)
+    val match = Match(globals, testData.character(p1), testData.character(p2), random)
     match.skipIntro()
     return match
 }

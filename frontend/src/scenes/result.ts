@@ -1,4 +1,5 @@
-// Result (7.2): build successful / failed, the loser's defeat animation and why they lost.
+// Result (7.2): build successful / failed, the loser's defeat animation, why they lost and why
+// the winner won.
 
 import type { Slot } from '@merge-conflict/shared/constants';
 import type { ResultPhase } from '@merge-conflict/shared/protocol';
@@ -7,7 +8,10 @@ import { COLOR, dim, panel, paragraph, secondsLeft, slotColor, text, WIDTH } fro
 import { msToTicks, type Scene, type SceneContext } from './scene';
 
 const FEET_Y = 600;
-const ERROR_AFTER_MS = 1200;
+const PANELS_AFTER_MS = 1200;
+const PANEL_W = 760;
+const PANEL_Y = 660;
+const fighterX = (slot: Slot) => (slot === 1 ? 480 : WIDTH - 480);
 
 export class ResultScene implements Scene {
   private startedAt = performance.now();
@@ -28,7 +32,7 @@ export class ResultScene implements Scene {
     for (const slot of [1, 2] as Slot[]) {
       const id = slot === 1 ? p1 : p2;
       const won = slot === winnerSlot;
-      const cx = slot === 1 ? 480 : WIDTH - 480;
+      const cx = fighterX(slot);
       text(ctx, won ? 'Build successful' : 'Build failed', cx, 130, {
         size: 76, color: won ? COLOR.good : COLOR.bad,
       });
@@ -48,29 +52,48 @@ export class ResultScene implements Scene {
 
     text(ctx, `${rounds[0]} : ${rounds[1]}`, WIDTH / 2, 340, { size: 90 });
 
-    if (elapsedMs >= ERROR_AFTER_MS) this.drawError(ctx, loser);
+    if (elapsedMs >= PANELS_AFTER_MS) {
+      const winner = characters()[fighters[winnerSlot === 1 ? '1' : '2'].characterId];
+      this.drawError(ctx, loser);
+      this.drawSuccess(ctx, winnerSlot, winner.victory);
+    }
     text(ctx, `Next fight in ${secondsLeft(this.state.untilMs)}`, WIDTH / 2, 1008, { size: 32, color: COLOR.muted });
   }
 
   /** An IDE style error pop-up. */
   private drawError(ctx: CanvasRenderingContext2D, loser: ResultPhase['loser']): void {
-    const x = 360;
-    const w = WIDTH - 720;
-    const cx = WIDTH / 2;
-    panel(ctx, x, 660, w, 300, COLOR.bad, 'rgba(30,31,34,0.97)');
-    ctx.fillStyle = '#3c3f41';
-    ctx.fillRect(x + 6, 666, w - 12, 52);
-    ctx.fillStyle = COLOR.bad;
-    ctx.beginPath();
-    ctx.arc(x + 40, 692, 14, 0, Math.PI * 2);
-    ctx.fill();
-    text(ctx, '!', x + 40, 693, { size: 20, outline: false });
-    text(ctx, `P${loser.slot} threw an exception`, x + 68, 693, {
-      size: 24, align: 'left', color: COLOR.muted, outline: false,
-    });
-    text(ctx, loser.defeat.error, cx, 762, { size: 48, color: '#ff6b68', maxWidth: w - 60 });
+    const cx = fighterX(loser.slot);
+    const w = PANEL_W;
+    this.drawWindow(ctx, cx, COLOR.bad, '!', `P${loser.slot} threw an exception`);
+    text(ctx, loser.defeat.error, cx, 762, { size: 40, color: '#ff6b68', maxWidth: w - 60 });
     text(ctx, 'WHY YOU LOST', cx, 822, { size: 24, color: COLOR.warn });
     text(ctx, loser.defeat.traits, cx, 862, { size: 28, color: COLOR.muted, maxWidth: w - 60 });
-    paragraph(ctx, loser.defeat.message, cx, 912, w - 80, { size: 34 });
+    paragraph(ctx, loser.defeat.message, cx, 912, w - 80, { size: 30 });
+  }
+
+  /** The winner's counterpart of the error pop-up. */
+  private drawSuccess(
+    ctx: CanvasRenderingContext2D, slot: Slot, victory: { title: string; message: string },
+  ): void {
+    const cx = fighterX(slot);
+    this.drawWindow(ctx, cx, COLOR.good, '✓', `P${slot} passed all checks`);
+    text(ctx, victory.title, cx, 762, { size: 40, color: COLOR.good, maxWidth: PANEL_W - 60 });
+    text(ctx, 'WHY YOU WON', cx, 822, { size: 24, color: COLOR.warn });
+    paragraph(ctx, victory.message, cx, 882, PANEL_W - 80, { size: 30 });
+  }
+
+  private drawWindow(
+    ctx: CanvasRenderingContext2D, cx: number, color: string, icon: string, title: string,
+  ): void {
+    const x = cx - PANEL_W / 2;
+    panel(ctx, x, PANEL_Y, PANEL_W, 300, color, 'rgba(30,31,34,0.97)');
+    ctx.fillStyle = '#3c3f41';
+    ctx.fillRect(x + 6, PANEL_Y + 6, PANEL_W - 12, 52);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(x + 40, PANEL_Y + 32, 14, 0, Math.PI * 2);
+    ctx.fill();
+    text(ctx, icon, x + 40, PANEL_Y + 33, { size: 20, outline: false });
+    text(ctx, title, x + 68, PANEL_Y + 33, { size: 24, align: 'left', color: COLOR.muted, outline: false });
   }
 }

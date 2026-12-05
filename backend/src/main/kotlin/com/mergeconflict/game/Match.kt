@@ -111,7 +111,8 @@ class Match(
         // 7. Statuses.
         for (f in fighters) {
             val result = f.statuses.tick()
-            if (result.damage > 0) f.hp = (f.hp - result.damage).coerceAtLeast(0)
+            val damage = (result.damage * globals.combat.damageMultiplier).roundToInt()
+            if (damage > 0) f.hp = (f.hp - damage).coerceAtLeast(0)
             for (name in result.expired) {
                 val type = if (name == StatusName.WARMUP) EventType.warmup_done else EventType.status_off
                 events += GameEvent(type, slot = f.slot, status = name)

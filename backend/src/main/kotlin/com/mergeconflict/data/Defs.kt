@@ -49,6 +49,8 @@ data class CombatDef(
     val meterPerSecondMoving: Double,
    
     val lowHpRatio: Double, val inputBufferFrames: Int, val backWalkMultiplier: Double,
+    /** Scales all damage: punches, ults, chip and damage over time. */
+    val damageMultiplier: Double,
 )
 
 @Serializable
@@ -185,11 +187,15 @@ data class PassiveDef(
 @Serializable
 data class DefeatDef(val error: String, val traits: String, val message: String)
 
+/** What the display shows for the winner. */
+@Serializable
+data class VictoryDef(val title: String, val message: String)
+
 @Serializable
 data class CharacterDef(
     val id: CharacterId, val name: String, val title: String, val language: String, val tagline: String,
     val ui: UiDef, val stats: StatsDef, val punch: PunchDef, val ult: UltDef,
-    val passive: PassiveDef?, val defeat: DefeatDef,
+    val passive: PassiveDef?, val defeat: DefeatDef, val victory: VictoryDef,
 )
 
 @Serializable
@@ -269,6 +275,7 @@ object DataLoader {
         check(g.physics.pushbox.width in 0.0..(g.arena.maxX - g.arena.minX), f) { "pushbox.width must fit the arena" }
         check(g.combat.ultMeterMax > 0, f) { "ultMeterMax must be positive" }
         check(g.combat.meterPerSecondMoving >= 0, f) { "meterPerSecondMoving must not be negative" }
+        check(g.combat.damageMultiplier > 0, f) { "damageMultiplier must be positive" }
         check(g.combat.blockChipRatio in 0.0..1.0, f) { "blockChipRatio must be 0..1" }
         check(
             listOf(g.combat.hitstopHit, g.combat.hitstopBlock, g.combat.stunLockGraceFrames, g.combat.inputBufferFrames)

@@ -55,7 +55,7 @@ class Fighter(val slot: Int, val def: CharacterDef, private val globals: Globals
         vy = 0.0
         facing = spawnFacing
         hp = def.stats.hp
-        meter = 0.0
+        // The ult meter is kept: it carries over to the next round (Section 4.6).
         statuses.clear()
         graceFrames = 0
         enter(FighterState.IDLE)

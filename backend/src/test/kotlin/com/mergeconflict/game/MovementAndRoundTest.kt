@@ -9,7 +9,7 @@ import kotlin.test.assertTrue
 class MovementAndRoundTest {
     @Test
     fun `fighters spawn facing each other and inputs do nothing during the intro`() {
-        val m = Match(com.mergeconflict.testData.globals, com.mergeconflict.testData.character(CLION),
+        val m = Match(baseGlobals, com.mergeconflict.testData.character(CLION),
             com.mergeconflict.testData.character(CLION))
         assertEquals(listOf(560.0, 1360.0), m.fighters.map { it.x })
         assertEquals(listOf(1, -1), m.fighters.map { it.facing })
@@ -124,16 +124,18 @@ class MovementAndRoundTest {
     }
 
     @Test
-    fun `winning two rounds wins the match and rounds are independent`() {
+    fun `winning two rounds wins the match, restoring hp but keeping the ult meter`() {
         val m = fight()
         m.chargeUlt(1)
+        m.p2.meter = 40.0
         m.p2.hp = 0
         m.step()
         assertEquals(FighterState.KO, m.p2.state)
         m.run(m.globals.match.koFrames)
         assertEquals(2, m.roundNumber)
         assertEquals(750, m.p2.hp)
-        assertEquals(0.0, m.p1.meter)
+        assertEquals(m.globals.combat.ultMeterMax, m.p1.meter)
+        assertEquals(40.0, m.p2.meter)
         m.skipIntro()
         m.p2.hp = 0
         m.step()

@@ -13,7 +13,7 @@ Section numbers are shared across all spec files, so "Section 3" or "9.1" mean t
 - **Virtual resolution 1920×1080**, scaled to fit the window with letterboxing. Keep important UI inside a **5% safe margin** (TV overscan).
 - `requestAnimationFrame` renders the latest server state every frame; no client simulation, no interpolation needed at 60 Hz snapshots.
 - Hidden cursor, `F` toggles fullscreen, `M` mutes, `?debug=1` shows hit/hurt boxes, tick, snapshot rate, and connection RTT.
-- First screen is a **"Click to start"** overlay (audio autoplay unlock). After it, the scene follows the server.
+- No start screen: the page follows the server as soon as it loads. Sound plays at once if the browser allows autoplay, otherwise from the first click or key press (see 7.5).
 - Look: pixel arcade, as in the character select design. Every scene is drawn on the one canvas over the Terminal Arena (darkened outside the fight). Big titles use the design's color font (CC BY 3.0, `assets/fonts/`, license files stay next to it); everything else is JetBrains Mono.
 - Auto-reconnect with backoff (200 ms → 2 s). While disconnected show a "Reconnecting…" overlay; on reconnect the server resends the current phase.
 - `?dev=1` (only if the server reports `dev:true`): keyboard acts as two virtual controllers via `devInput` — P1: `A/D/W` move, `S` block, `J` punch, `K` ult; P2: `←/→/↑` move, `↓` block, `1` punch, `2` ult.
@@ -29,7 +29,7 @@ Section numbers are shared across all spec files, so "Section 3" or "9.1" mean t
 - A small corner text `Queue: N` when `queueLength > 0`, and a small generic QR (`/play/`) "Scan to join the queue" is always visible in the corner during LOBBY and FIGHT.
 
 **Character select**
-- Shows both players' current choice and lock state (`LOCKED IN`), portraits with names, titles, ult name, and the four stat bars (`ui` values). No countdown: nothing is picked automatically.
+- **Picks are secret on the big screen.** Each side shows only a `?` and `CHOOSING...` or `LOCKED IN`; the characters first appear in the fight. (The phones still show the opponent's pick, [phone spec](../phone/SPEC.md) 8.2.1.) No countdown: nothing is picked automatically.
 
 **Loading**
 - Design: `temp-assets/LoadingScene.ts`, ported to the canvas at the same 1920×1080 coordinates. Black with a banded radial glow, `LOADING` with animated dots, a "Tip of the Day" panel and a mock progress bar. No matchup, branding or arena.
@@ -57,7 +57,7 @@ Section numbers are shared across all spec files, so "Section 3" or "9.1" mean t
 
 **Result**
 - Winner side: `Build successful` (green). Loser side: `Build failed` (red).
-- Play the loser's character-specific defeat animation, then show an IDE-style error popup with `defeat.error` (e.g. `NullPointerException`), followed by a "Why you lost" panel: `traits` and `message`. Keep on screen at least `resultMinMs`.
+- Play the loser's character-specific defeat animation, then show two IDE-style panels, each under its own fighter. Loser: `defeat.error` (e.g. `NullPointerException`) with "Why you lost": `traits` and `message`. Winner: the winning character's `victory.title` and `victory.message` under "Why you won" (read from `/api/characters`). Keep on screen at least `resultMinMs`.
 - Show a countdown "Next fight in N" until `untilMs`.
 
 ### 7.3 Join URL construction (important)
@@ -121,4 +121,4 @@ A state takes its frames either from a `row` of the sheet or from its own strip 
 ### 7.5 Audio
 
 - Web Audio; preload everything up front. SFX: hit, block, whoosh (punch), ult-start (one per character), KO, round start, UI. Music: lobby loop, fight loop, result sting. Missing files are silently skipped (TBD design).
-- `assets/audio/manifest.json` lists what exists: `{ "sfx": { "hit": "hit.ogg" }, "music": { "lobby": "lobby.ogg" } }`. Names: `hit`, `block`, `whoosh`, `ult_<characterId>`, `ko`, `round_start`, `ui`; music `lobby`, `fight`, `result`. No sounds are delivered yet. They are loaded on the "Click to start" gesture.
+- `assets/audio/manifest.json` lists what exists: `{ "sfx": { "hit": "hit.ogg" }, "music": { "lobby": "lobby.ogg" } }`. Names: `hit`, `block`, `whoosh`, `ult_<characterId>`, `ko`, `round_start`, `ui`; music `lobby`, `fight`, `result`. No sounds are delivered yet. They are loaded when the page opens. Browsers block audio until a click or key press, so for sound without one, start the display's Chrome with `--autoplay-policy=no-user-gesture-required`.

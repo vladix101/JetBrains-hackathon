@@ -16,7 +16,8 @@
                "status": { "name": "LEAK", "durationFrames": 480, "tickDamage": 10, "tickEvery": 60 },
                "hitstun": 16, "blockstun": 10, "pushbackHit": 80, "pushbackBlock": 50 },
       "passive": null,
-      "defeat": { "error": "Segmentation fault (core dumped)", "traits": "fastest, misses hurt", "message": "Pick your shots." }
+      "defeat": { "error": "Segmentation fault (core dumped)", "traits": "fastest, misses hurt", "message": "Pick your shots." },
+      "victory": { "title": "Exit code 0", "message": "Fast, clean, nothing leaked on your side." }
     },
     {
       "id": "intellij", "name": "IntelliJ IDEA", "title": "The Scientist", "language": "Java/Kotlin",
@@ -33,7 +34,8 @@
                "hitstun": 24, "blockstun": 14, "pushbackHit": 120, "pushbackBlock": 70 },
       "passive": { "id": "warmup", "name": "JIT warm-up", "status": "WARMUP",
                    "durationFrames": 600, "startFactorSpeed": 0.7, "startFactorDamage": 0.8 },
-      "defeat": { "error": "NullPointerException", "traits": "strong, slow start", "message": "You attacked before warmup. Block first." }
+      "defeat": { "error": "NullPointerException", "traits": "strong, slow start", "message": "You attacked before warmup. Block first." },
+      "victory": { "title": "0 errors, 0 warnings", "message": "Fully warmed up and unstoppable." }
     },
     {
       "id": "pycharm", "name": "PyCharm", "title": "Snake Charmer", "language": "Python",
@@ -50,7 +52,8 @@
                "status": { "name": "REVERSED", "durationFrames": 240 },
                "hitstun": 10, "blockstun": 0, "pushbackHit": 0, "pushbackBlock": 0 },
       "passive": null,
-      "defeat": { "error": "IndentationError", "traits": "slow, long range", "message": "Too slow up close. Keep your distance." }
+      "defeat": { "error": "IndentationError", "traits": "slow, long range", "message": "Too slow up close. Keep your distance." },
+      "victory": { "title": "All tests passed", "message": "Charmed them from a safe distance." }
     },
     {
       "id": "webstorm", "name": "WebStorm", "title": "Storm Spirit", "language": "JavaScript/TypeScript",
@@ -66,7 +69,8 @@
                "damage": 140, "blockable": false,
                "hitstun": 22, "blockstun": 0, "pushbackHit": 40, "pushbackBlock": 0 },
       "passive": null,
-      "defeat": { "error": "undefined is not a function", "traits": "fast, weak defense", "message": "Hit and run." }
+      "defeat": { "error": "undefined is not a function", "traits": "fast, weak defense", "message": "Hit and run." },
+      "victory": { "title": "Promise fulfilled", "message": "You never stood still long enough to get hit." }
     }
   ]
 }

@@ -46,7 +46,6 @@ const context: SceneContext = {
 
 let scene: Scene | null = null;
 let connected = false;
-let started = false;
 /** The queue length is only sent in the lobby; fights show the last one known. */
 let queueLength = 0;
 
@@ -103,20 +102,14 @@ function frame(now: number): void {
     dim(ctx, 0.7);
     text(ctx, 'Reconnecting…', WIDTH / 2, HEIGHT / 2, { size: 70, color: COLOR.warn });
   }
-  if (!started) {
-    dim(ctx, 0.85);
-    text(ctx, 'MERGE CONFLICT', WIDTH / 2, 420, { size: 140, title: true });
-    if (Math.floor(now / 600) % 2 === 0) text(ctx, 'Click to start', WIDTH / 2, 660, { size: 60 });
-  }
   debug?.draw(ctx, now);
   requestAnimationFrame(frame);
 }
 
-addEventListener('pointerdown', () => {
-  started = true;
-  void audio.unlock();
-});
+// No start screen (7.1). Browsers that block autoplay let the sound in on the first click or key.
+addEventListener('pointerdown', () => audio.resume());
 addEventListener('keydown', (e) => {
+  audio.resume();
   if (e.repeat) return;
   if (e.code === 'KeyM') audio.toggleMute();
   if (e.code === 'KeyF') {
@@ -125,6 +118,7 @@ addEventListener('keydown', (e) => {
   }
 });
 
+void audio.start();
 void loadFonts();
 void loadArt().then((art) => (sprites.art = art));
 void loadCharacters().then((loaded) => (characters = loaded));

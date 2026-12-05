@@ -162,6 +162,17 @@ class CombatTest {
     }
 
     @Test
+    fun `the global damage multiplier scales punches and the meter they give`() {
+        val doubled = baseGlobals.copy(combat = baseGlobals.combat.copy(damageMultiplier = 2.0))
+        val m = fight(globals = doubled)
+        m.place(700.0, 860.0)
+        m.tap(1, PUNCH)
+        m.run(4)
+        assertEquals(750 - 50, m.p2.hp)
+        assertEquals(50 * 0.15, m.p1.meter, 1e-9)
+    }
+
+    @Test
     fun `mutual hits on the same tick both land`() {
         val m = fight(CLION, CLION)
         m.place(700.0, 860.0)

@@ -15,16 +15,20 @@ export class Audio {
   private wantedMusic: Music | null = null;
   private muted = false;
 
-  /** Must be called from a user gesture (autoplay unlock). */
-  async unlock(): Promise<void> {
+  /** Loads the sounds. Without autoplay permission they stay silent until `resume`. */
+  async start(): Promise<void> {
     if (this.context) return;
     this.context = new AudioContext();
     this.master = this.context.createGain();
     this.master.gain.value = this.muted ? 0 : 1;
     this.master.connect(this.context.destination);
-    await this.context.resume();
     await this.load();
     this.startMusic();
+  }
+
+  /** Call from a user gesture (autoplay unlock). */
+  resume(): void {
+    if (this.context?.state === 'suspended') void this.context.resume();
   }
 
   private async load(): Promise<void> {
@@ -52,7 +56,8 @@ export class Audio {
 
   play(name: string): void {
     const buffer = this.buffers.get(name);
-    if (!buffer || !this.context || !this.master) return;
+    // While suspended, effects would pile up and all play at once on resume.
+    if (!buffer || this.context?.state !== 'running' || !this.master) return;
     const source = this.context.createBufferSource();
     source.buffer = buffer;
     source.connect(this.master);

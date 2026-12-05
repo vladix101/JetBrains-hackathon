@@ -93,7 +93,8 @@ object Combat {
     }
 
     fun damage(base: Int, attacker: Fighter, defender: Fighter, blocked: Boolean, g: Globals): Int {
-        val full = base * defender.def.stats.damageTakenMultiplier * attacker.statuses.damageFactor
+        val full = base * g.combat.damageMultiplier *
+            defender.def.stats.damageTakenMultiplier * attacker.statuses.damageFactor
         return (if (blocked) full * g.combat.blockChipRatio else full).roundToInt()
     }
 

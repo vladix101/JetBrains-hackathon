@@ -23,7 +23,7 @@ class UltTest {
             hitbox = HitboxDef(0.0, 0.0, 180.0, 140.0), damage = 35, blockable = true, status = leak.status,
             hitstun = 16, blockstun = 10, pushbackHit = 80.0, pushbackBlock = 50.0,
         )
-        val match = Match(testData.globals, clion.copy(ult = dash), testData.character(PYCHARM))
+        val match = Match(baseGlobals, clion.copy(ult = dash), testData.character(PYCHARM))
         match.skipIntro()
         return match
     }
@@ -102,6 +102,19 @@ class UltTest {
         assertEquals(hp - 80, m.p2.hp)
         assertEquals(meter, m.p2.meter)
         assertEquals(StatusName.LEAK, events.of(EventType.status_off).single().status)
+    }
+
+    @Test
+    fun `the global damage multiplier scales leak ticks too`() {
+        val doubled = baseGlobals.copy(combat = baseGlobals.combat.copy(damageMultiplier = 2.0))
+        val m = fight(CLION, PYCHARM, globals = doubled)
+        m.place(700.0, 900.0)
+        m.chargeUlt(1)
+        m.tap(1, ULT)
+        m.run(20)
+        val hp = m.p2.hp
+        m.run(500)
+        assertEquals(hp - 160, m.p2.hp)
     }
 
     @Test
