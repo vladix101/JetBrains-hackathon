@@ -19,6 +19,7 @@ import com.mergeconflict.net.ServerMessage
 import com.mergeconflict.net.YouMessage
 import com.mergeconflict.net.YouStatus
 import com.mergeconflict.testData
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import kotlin.io.path.readText
@@ -195,6 +196,17 @@ class GameStateTest {
         pass(timing.queueConfirmMs)
         assertEquals("idle_timeout", c.you.reason)
         assertEquals(1, d.you.slot)
+    }
+
+    @Test
+    fun `a heartbeat does not answer for a promoted player`() {
+        val a = join("a", 1)
+        join("b", 2)
+        val c = join("c")
+        a.say(ControllerMessage.Leave)
+        c.say(ControllerMessage.Ping(JsonPrimitive(1), auto = true))
+        pass(timing.queueConfirmMs)
+        assertEquals("idle_timeout", c.you.reason)
     }
 
     @Test

@@ -13,6 +13,7 @@ import com.mergeconflict.net.PhaseMessage
 import com.mergeconflict.net.PongMessage
 import com.mergeconflict.net.YouMessage
 import com.mergeconflict.net.YouStatus
+import org.slf4j.LoggerFactory
 import kotlin.random.Random
 
 private const val MAX_CLIENT_ID_LENGTH = 100
@@ -29,6 +30,8 @@ class GameState(
     winnerStays: Boolean = false,
     random: Random = Random.Default,
 ) : Audience {
+    private val log = LoggerFactory.getLogger(GameState::class.java)
+
     private class Controller(val port: ClientPort) {
         var clientId: String? = null
         var lastSeq = Long.MIN_VALUE
@@ -72,10 +75,18 @@ class GameState(
         // A newer connection of the same person may already have replaced this one.
         if (byClientId[clientId] !== controller) return
         byClientId.remove(clientId)
+        log.info("Phone {} disconnected ({})", shortId(clientId), place(clientId))
         releaseInput(clientId)
         lobby.disconnect(clientId, clock.nowMs(), flow.timing)
         update()
     }
+
+    /** Enough of the clientId to tell phones apart in the log. */
+    private fun shortId(clientId: String) = clientId.take(8)
+
+    private fun place(clientId: String) = lobby.slotOf(clientId)?.let { "player $it" }
+        ?: lobby.queuePosition(clientId)?.let { "#$it in line" }
+        ?: "idle"
 
     private fun releaseInput(clientId: String) {
         lobby.slotOf(clientId)?.let { flow.input(it, 0) }
@@ -90,7 +101,8 @@ class GameState(
         } else {
             // Nothing but hello is accepted from a stranger.
             val clientId = controller.clientId ?: return
-            lobby.confirm(clientId)
+            // A heartbeat only shows that the page is open, not that anyone is looking at it.
+            if (message !is ControllerMessage.Ping || !message.auto) lobby.confirm(clientId)
             handle(controller, clientId, message)
         }
         update()
@@ -143,6 +155,7 @@ class GameState(
         }
 
         byClientId[clientId]?.let { previous ->
+            log.info("Phone {} opened a new connection, closing the old one", shortId(clientId))
             controllers.remove(previous.port.id)
             reject(previous.port, "replaced", "Opened somewhere else.")
             releaseInput(clientId)

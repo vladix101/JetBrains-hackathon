@@ -65,7 +65,7 @@ On startup log: the bound port, detected LAN IPv4 addresses, and the three URLs 
   - Same `clientId` already known: re-attach to its previous slot/queue position (reconnect), cancel its grace timer.
 - The lobby shows `READY` for an occupied slot (`P1 READY ✓`). When both slots are occupied: banner `LETS_FIGHT` for `lobbyBannerMs`, then `CHARACTER_SELECT`.
 - A disconnected controller keeps its slot for `reconnectGraceMs` (8 s), then the slot is freed and the queue head is promoted. In `FIGHT`, a disconnect pauses the match up to the grace period, then the disconnected player forfeits (opponent wins, `reason:"forfeit"`).
-- **Idle kick:** occupying a slot without locking a character within `idleKickMs` (5 min), or being promoted from the queue and not responding within `queueConfirmMs` (20 s; any message from the phone counts), frees the slot with `you{IDLE, reason:"idle_timeout"}` and promotes the next in queue.
+- **Idle kick:** occupying a slot without locking a character within `idleKickMs` (5 min), or being promoted from the queue and not responding within `queueConfirmMs` (20 s; any message from the phone counts, except a heartbeat `ping{auto:true}`), frees the slot with `you{IDLE, reason:"idle_timeout"}` and promotes the next in queue.
 - Queue promotion happens whenever a slot frees in LOBBY or when a match ends. Promoted phones receive `you{SLOT, slot}` and a short vibration (`haptic`).
 - After `RESULT` (≥ `resultMinMs`) both slots are released (unless `WINNER_STAYS`), queue head → P1, next → P2, others keep their order. Players from the finished match who want to play again send `queue` (the result screen has a button) and go to the back.
 
@@ -106,7 +106,8 @@ How the rules above are applied:
 
 - Reject or ignore: messages from a controller not owning the slot referenced, `select` outside CHARACTER_SELECT, unknown characters, malformed JSON (log, drop, keep the socket unless frames are oversize).
 - Input bits are masked to the 6 defined bits.
-- WebSocket ping/pong every 15 s, timeout 30 s.
+- WebSocket ping/pong every 5 s, timeout 10 s, so a phone that vanished is noticed quickly.
+- A phone's disconnect and a second connection with the same `clientId` are logged at INFO (first 8 characters of the `clientId`).
 - Never throw out of the actor loop: catch per-message, log, continue.
 - Controller messages before `hello` are ignored. A wrong protocol version gets `error{code:"protocol_version"}`, an invalid `hello` (blank or over-long `clientId`, bad slot) gets `error{code:"bad_message"}`; both close the socket.
 - The 120 msgs/s limit applies to every connection, display included.

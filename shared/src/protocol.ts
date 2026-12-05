@@ -10,7 +10,8 @@ export type C2S =
   | { t: 'input'; seq: number; bits: number }
   | { t: 'queue' }
   | { t: 'leave' }
-  | { t: 'ping'; ts: number };
+  /** `auto`: a heartbeat sent by the page itself, not a sign that the player is there. */
+  | { t: 'ping'; ts: number; auto?: boolean };
 
 export interface LobbyPhase {
   t: 'phase';

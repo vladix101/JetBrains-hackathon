@@ -72,6 +72,8 @@ class Connection(override val id: Long, private val session: WebSocketSession) :
     /** Runs until the socket is closed or this coroutine is cancelled. */
     suspend fun writeLoop() {
         for (signal in wake) {
+            // Read first: whatever was sent before close() is then sure to go out before the close.
+            val closing = closeReason
             while (true) {
                 val next = control.tryReceive().getOrNull()
                     ?: snapshot.getAndSet(null)?.let { SnapMessage(it) }
@@ -79,7 +81,7 @@ class Connection(override val id: Long, private val session: WebSocketSession) :
                     ?: break
                 session.send(Frame.Text(encode(next)))
             }
-            closeReason?.let {
+            closing?.let {
                 session.close(CloseReason(CloseReason.Codes.NORMAL, it))
                 return
             }

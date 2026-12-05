@@ -66,7 +66,7 @@ sealed interface ControllerMessage {
 
     @Serializable
     @SerialName("ping")
-    data class Ping(val ts: JsonPrimitive) : ControllerMessage
+    data class Ping(val ts: JsonPrimitive, val auto: Boolean = false) : ControllerMessage
 }
 
 /** Section 3.5, D2S. */

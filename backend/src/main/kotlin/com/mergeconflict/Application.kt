@@ -50,8 +50,9 @@ fun Application.mergeConflict(config: AppConfig, data: DataStore, rewards: Rewar
     monitor.subscribe(ApplicationStopping) { actor.stop() }
 
     install(WebSockets) {
-        pingPeriod = 15.seconds
-        timeout = 30.seconds
+        // Short, so a phone that vanished is noticed before it is given a slot.
+        pingPeriod = 5.seconds
+        timeout = 10.seconds
         maxFrameSize = MAX_FRAME_BYTES
     }
     install(ContentNegotiation) {

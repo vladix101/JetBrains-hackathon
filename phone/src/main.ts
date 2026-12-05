@@ -105,8 +105,10 @@ document.addEventListener('contextmenu', (e) => e.preventDefault());
 document.addEventListener('gesturestart', (e) => e.preventDefault());
 document.addEventListener('dblclick', (e) => e.preventDefault());
 
-// Pings only for the debug RTT: any message counts as player activity (6.4).
-if (debug) setInterval(() => connection.send({ t: 'ping', ts: Date.now() }), 2000);
+// Back from another app or a locked screen: check the socket now, not at the next heartbeat.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') connection.beat();
+});
 
 keepAwake();
 fullscreenOnTap();

@@ -143,9 +143,10 @@ type C2S =
   | { t: "input"; seq: number; bits: number }                      // level-triggered: sent when bits change
   | { t: "queue" }                                                 // join queue (e.g. after a match)
   | { t: "leave" }                                                 // free my slot / leave queue
-  | { t: "ping"; ts: number }
+  | { t: "ping"; ts: number; auto?: boolean }
 ```
 
+- `ping` with `auto: true` is the phone's heartbeat (every 2 s, see [`phone/SPEC.md`](../phone/SPEC.md), 8.1). The server answers it with `pong` like any `ping`, but it does not count as player activity.
 - `clientId`: random UUID stored in the phone's `localStorage` (fallbacks: `sessionStorage`, memory). It identifies a person across reconnects.
 - `input` is **level-triggered**: the server keeps the last `bits` per slot and applies them every tick. Send on change, plus a keepalive every 2 s. Ignore a message whose `seq` is lower than the last seen. Rate limit: drop silently above 120 msgs/s per client.
 - A press and release that both arrive between two ticks still counts as a press. `seq` is tracked per connection.

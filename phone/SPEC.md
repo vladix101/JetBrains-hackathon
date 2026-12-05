@@ -13,7 +13,8 @@ Section numbers are shared across all spec files, so "Section 3" or "9.1" mean t
 
 - Route `/play/`. Mobile-first, plain TypeScript. Works in mobile Chrome and Safari. Landscape is the primary orientation for the fight.
 - Required behavior: `<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">`, `touch-action: none` on the controller surface, `overscroll-behavior: none`, `user-select: none`, `-webkit-touch-callout: none`, `contextmenu` prevented, no double-tap zoom. Use **Pointer Events** with multi-touch (thumb 1 on the stick, thumb 2 on buttons simultaneously).
-- On load: read `?slot=` from the URL, generate/read `clientId`, connect to `/ws/controller`, send `hello`. Reconnect automatically with the same `clientId`; on reconnect the server restores the state. The exception is `error{code:"replaced"}` (the same `clientId` connected somewhere else, usually a second tab): the phone stays disconnected, or the two would keep kicking each other off. `Use here` reconnects and takes over.
+- On load: read `?slot=` from the URL, generate/read `clientId`, connect to `/ws/controller`, send `hello`. Reconnect automatically with the same `clientId`; on reconnect the server restores the state. The exception is `error{code:"replaced"}` (the same `clientId` connected somewhere else, usually a second tab): the phone stays disconnected, or the two would keep kicking each other off. `Use here` reconnects and takes over. The close reason `replaced` counts the same as the error message.
+- Heartbeat: a phone that slept or changed networks can hold a socket that looks open but delivers nothing, leaving a stale screen (for example "in line" after being promoted). While connected the phone sends `ping{auto:true}` every 2 s, and at once when the page becomes visible again. If one stays unanswered for 6 s (any message counts as an answer), the phone drops the socket, shows "Connecting…" and reconnects.
 - Keep the screen awake with the `nosleep.js` package: it uses `navigator.wakeLock` where available (needs HTTPS, so works through a tunnel) and on plain HTTP (LAN mode) falls back to a hidden looping video, best effort. It is enabled on the first tap.
 - Fullscreen: on touch devices the page asks for fullscreen on the first tap (browsers do not allow it on load), and again on the next tap if the user leaves it. Tapping a link does not trigger it. iPhone Safari has no page fullscreen; there it is fullscreen only when opened from the Home Screen.
 - Haptics: `navigator.vibrate` where available (Android). Never rely on it.
@@ -35,7 +36,7 @@ Section numbers are shared across all spec files, so "Section 3" or "9.1" mean t
 | FIGHT | The controller (8.3) |
 | RESULT | "Build successful" / "Build failed", for the loser the `defeat` panel (error, traits, message), a funnel button (`funnel.label` → opens `funnel.url` in a new tab), the winner's `code` if present (tap to copy), a `Play again` button (sends `queue`) |
 
-**ASSUMPTION:** `I'm here` button. A promoted phone has nothing to send while it waits in the lobby, so the server would drop it after `queueConfirmMs` (6.4). The button sends one `ping`, which counts as a response. The phone therefore sends `ping` only for this button and for `?debug=1`; with the debug overlay on, the 2 s pings also count, so such a phone never hits that timeout.
+**ASSUMPTION:** `I'm here` button. A promoted phone has nothing to send while it waits in the lobby, so the server would drop it after `queueConfirmMs` (6.4). The button sends one `ping` without `auto`, which counts as a response. The heartbeat (8.1) does not count.
 
 **ASSUMPTION:** the result screen stays up after the match. When the server frees the slot (`you.status = IDLE` without `reason: "idle_timeout"`), a phone that just finished a match keeps showing its result, so the funnel button, reward code and `Play again` stay reachable. It leaves the result when the player is queued, is promoted again or is kicked for idling.
 
@@ -79,4 +80,4 @@ Design source: `temp-assets/LoadingScene.ts`. Rebuilt in HTML/CSS, not Phaser. I
 
 ### 8.4 Controller tests
 
-Vitest unit tests for the stick-to-bits mapping (dead zone, diagonals, thresholds) and the input sender (change-only sending, keepalive, reset on blur). `?debug=1` shows live `bits`, RTT (from `ping`/`pong` every 2 s), and `seq`.
+Vitest unit tests for the stick-to-bits mapping (dead zone, diagonals, thresholds) and the input sender (change-only sending, keepalive, reset on blur). `?debug=1` shows live `bits`, RTT (from the heartbeat's `ping`/`pong`), and `seq`.
