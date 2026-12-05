@@ -461,17 +461,17 @@ Every character has a combo of three hits: `punch`, then the two entries of `com
     {
       "id": "webstorm", "name": "WebStorm", "title": "Storm Spirit", "language": "JavaScript/TypeScript",
       "tagline": "Fast and fragile. Hit and run.",
-      "ui": { "speed": 4, "power": 2, "defense": 1, "range": 3 },
+      "ui": { "speed": 4, "power": 4, "defense": 1, "range": 3 },
       "stats": { "hp": 650, "walkSpeed": 8, "damageTakenMultiplier": 1.25 },
-      "punch": { "damage": 22, "startup": 4, "active": 3, "recovery": 10, "whiffExtraRecovery": 0,
-                 "hitbox": { "offsetX": 60, "offsetY": 130, "width": 150, "height": 80 },
+      "punch": { "damage": 30, "startup": 4, "active": 3, "recovery": 10, "whiffExtraRecovery": 0,
+                 "hitbox": { "offsetX": 60, "offsetY": 130, "width": 180, "height": 80 },
                  "hitstun": 12, "blockstun": 8, "pushbackHit": 20, "pushbackBlock": 40 },
       "combo": [
-        { "damage": 20, "startup": 5, "active": 3, "recovery": 10, "whiffExtraRecovery": 0,
-          "hitbox": { "offsetX": 60, "offsetY": 130, "width": 180, "height": 80 },
+        { "damage": 28, "startup": 5, "active": 3, "recovery": 10, "whiffExtraRecovery": 0,
+          "hitbox": { "offsetX": 60, "offsetY": 130, "width": 220, "height": 80 },
           "hitstun": 14, "blockstun": 8, "pushbackHit": 20, "pushbackBlock": 40 },
-        { "damage": 36, "startup": 8, "active": 8, "recovery": 14, "whiffExtraRecovery": 0,
-          "hitbox": { "offsetX": 60, "offsetY": 120, "width": 220, "height": 100 },
+        { "damage": 48, "startup": 8, "active": 8, "recovery": 14, "whiffExtraRecovery": 0,
+          "hitbox": { "offsetX": 60, "offsetY": 120, "width": 260, "height": 100 },
           "hitstun": 24, "blockstun": 12, "pushbackHit": 140, "pushbackBlock": 60 }
       ],
       "ult": { "id": "async_await", "name": "async / await", "kind": "delayed_strike",
@@ -621,5 +621,5 @@ Fallback (LAN mode): laptop hotspot or a travel router, open `http://<laptop-ip>
 | 14 | Boilerplate projectile | 420 tall, above the jump height of about 350, so it can only be blocked | Intended? |
 | 15 | Memory Leak | Decided: a thrown drop; a miss leaves a puddle for 6 s that starts the bleed. Assumed: a blocked drop leaves none, one puddle per player, no new bleed while already bleeding; startup 14, range about 800 | Do those hold up in playtesting? |
 | 16 | Combos | Decided: three hits per character; the third hits of IntelliJ and PyCharm are long-reach melee; a landed combo disables block for 5 s. Assumed: PUNCH chains also on a miss or block; "three hits in a row" means one whole combo, so ults and single punches do not count; the tube splash is visual only; WebStorm's third hit deals damage once (its design shows two flashes); damage, reach and frames are first values | Do those hold up in playtesting? |
-| 17 | WebStorm balance | Decided: WebStorm was weaker than CLion in everything, so async / await was buffed (damage 140 → 180, warning 54 → 45 frames); its stats are unchanged. At 45 frames the slowest fighters can barely walk out of it from the center | Is it now too strong against IntelliJ and PyCharm? |
+| 17 | WebStorm balance | Decided: WebStorm was weaker than CLion in everything, so async / await was buffed (damage 140 → 180, warning 54 → 45 frames); then, as that was not enough, its punch and combo too (damage 22/20/36 → 30/28/48, hitbox width 150/180/220 → 180/220/260). HP, damage taken and walk speed are unchanged: low defense, good speed, great power, medium range. At 45 frames the slowest fighters can barely walk out of it from the center | Is it now too strong? |
 | 18 | IntelliJ and PyCharm balance | Decided: IntelliJ lost because it was too slow, so its walk speed went from 4.5 to 5.5; PyCharm's punch and combo were weakened (damage 28/25/40 → 24/22/34, hitbox width 250/280/470 → 200/230/380), its ult unchanged. PyCharm is now the slowest walker | Do those hold up in playtesting? |
