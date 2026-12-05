@@ -17,9 +17,10 @@ import { idleScreen } from './screens/idle';
 import { loadingScreen } from './screens/loading';
 import { lobbyScreen } from './screens/lobby';
 import { queueScreen } from './screens/queue';
+import { replacedScreen } from './screens/replaced';
 import { resultScreen } from './screens/result';
 import type { Screen, ScreenContext } from './screens/screen';
-import { applyMessage, initialState, isKicked, selectScreen, setConnected, type ScreenName } from './state';
+import { applyMessage, initialState, isKicked, reclaim, selectScreen, setConnected, type ScreenName } from './state';
 import { keepAwake } from './wakeLock';
 import './style.css';
 import './theme.css';
@@ -58,7 +59,8 @@ const connection = new Connection(url, {
     state = setConnected(state, false);
     render();
   },
-  shouldReconnect: () => !isKicked(state),
+  // Reconnecting after `replaced` would kick the other tab, which would kick this one, forever.
+  shouldReconnect: () => !isKicked(state) && !state.replaced,
 });
 
 const input = new InputSender({
@@ -73,6 +75,11 @@ const context: ScreenContext = {
 
 const factories: Record<ScreenName, () => Screen> = {
   connecting: connectingScreen,
+  replaced: () => replacedScreen(() => {
+    state = reclaim(state);
+    render();
+    connection.connect();
+  }),
   queue: queueScreen,
   idle: idleScreen,
   lobby: () => lobbyScreen(context),

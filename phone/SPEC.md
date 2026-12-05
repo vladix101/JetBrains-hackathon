@@ -13,7 +13,7 @@ Section numbers are shared across all spec files, so "Section 3" or "9.1" mean t
 
 - Route `/play/`. Mobile-first, plain TypeScript. Works in mobile Chrome and Safari. Landscape is the primary orientation for the fight.
 - Required behavior: `<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">`, `touch-action: none` on the controller surface, `overscroll-behavior: none`, `user-select: none`, `-webkit-touch-callout: none`, `contextmenu` prevented, no double-tap zoom. Use **Pointer Events** with multi-touch (thumb 1 on the stick, thumb 2 on buttons simultaneously).
-- On load: read `?slot=` from the URL, generate/read `clientId`, connect to `/ws/controller`, send `hello`. Reconnect automatically with the same `clientId`; on reconnect the server restores the state.
+- On load: read `?slot=` from the URL, generate/read `clientId`, connect to `/ws/controller`, send `hello`. Reconnect automatically with the same `clientId`; on reconnect the server restores the state. The exception is `error{code:"replaced"}` (the same `clientId` connected somewhere else, usually a second tab): the phone stays disconnected, or the two would keep kicking each other off. `Use here` reconnects and takes over.
 - Keep the screen awake with the `nosleep.js` package: it uses `navigator.wakeLock` where available (needs HTTPS, so works through a tunnel) and on plain HTTP (LAN mode) falls back to a hidden looping video, best effort. It is enabled on the first tap.
 - Fullscreen: on touch devices the page asks for fullscreen on the first tap (browsers do not allow it on load), and again on the next tap if the user leaves it. Tapping a link does not trigger it. iPhone Safari has no page fullscreen; there it is fullscreen only when opened from the Home Screen.
 - Haptics: `navigator.vibrate` where available (Android). Never rely on it.
@@ -25,6 +25,7 @@ Section numbers are shared across all spec files, so "Section 3" or "9.1" mean t
 | Server state | Screen |
 |---|---|
 | connecting | "Connecting…" |
+| `error.code = "replaced"` | "Opened somewhere else." and a `Use here` button (8.1) |
 | `you.status = QUEUED` | "You're #N in line" with live position; promoted → vibration + "You're up! You are Player N" and an `I'm here` button (see below) |
 | `you.status = IDLE` (kicked) | "Timed out. Scan the QR code again." |
 | LOBBY (slot held) | "You are P1 — waiting for challenger…" |

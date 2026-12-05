@@ -1,6 +1,6 @@
 import type { ResultPhase, S2CController } from '@merge-conflict/shared/protocol';
 import { describe, expect, it } from 'vitest';
-import { applyMessage, initialState, selectScreen, setConnected, type AppState } from '../src/state';
+import { applyMessage, initialState, reclaim, selectScreen, setConnected, type AppState } from '../src/state';
 
 const connected = setConnected(initialState, true);
 const run = (...messages: S2CController[]): AppState => messages.reduce(applyMessage, connected);
@@ -74,5 +74,18 @@ describe('screen selection', () => {
   it('returns to connecting on a drop, except after a kick', () => {
     expect(selectScreen(setConnected(run(slot, fight), false))).toBe('connecting');
     expect(selectScreen(setConnected(run(kicked), false))).toBe('idle');
+  });
+
+  it('stays replaced after the drop until the player takes the tab back', () => {
+    const replaced: S2CController = { t: 'error', code: 'replaced', message: 'Opened somewhere else.' };
+    const dropped = setConnected(run(slot, fight, replaced), false);
+    expect(dropped.replaced).toBe(true);
+    expect(selectScreen(dropped)).toBe('replaced');
+    expect(selectScreen(reclaim(dropped))).toBe('connecting');
+  });
+
+  it('keeps reconnecting after any other error', () => {
+    const full: S2CController = { t: 'error', code: 'queue_full', message: 'full' };
+    expect(run(full).replaced).toBe(false);
   });
 });

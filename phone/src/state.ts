@@ -19,6 +19,8 @@ export interface AppState {
   hud: HudMessage | null;
   finished: FinishedMatch | null;
   error: string | null;
+  /** Another tab took over this clientId; stay disconnected until the player takes it back. */
+  replaced: boolean;
   /** True from a queue promotion until the player confirms or the match moves on. */
   promoted: boolean;
   wasQueued: boolean;
@@ -31,16 +33,22 @@ export const initialState: AppState = {
   hud: null,
   finished: null,
   error: null,
+  replaced: false,
   promoted: false,
   wasQueued: false,
 };
 
 export type ScreenName =
-  | 'connecting' | 'queue' | 'idle' | 'lobby'
+  | 'connecting' | 'replaced' | 'queue' | 'idle' | 'lobby'
   | 'characterSelect' | 'arenaSelect' | 'loading' | 'fight' | 'result';
 
 export function isKicked(state: AppState): boolean {
   return state.you?.status === 'IDLE' && state.you.reason === 'idle_timeout';
+}
+
+/** The player wants to play in this tab again. */
+export function reclaim(state: AppState): AppState {
+  return { ...state, replaced: false, error: null };
 }
 
 export function setConnected(state: AppState, connected: boolean): AppState {
@@ -60,7 +68,7 @@ export function applyMessage(state: AppState, msg: S2CController): AppState {
     case 'hud':
       return { ...state, hud: msg };
     case 'error':
-      return { ...state, error: msg.message };
+      return { ...state, error: msg.message, replaced: state.replaced || msg.code === 'replaced' };
     default:
       return state;
   }
@@ -101,6 +109,7 @@ function applyPhase(state: AppState, phase: PhaseMessage): AppState {
 }
 
 export function selectScreen(state: AppState): ScreenName {
+  if (state.replaced) return 'replaced';
   if (isKicked(state)) return 'idle';
   const { you, phase, finished } = state;
   if (!state.connected || !you) return 'connecting';

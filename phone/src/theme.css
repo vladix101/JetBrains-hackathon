@@ -6,7 +6,7 @@
  * Nothing in the TypeScript depends on anything here. Layout that the controls
  * need lives in style.css. Hooks available to the design:
  *
- *   screens    .screen--connecting | queue | idle | lobby | select | loading | fight | result
+ *   screens    .screen--connecting | replaced | queue | idle | lobby | select | loading | fight | result
  *   select     .select__badge .select__title .select__opponent .panel .stat__block
  *              .spotlight .fighter[data-offset] .nameplate .arrow .select__ready .scanlines
  *              [data-character] on the screen and on each fighter
