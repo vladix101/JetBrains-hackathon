@@ -13,7 +13,7 @@ import kotlin.io.path.readText
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
-private val CONTROLLER = setOf("hello", "select", "lock", "input", "queue", "leave", "ping")
+private val CONTROLLER = setOf("hello", "select", "selectArena", "lock", "input", "queue", "leave", "ping")
 private val SERVER = setOf("you", "phase", "hud", "haptic", "pong", "error", "snap")
 
 class ContractTest {

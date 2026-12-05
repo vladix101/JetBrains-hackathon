@@ -73,7 +73,7 @@ How the rules above are applied:
 
 - In `LOBBY` nobody waits in line while a slot is free: the first connected person in the queue takes it, also right after saying hello (for example from the queue-only `/play/` link). Someone seated the moment they join gets no confirm timer and no haptic.
 - The `idleKickMs` timer only runs in `LOBBY` and restarts when the match returns there; character select has its own, much longer limit (6.5). As written, it also kicks a lone player who is waiting for a challenger (main spec, Section 11).
-- Losing a player in `CHARACTER_SELECT` or `LOADING` (leave, or grace expired) returns to `LOBBY`; the other player keeps the slot.
+- Losing a player in `CHARACTER_SELECT`, `ARENA_SELECT` or `LOADING` (leave, or grace expired) returns to `LOBBY`; the other player keeps the slot.
 - Queued phones have the same reconnect grace. A disconnected one keeps its place but is skipped for promotion.
 - Sending `leave` during `FIGHT` forfeits immediately. Both players then get `you.reason = "forfeit"`.
 - `queue` during `RESULT` gives up the slot at once and joins the back of the line (ignored for the winner with `WINNER_STAYS`).
@@ -83,10 +83,16 @@ How the rules above are applied:
 ### 6.5 Character select
 
 - Each player sends `select` freely (changes allowed until locked) and `lock{locked:true}`. Unlock allowed until both are locked.
-- Both locked → wait `afterLockMs` (1500) → `LOADING`.
+- Both locked → wait `afterLockMs` (1500) → `ARENA_SELECT`.
 - Nobody is ever locked in automatically. The phase lasts until both players lock, or one is gone (back to `LOBBY`).
 - A player who has not locked and sends no `select` or `lock` for `selectIdleKickMs` (5 min) is removed with `you{IDLE, reason:"idle_timeout"}`. A locked player waiting for the opponent is never removed. No countdown is sent to clients.
 - ASSUMPTION: both players may pick the same character (mirror match). The display tints P2's sprite (hue shift) so the fighters are distinguishable.
+
+### 6.5.1 Arena select
+
+- Same rules as character select, with `selectArena` in place of `select`: free changes until locked, `lock`, no automatic pick, the same `selectIdleKickMs` removal. The idle timers restart on entry. A `lock` without an arena is ignored.
+- Both locked → the arena is decided at once and sent as `outcome`. Same choice: that arena, `shuffled:false`, `ms` = `afterLockMs`. Different choices: one of **the two chosen**, at random with equal odds, `shuffled:true`, `ms` = `arenaShuffleMs` (4500). After `ms` → `LOADING`.
+- The arena changes no rules; the server only stores it and sends it in `LOADING`, `FIGHT` and `RESULT`.
 
 ### 6.6 Loading and result
 

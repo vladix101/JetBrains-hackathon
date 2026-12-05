@@ -30,8 +30,9 @@ Tagline on screen: **MERGE CONFLICT — Resolve it with your fists.**
 1. Big screen shows the lobby with two QR codes (left = P1, right = P2).
 2. Two people scan, phones become controllers. Everyone else who scans waits in a queue.
 3. Players pick a character on their phones and lock in.
-4. Loading screen with tips (Clash-Royale style), then the fight (best of 3 rounds, ASSUMPTION).
-5. Result screen: `Build successful` / `Build failed`, a character-specific defeat error, a "why you lost" tip, and on the phones a funnel link to JetBrains (optional reward for the winner).
+4. Players pick an arena the same way. The same pick is played; two different picks are shuffled.
+5. Loading screen with tips (Clash-Royale style), then the fight (best of 3 rounds, ASSUMPTION).
+6. Result screen: `Build successful` / `Build failed`, a character-specific defeat error, a "why you lost" tip, and on the phones a funnel link to JetBrains (optional reward for the winner).
 
 **Characters (4, final):** IntelliJ IDEA, PyCharm, WebStorm, CLion.
 
@@ -124,8 +125,9 @@ All messages are JSON objects with a string discriminator field `t`. Unknown fie
 
 ```
 INPUT BITS:  LEFT=1  RIGHT=2  UP=4  PUNCH=8  ULT=16  DOWN=32
-Phase:       LOBBY | CHARACTER_SELECT | LOADING | FIGHT | RESULT
+Phase:       LOBBY | CHARACTER_SELECT | ARENA_SELECT | LOADING | FIGHT | RESULT
 CharacterId: "intellij" | "pycharm" | "webstorm" | "clion"
+ArenaId:     "city" | "terminal"
 FighterState:IDLE | WALK | BACK (backward walk) | BLOCK | JUMP | PUNCH | ULT | HITSTUN | BLOCKSTUN | KO | WIN
 Status:      REVERSED | LEAK | WARMUP | GUARD_BROKEN
 ```
@@ -136,7 +138,8 @@ Status:      REVERSED | LEAK | WARMUP | GUARD_BROKEN
 type C2S =
   | { t: "hello"; v: 1; clientId: string; slot: 1 | 2 | null }   // first message after connect
   | { t: "select"; characterId: CharacterId }                      // only valid in CHARACTER_SELECT
-  | { t: "lock"; locked: boolean }                                 // "ready"; both locked => proceed
+  | { t: "selectArena"; arenaId: ArenaId }                         // only valid in ARENA_SELECT
+  | { t: "lock"; locked: boolean }                                 // "ready" in either select phase; both locked => proceed
   | { t: "input"; seq: number; bits: number }                      // level-triggered: sent when bits change
   | { t: "queue" }                                                 // join queue (e.g. after a match)
   | { t: "leave" }                                                 // free my slot / leave queue
@@ -193,15 +196,21 @@ On connect (and reconnect) the server immediately sends the current `phase` (and
   slots: [{ slot:1, characterId: CharacterId|null, locked: boolean },
           { slot:2, characterId: CharacterId|null, locked: boolean }] }
 
+// ARENA_SELECT
+{ t:"phase", phase:"ARENA_SELECT",
+  slots: [{ slot:1, arenaId: ArenaId|null, locked: boolean },
+          { slot:2, arenaId: ArenaId|null, locked: boolean }],
+  outcome?: { arenaId: ArenaId, shuffled: boolean, ms: number } }   // once both locked; ms until LOADING
+
 // LOADING
-{ t:"phase", phase:"LOADING", tip:{ id:string, text:string }, minMs:number,
+{ t:"phase", phase:"LOADING", arenaId:ArenaId, tip:{ id:string, text:string }, minMs:number,
   matchup:{ p1:CharacterId, p2:CharacterId } }
 
 // FIGHT   (details come in "snap")
-{ t:"phase", phase:"FIGHT" }
+{ t:"phase", phase:"FIGHT", arenaId:ArenaId }
 
 // RESULT
-{ t:"phase", phase:"RESULT", winnerSlot:1|2,
+{ t:"phase", phase:"RESULT", winnerSlot:1|2, arenaId:ArenaId,
   fighters: { "1":{characterId}, "2":{characterId} },
   loser:{ slot:1|2, characterId, defeat:{ error:string, traits:string, message:string } },
   rounds:[number,number], untilMs:number /* epoch ms when server returns to LOBBY */,
@@ -209,7 +218,7 @@ On connect (and reconnect) the server immediately sends the current `phase` (and
 }
 ```
 
-Controller messages use the same payloads; in CHARACTER_SELECT the controller additionally gets `opponent: { characterId, locked }`.
+Controller messages use the same payloads; in CHARACTER_SELECT the controller additionally gets `opponent: { characterId, locked }`, in ARENA_SELECT `opponent: { arenaId, locked }`.
 
 ### 3.7 Snapshot (`snap`), every tick during FIGHT
 
@@ -356,7 +365,7 @@ Every character has a combo of three hits: `punch`, then the two entries of `com
   "match": { "roundsToWin": 2, "roundSeconds": 45, "introFrames": 120, "koFrames": 150 },
   "timing": { "lobbyBannerMs": 2000, "selectIdleKickMs": 300000, "afterLockMs": 1500,
               "loadingMinMs": 7000, "resultMinMs": 12000, "idleKickMs": 300000,
-              "reconnectGraceMs": 8000, "queueConfirmMs": 20000 },
+              "reconnectGraceMs": 8000, "queueConfirmMs": 20000, "arenaShuffleMs": 4500 },
   "funnel": { "url": "https://www.jetbrains.com/", "label": "Try JetBrains IDEs free" }
 }
 ```

@@ -10,7 +10,7 @@ const queued: S2CController = { t: 'you', status: 'QUEUED', queuePos: 2 };
 const released: S2CController = { t: 'you', status: 'IDLE' };
 const kicked: S2CController = { t: 'you', status: 'IDLE', reason: 'idle_timeout' };
 const lobby: S2CController = { t: 'phase', phase: 'LOBBY', slots: [], queueLength: 0, banner: null };
-const fight: S2CController = { t: 'phase', phase: 'FIGHT' };
+const fight: S2CController = { t: 'phase', phase: 'FIGHT', arenaId: 'city' };
 const result: ResultPhase = {
   t: 'phase',
   phase: 'RESULT',
@@ -20,6 +20,7 @@ const result: ResultPhase = {
   rounds: [0, 2],
   untilMs: 0,
   funnel: { url: 'https://www.jetbrains.com/', label: 'Try' },
+  arenaId: 'city',
 };
 
 describe('screen selection', () => {
@@ -27,6 +28,11 @@ describe('screen selection', () => {
     expect(selectScreen(initialState)).toBe('connecting');
     expect(selectScreen(run(slot))).toBe('connecting');
     expect(selectScreen(run(slot, lobby))).toBe('lobby');
+  });
+
+  it('shows arena select', () => {
+    const arenaSelect: S2CController = { t: 'phase', phase: 'ARENA_SELECT', slots: [] };
+    expect(selectScreen(run(slot, arenaSelect))).toBe('arenaSelect');
   });
 
   it('lets `you` override the phase', () => {

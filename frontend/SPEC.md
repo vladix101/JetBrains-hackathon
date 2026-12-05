@@ -31,6 +31,10 @@ Section numbers are shared across all spec files, so "Section 3" or "9.1" mean t
 **Character select**
 - **Picks are secret on the big screen.** Each side shows only a `?` and `CHOOSING...` or `LOCKED IN`; the characters first appear in the fight. (The phones still show the opponent's pick, [phone spec](../phone/SPEC.md) 8.2.1.) No countdown: nothing is picked automatically.
 
+**Arena select**
+- Title `CHOOSE THE ARENA`, one card per arena with the arena itself running live in it, and under them each player's `CHOOSING...` or `LOCKED IN`. The picks stay hidden until both have locked in, then a `1P`/`2P` badge shows on each chosen card.
+- Same pick: that card lights up, with `BOTH PLAYERS AGREE`. Different picks: the highlight hops between the cards under `SHUFFLING...`, slows down and stops on the server's `outcome.arenaId` after 70% of `outcome.ms`; the rest shows the arena's name (`src/scenes/arenaShuffle.ts`).
+
 **Loading**
 - Design: `temp-assets/LoadingScene.ts`, ported to the canvas at the same 1920×1080 coordinates. Black with a banded radial glow, `LOADING` with animated dots, a "Tip of the Day" panel and a mock progress bar. No matchup, branding or arena.
 - The tip is the one the server sent (the phones show the same one), typed in on a green "added line" that fades. The tips are the list from `temp-assets/tips.ts`, copied to `data/tips.json`. The prototype's 10 s rotation is not used: the screen lasts 7 s.
@@ -39,7 +43,7 @@ Section numbers are shared across all spec files, so "Section 3" or "9.1" mean t
 - The prototype's body font was not delivered; JetBrains Mono is used.
 
 **Fight**
-- Arenas: matches take turns, City Arena first, then Terminal Arena (`src/render/arenas.ts`). The result keeps the match's arena. The choice is only the display's; a display reloaded mid-match starts the order again. The floor of both lies under the fighters' feet, and the camera never moves, so there is no parallax.
+- Arenas: the one chosen in arena select, from `arenaId` in the `FIGHT` and `RESULT` phases (`src/render/arenas.ts`), so a display reloaded mid-match shows the right one. The floor of both lies under the fighters' feet, and the camera never moves, so there is no parallax.
 - **City Arena** (design: `artifacts/city-arena.html`): a night skyline from `assets/arena/city.png` (320×180, scaled 6×), animated in `src/render/cityArena.ts`: windows switch on and off, stars twinkle, the river ripples and the tower lights blink. Until the image has loaded the screen is plain dark blue.
 - **Terminal Arena** (design: `artifacts/terminal-arena.html`), drawn procedurally in `src/render/arena.ts`: code rain with near and far columns, CRT monitors and a command-line floor. 640×360 scaled 3×. It has no image files. The design's `topCalmRows` (5) and `centerDim` (0.4) are on, for readability. On it: the two fighters, entities, VFX.
 - **HUD** (IDE-themed):

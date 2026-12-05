@@ -75,8 +75,8 @@ body { background: var(--bg); color: var(--text); font-family: var(--font); }
 .button--primary { background: var(--accent); border-color: var(--accent); }
 .button:disabled { opacity: 0.4; }
 
-/* Character select */
-.screen--select {
+/* Character and arena select */
+.screen--select, .screen--arena {
   --bg: #07090f;
   --frame: #3d4a6b;
   --empty: #1b2133;
@@ -93,7 +93,7 @@ body { background: var(--bg); color: var(--text); font-family: var(--font); }
   font-weight: 700;
   text-transform: uppercase;
 }
-.screen--select h1, .screen--select h2, .screen--select p { margin: 0; }
+.screen--select h1, .screen--select h2, .screen--select p, .screen--arena h1, .screen--arena p { margin: 0; }
 .select__header, .nameplate, .select__ready {
   text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 2px 2px 0 var(--shadow);
 }
@@ -211,6 +211,29 @@ body { background: var(--bg); color: var(--text); font-family: var(--font); }
 }
 /* Only the label blinks, as in the design. */
 @keyframes select-blink { 50% { color: transparent; text-shadow: none; } }
+
+.arena-card {
+  font: inherit;
+  color: var(--text);
+  text-transform: uppercase;
+  background: var(--fill);
+  border: 3px solid var(--frame);
+  box-shadow: 0 0 0 2px #000;
+  padding: 6px;
+}
+.arena-card[aria-pressed="true"] { border-color: var(--hero); box-shadow: 0 0 0 3px var(--hero); color: var(--hero); }
+.arena-card:disabled[aria-pressed="false"] { opacity: 0.4; }
+.arena-card__art { image-rendering: pixelated; background: center / cover no-repeat; }
+.arena-card[data-arena="city"] .arena-card__art { background-image: url('/display/assets/arena/city.png'); }
+/* The Terminal Arena is drawn by code on the display; this only hints at its green rain and floor. */
+.arena-card[data-arena="terminal"] .arena-card__art {
+  background-color: #020a04;
+  background-image:
+    linear-gradient(transparent 77%, #0f5621 77% 79%, #06200c 79%),
+    repeating-linear-gradient(transparent 0 5px, #020a04 5px 8px),
+    repeating-linear-gradient(90deg, transparent 0 9px, #16722c 9px 13px, transparent 13px 23px, #0a3d17 23px 27px);
+}
+.arena-card__name { font-size: clamp(14px, 5vmin, 22px); }
 .scanlines { background: repeating-linear-gradient(transparent 0 3px, rgb(0 0 0 / 0.18) 3px 4px); }
 
 /* Loading, from temp-assets/LoadingScene.ts */

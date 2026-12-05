@@ -24,6 +24,13 @@ enum class CharacterId {
 @Serializable
 enum class StatusName { REVERSED, LEAK, WARMUP, GUARD_BROKEN }
 
+/** The backdrops a match can be played on. Only the display draws them; they change no rules. */
+@Serializable
+enum class ArenaId {
+    @SerialName("city") CITY,
+    @SerialName("terminal") TERMINAL,
+}
+
 // ---- globals.json ----
 
 @Serializable
@@ -65,6 +72,8 @@ data class TimingDef(
     val lobbyBannerMs: Long, val selectIdleKickMs: Long, val afterLockMs: Long,
     val loadingMinMs: Long, val resultMinMs: Long, val idleKickMs: Long,
     val reconnectGraceMs: Long, val queueConfirmMs: Long,
+    /** How long the display rolls between two different arena choices. */
+    val arenaShuffleMs: Long,
 )
 
 @Serializable
@@ -297,7 +306,7 @@ object DataLoader {
         check(
             listOf(
                 t.lobbyBannerMs, t.selectIdleKickMs, t.afterLockMs, t.loadingMinMs, t.resultMinMs,
-                t.idleKickMs, t.reconnectGraceMs, t.queueConfirmMs,
+                t.idleKickMs, t.reconnectGraceMs, t.queueConfirmMs, t.arenaShuffleMs,
             ).all { it >= 0 },
             f,
         ) { "timings must not be negative" }

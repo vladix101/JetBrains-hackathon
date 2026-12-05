@@ -37,7 +37,7 @@ export const initialState: AppState = {
 
 export type ScreenName =
   | 'connecting' | 'queue' | 'idle' | 'lobby'
-  | 'characterSelect' | 'loading' | 'fight' | 'result';
+  | 'characterSelect' | 'arenaSelect' | 'loading' | 'fight' | 'result';
 
 export function isKicked(state: AppState): boolean {
   return state.you?.status === 'IDLE' && state.you.reason === 'idle_timeout';
@@ -111,6 +111,7 @@ export function selectScreen(state: AppState): ScreenName {
   switch (phase?.phase) {
     case 'LOBBY': return 'lobby';
     case 'CHARACTER_SELECT': return 'characterSelect';
+    case 'ARENA_SELECT': return 'arenaSelect';
     case 'LOADING': return 'loading';
     case 'FIGHT': return 'fight';
     // A freshly promoted phone may still hold the previous match's RESULT phase.

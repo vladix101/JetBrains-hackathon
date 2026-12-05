@@ -14,7 +14,11 @@ export const INPUT = {
 export const CHARACTER_IDS = ['intellij', 'pycharm', 'webstorm', 'clion'] as const;
 export type CharacterId = (typeof CHARACTER_IDS)[number];
 
-export type Phase = 'LOBBY' | 'CHARACTER_SELECT' | 'LOADING' | 'FIGHT' | 'RESULT';
+export const ARENA_IDS = ['city', 'terminal'] as const;
+export type ArenaId = (typeof ARENA_IDS)[number];
+export const ARENA_NAMES: Record<ArenaId, string> = { city: 'CITY ARENA', terminal: 'TERMINAL ARENA' };
+
+export type Phase = 'LOBBY' | 'CHARACTER_SELECT' | 'ARENA_SELECT' | 'LOADING' | 'FIGHT' | 'RESULT';
 
 export type FighterState =
   | 'IDLE' | 'WALK' | 'BACK' | 'BLOCK' | 'JUMP' | 'PUNCH' | 'ULT'

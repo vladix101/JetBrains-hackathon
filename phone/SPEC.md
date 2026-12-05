@@ -29,6 +29,7 @@ Section numbers are shared across all spec files, so "Section 3" or "9.1" mean t
 | `you.status = IDLE` (kicked) | "Timed out. Scan the QR code again." |
 | LOBBY (slot held) | "You are P1 — waiting for challenger…" |
 | CHARACTER_SELECT | Carousel of the four characters with a `READY!` button (see 8.2.1). Shows the opponent's pick/lock state |
+| ARENA_SELECT | One card per arena and a `READY!` button (see 8.2.3). Shows the opponent's pick/lock state |
 | LOADING | `LOADING...`, the tip of the day and a progress bar (see 8.2.2), for `minMs` (7 s) |
 | FIGHT | The controller (8.3) |
 | RESULT | "Build successful" / "Build failed", for the loser the `defeat` panel (error, traits, message), a funnel button (`funnel.label` → opens `funnel.url` in a new tab), the winner's `code` if present (tap to copy), a `Play again` button (sends `queue`) |
@@ -52,12 +53,19 @@ Design source: `temp-assets/CharacterSelectScene.ts`, a 1920×1080 Phaser protot
 
 #### 8.2.2 Loading screen
 
-Design source: `temp-assets/LoadingScene.ts`. Rebuilt in HTML/CSS, not Phaser. It lasts `timing.loadingMinMs` (7000) between character select and the fight, on the phone and the display.
+Design source: `temp-assets/LoadingScene.ts`. Rebuilt in HTML/CSS, not Phaser. It lasts `timing.loadingMinMs` (7000) between arena select and the fight, on the phone and the display.
 
 - Black with a banded radial glow; `LOADING` with animated dots in the title font.
 - "Tip of the Day" panel with the one tip the server sent, typed in on a green "added line" that then fades. Both screens show the same tip. The tips are the list from `temp-assets/tips.ts`, copied to `data/tips.json`. The prototype rotates every 10 s; in 7 s it would never rotate.
 - Mock progress bar of 36 segments with joke phase names and file names. It fills up and shows `READY!` just before the screen ends.
 - The timing and phase list live in `shared/src/loading.ts`, used by both screens.
+
+#### 8.2.3 Arena select
+
+- Header like character select: badge, `SELECT ARENA`, the opponent's status and pick, so the players can agree.
+- One card per arena (City, Terminal), side by side in landscape, stacked in portrait. Tapping one sends `selectArena`. Nothing is preselected: the button reads `PICK AN ARENA` and is disabled until a card is chosen.
+- `READY!` sends `selectArena` then `lock{locked:true}` and is final. Then `WAITING FOR P2...`, and `LET'S FIGHT!` for the same pick or `SHUFFLING...` for different ones. The winner of a shuffle is revealed only on the big screen.
+- The City card shows `/display/assets/arena/city.png`; the Terminal Arena has no image, so its card is a CSS hint of it.
 
 ### 8.3 Fight controller
 

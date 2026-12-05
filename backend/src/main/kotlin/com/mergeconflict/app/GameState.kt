@@ -99,6 +99,7 @@ class GameState(
     private fun handle(controller: Controller, clientId: String, message: ControllerMessage) {
         when (message) {
             is ControllerMessage.Select -> flow.select(clientId, message.characterId)
+            is ControllerMessage.SelectArena -> flow.selectArena(clientId, message.arenaId)
             is ControllerMessage.Lock -> flow.lock(clientId, message.locked)
 
             is ControllerMessage.Input -> {

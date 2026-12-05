@@ -2,6 +2,7 @@
 
 package com.mergeconflict.net
 
+import com.mergeconflict.data.ArenaId
 import com.mergeconflict.data.CharacterId
 import com.mergeconflict.data.DefeatDef
 import com.mergeconflict.data.StatusName
@@ -44,6 +45,10 @@ sealed interface ControllerMessage {
     data class Select(val characterId: CharacterId) : ControllerMessage
 
     @Serializable
+    @SerialName("selectArena")
+    data class SelectArena(val arenaId: ArenaId) : ControllerMessage
+
+    @Serializable
     @SerialName("lock")
     data class Lock(val locked: Boolean) : ControllerMessage
 
@@ -83,7 +88,7 @@ sealed interface DisplayMessage {
 // ---- server to client ----
 
 @Serializable
-enum class Phase { LOBBY, CHARACTER_SELECT, LOADING, FIGHT, RESULT }
+enum class Phase { LOBBY, CHARACTER_SELECT, ARENA_SELECT, LOADING, FIGHT, RESULT }
 
 @Serializable
 enum class YouStatus { SLOT, QUEUED, IDLE }
@@ -99,6 +104,16 @@ data class SelectSlot(val slot: Int, val characterId: CharacterId?, val locked: 
 
 @Serializable
 data class Pick(val characterId: CharacterId?, val locked: Boolean)
+
+@Serializable
+data class ArenaSlot(val slot: Int, val arenaId: ArenaId?, val locked: Boolean)
+
+@Serializable
+data class ArenaPick(val arenaId: ArenaId?, val locked: Boolean)
+
+/** Set once both have locked in. [shuffled] when they chose differently; [ms] until loading starts. */
+@Serializable
+data class ArenaOutcome(val arenaId: ArenaId, val shuffled: Boolean, val ms: Long)
 
 @Serializable
 data class LoadingTip(val id: String, val text: String)
@@ -154,16 +169,28 @@ data class SelectPhase(
 ) : PhaseMessage
 
 @Serializable
+data class ArenaSelectPhase(
+    val slots: List<ArenaSlot>,
+    /** Controllers only. */
+    val opponent: ArenaPick? = null,
+    val outcome: ArenaOutcome? = null,
+    @EncodeDefault val t: String = "phase",
+    @EncodeDefault override val phase: Phase = Phase.ARENA_SELECT,
+) : PhaseMessage
+
+@Serializable
 data class LoadingPhase(
     val tip: LoadingTip,
     val minMs: Long,
     val matchup: Matchup,
+    val arenaId: ArenaId,
     @EncodeDefault val t: String = "phase",
     @EncodeDefault override val phase: Phase = Phase.LOADING,
 ) : PhaseMessage
 
 @Serializable
 data class FightPhase(
+    val arenaId: ArenaId,
     @EncodeDefault val t: String = "phase",
     @EncodeDefault override val phase: Phase = Phase.FIGHT,
 ) : PhaseMessage
@@ -176,6 +203,7 @@ data class ResultPhase(
     val rounds: List<Int>,
     val untilMs: Long,
     val funnel: Funnel,
+    val arenaId: ArenaId,
     @EncodeDefault val t: String = "phase",
     @EncodeDefault override val phase: Phase = Phase.RESULT,
 ) : PhaseMessage
@@ -205,6 +233,7 @@ fun encode(message: ServerMessage): String = when (message) {
     is YouMessage -> wireJson.encodeToString(message)
     is LobbyPhase -> wireJson.encodeToString(message)
     is SelectPhase -> wireJson.encodeToString(message)
+    is ArenaSelectPhase -> wireJson.encodeToString(message)
     is LoadingPhase -> wireJson.encodeToString(message)
     is FightPhase -> wireJson.encodeToString(message)
     is ResultPhase -> wireJson.encodeToString(message)
@@ -229,6 +258,7 @@ fun decodeServerMessage(text: String): ServerMessage {
         "phase" -> when (Phase.valueOf(field("phase") ?: throw SerializationException("phase missing"))) {
             Phase.LOBBY -> wireJson.decodeFromJsonElement<LobbyPhase>(tree)
             Phase.CHARACTER_SELECT -> wireJson.decodeFromJsonElement<SelectPhase>(tree)
+            Phase.ARENA_SELECT -> wireJson.decodeFromJsonElement<ArenaSelectPhase>(tree)
             Phase.LOADING -> wireJson.decodeFromJsonElement<LoadingPhase>(tree)
             Phase.FIGHT -> wireJson.decodeFromJsonElement<FightPhase>(tree)
             Phase.RESULT -> wireJson.decodeFromJsonElement<ResultPhase>(tree)

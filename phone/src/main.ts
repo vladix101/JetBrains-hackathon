@@ -9,6 +9,7 @@ import { el } from './dom';
 import { fullscreenOnTap } from './fullscreen';
 import { vibrate } from './haptics';
 import { InputSender } from './input/inputSender';
+import { arenaSelectScreen } from './screens/arenaSelect';
 import { characterSelectScreen } from './screens/characterSelect';
 import { connectingScreen } from './screens/connecting';
 import { fightScreen } from './screens/fight';
@@ -76,6 +77,7 @@ const factories: Record<ScreenName, () => Screen> = {
   idle: idleScreen,
   lobby: () => lobbyScreen(context),
   characterSelect: () => characterSelectScreen(context),
+  arenaSelect: () => arenaSelectScreen(context),
   loading: loadingScreen,
   fight: () => fightScreen(input),
   result: () => resultScreen(context),

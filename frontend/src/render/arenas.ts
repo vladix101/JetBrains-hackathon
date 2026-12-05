@@ -1,5 +1,6 @@
-// Which arena is on screen (7.2): menus use the Terminal Arena, matches take turns.
+// Which arena is on screen (7.2): menus use the Terminal Arena, a match the one the players chose.
 
+import type { ArenaId } from '@merge-conflict/shared/constants';
 import { TerminalArena } from './arena';
 import { CityArena } from './cityArena';
 
@@ -9,23 +10,19 @@ export interface Arena {
 }
 
 export class Arenas implements Arena {
-  private readonly menu = new TerminalArena();
-  /** In the order matches use them. */
-  private readonly fights: Arena[] = [new CityArena(), this.menu];
-  private match = -1;
-  private current: Arena = this.menu;
+  private readonly byId: Record<ArenaId, Arena> = { city: new CityArena(), terminal: new TerminalArena() };
+  private current: Arena = this.byId.terminal;
 
-  nextMatch(): void {
-    this.match++;
+  get(id: ArenaId): Arena {
+    return this.byId[id];
   }
 
   showMenu(): void {
-    this.current = this.menu;
+    this.current = this.byId.terminal;
   }
 
-  /** The arena of the running match; a page opened mid-match starts with the first one. */
-  showMatch(): void {
-    this.current = this.fights[Math.max(0, this.match) % this.fights.length]!;
+  showMatch(id: ArenaId): void {
+    this.current = this.byId[id];
   }
 
   draw(target: CanvasRenderingContext2D, now: number): void {

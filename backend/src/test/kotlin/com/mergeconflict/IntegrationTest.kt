@@ -43,7 +43,7 @@ class IntegrationTest {
     /** The real data with short timings and fighters that go down quickly. */
     private fun quickData(): Path {
         val edits = mapOf(
-            "lobbyBannerMs" to "100", "afterLockMs" to "50", "loadingMinMs" to "50", "resultMinMs" to "700",
+            "lobbyBannerMs" to "100", "afterLockMs" to "50", "arenaShuffleMs" to "50", "loadingMinMs" to "50", "resultMinMs" to "700",
             "reconnectGraceMs" to "3000", "introFrames" to "3", "koFrames" to "3", "hp" to "60",
         )
         for (file in listOf("globals.json", "characters.json", "tips.json")) {
@@ -126,6 +126,12 @@ class IntegrationTest {
         a.send("""{"t":"select","characterId":"vim"}""")
         for (player in listOf(a, b)) {
             player.send("""{"t":"select","characterId":"clion"}""")
+            player.send("""{"t":"lock","locked":true}""")
+        }
+        a.awaitPhase("ARENA_SELECT")
+        b.awaitPhase("ARENA_SELECT")
+        for ((player, arena) in listOf(a to "city", b to "terminal")) {
+            player.send("""{"t":"selectArena","arenaId":"$arena"}""")
             player.send("""{"t":"lock","locked":true}""")
         }
         display.awaitPhase("LOADING")

@@ -5,7 +5,7 @@ dot is the `t` field, except for `phase.*`, whose variant is the phase.
 
 | Direction | Files |
 |---|---|
-| Controller → Server | `hello`, `hello.queue_only`, `select`, `lock`, `input`, `queue`, `leave`, `ping` |
+| Controller → Server | `hello`, `hello.queue_only`, `select`, `selectArena`, `lock`, `input`, `queue`, `leave`, `ping` |
 | Display → Server | `hello.display`, `devInput` (plus `ping`) |
 | Server → Controller | `you*`, `phase*`, `hud`, `haptic`, `pong`, `error` |
 | Server → Display | `phase*`, `snap`, `pong` |

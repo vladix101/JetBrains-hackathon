@@ -7,7 +7,8 @@ const fixture = (name: string) => readFileSync(new URL(`../../protocol-fixtures/
 
 describe('display protocol', () => {
   it.each([
-    'phase.lobby.json', 'phase.character_select.json', 'phase.loading.json', 'phase.fight.json',
+    'phase.lobby.json', 'phase.character_select.json', 'phase.arena_select.json',
+    'phase.arena_select.shuffle.json', 'phase.loading.json', 'phase.fight.json',
     'phase.result.json', 'snap.json', 'pong.json',
   ])('accepts %s', (name) => {
     expect(parseMessage(fixture(name))).toEqual(JSON.parse(fixture(name)));

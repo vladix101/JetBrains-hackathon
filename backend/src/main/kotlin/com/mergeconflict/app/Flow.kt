@@ -1,5 +1,6 @@
 package com.mergeconflict.app
 
+import com.mergeconflict.data.ArenaId
 import com.mergeconflict.data.CharacterId
 import com.mergeconflict.data.GameData
 import com.mergeconflict.data.TipDef
@@ -7,6 +8,10 @@ import com.mergeconflict.data.TipKind
 import com.mergeconflict.game.EventType
 import com.mergeconflict.game.GameEvent
 import com.mergeconflict.game.Match
+import com.mergeconflict.net.ArenaOutcome
+import com.mergeconflict.net.ArenaPick
+import com.mergeconflict.net.ArenaSelectPhase
+import com.mergeconflict.net.ArenaSlot
 import com.mergeconflict.net.Effect
 import com.mergeconflict.net.FightPhase
 import com.mergeconflict.net.FighterRef
@@ -57,23 +62,39 @@ private sealed interface Stage {
         var bannerUntil: Long? = null
     }
 
-    class Choice {
-        var characterId: CharacterId? = null
+    class Choice<T : Any> {
+        var id: T? = null
         var locked = false
     }
 
-    class Select : Stage {
-        override val phase get() = Phase.CHARACTER_SELECT
-        val choices = listOf(Choice(), Choice())
+    /** Both players pick something and lock it in. */
+    sealed class Choosing<T : Any> : Stage {
+        val choices = listOf(Choice<T>(), Choice<T>())
+        /** Set once both have locked in. */
         var proceedAt: Long? = null
         val allLocked get() = choices.all { it.locked }
     }
 
-    class Loading(val picks: List<CharacterId>, val tip: TipDef, val until: Long) : Stage {
+    class Select : Choosing<CharacterId>() {
+        override val phase get() = Phase.CHARACTER_SELECT
+    }
+
+    class ArenaSelect(val picks: List<CharacterId>) : Choosing<ArenaId>() {
+        override val phase get() = Phase.ARENA_SELECT
+        /** Decided the moment both have locked in. */
+        var outcome: ArenaOutcome? = null
+    }
+
+    class Loading(val picks: List<CharacterId>, val arena: ArenaId, val tip: TipDef, val until: Long) : Stage {
         override val phase get() = Phase.LOADING
     }
 
-    class Fight(val picks: List<CharacterId>, val clientIds: List<String>, val match: Match) : Stage {
+    class Fight(
+        val picks: List<CharacterId>,
+        val arena: ArenaId,
+        val clientIds: List<String>,
+        val match: Match,
+    ) : Stage {
         override val phase get() = Phase.FIGHT
         var ticksSinceHud = 0
         val lastHud = arrayOfNulls<HudMessage>(2)
@@ -81,6 +102,7 @@ private sealed interface Stage {
 
     class Result(
         val picks: List<CharacterId>,
+        val arena: ArenaId,
         val winnerSlot: Int,
         val winnerClientId: String,
         val rounds: List<Int>,
@@ -93,7 +115,7 @@ private sealed interface Stage {
 }
 
 /**
- * The phase machine LOBBY, SELECT, LOADING, FIGHT, RESULT (Sections 6.4 to 6.6).
+ * The phase machine LOBBY, SELECT, ARENA SELECT, LOADING, FIGHT, RESULT (Sections 6.4 to 6.6).
  * Single-threaded: only the game actor may call it.
  */
 class Flow(
@@ -127,21 +149,46 @@ class Flow(
 
     fun select(clientId: String, characterId: CharacterId) {
         val select = stage as? Stage.Select ?: return
-        val choice = select.choices[(lobby.slotOf(clientId) ?: return) - 1]
-        if (choice.locked || characterId !in data.characters) return
-        choice.characterId = characterId
+        if (characterId in data.characters) choose(select, clientId, characterId)
+    }
+
+    fun selectArena(clientId: String, arenaId: ArenaId) {
+        choose(stage as? Stage.ArenaSelect ?: return, clientId, arenaId)
+    }
+
+    private fun <T : Any> choose(choosing: Stage.Choosing<T>, clientId: String, id: T) {
+        val choice = choosing.choices[(lobby.slotOf(clientId) ?: return) - 1]
+        if (choice.locked) return
+        choice.id = id
         lobby.startIdleTimer(clientId, clock.nowMs(), timing.selectIdleKickMs)
     }
 
     fun lock(clientId: String, locked: Boolean) {
-        val select = stage as? Stage.Select ?: return
-        val choice = select.choices[(lobby.slotOf(clientId) ?: return) - 1]
-        if (select.allLocked || choice.characterId == null) return
+        val choosing = stage as? Stage.Choosing<*> ?: return
+        val choice = choosing.choices[(lobby.slotOf(clientId) ?: return) - 1]
+        if (choosing.allLocked || choice.id == null) return
         choice.locked = locked
         // Waiting for the opponent is not idling.
         if (locked) lobby.stopIdleTimer(clientId)
         else lobby.startIdleTimer(clientId, clock.nowMs(), timing.selectIdleKickMs)
-        if (select.allLocked) select.proceedAt = clock.nowMs() + timing.afterLockMs
+        if (!choosing.allLocked) return
+        choosing.proceedAt = clock.nowMs() + when (choosing) {
+            is Stage.Select -> timing.afterLockMs
+            is Stage.ArenaSelect -> decideArena(choosing).ms
+        }
+    }
+
+    /** The same choice wins outright; two different ones are shuffled. */
+    private fun decideArena(select: Stage.ArenaSelect): ArenaOutcome {
+        val chosen = select.choices.map { it.id!! }.distinct()
+        val shuffled = chosen.size > 1
+        val outcome = ArenaOutcome(
+            arenaId = if (shuffled) chosen.random(random) else chosen.single(),
+            shuffled = shuffled,
+            ms = if (shuffled) timing.arenaShuffleMs else timing.afterLockMs,
+        )
+        select.outcome = outcome
+        return outcome
     }
 
     fun input(slot: Int, bits: Int) {
@@ -173,7 +220,7 @@ class Flow(
         for (clientId in lobby.graceExpired(now)) {
             lobby.slotOf(clientId)?.let { freeSlot(it, clientId) }
         }
-        if (stage is Stage.Lobby || stage is Stage.Select) {
+        if (stage is Stage.Lobby || stage is Stage.Choosing<*>) {
             for (clientId in lobby.idleExpired(now)) {
                 val slot = lobby.slotOf(clientId) ?: continue
                 audience.reason(clientId, "idle_timeout")
@@ -184,6 +231,7 @@ class Flow(
         when (val current = stage) {
             is Stage.Lobby -> updateLobby(current, now)
             is Stage.Select -> updateSelect(current, now)
+            is Stage.ArenaSelect -> updateArenaSelect(current, now)
             is Stage.Loading -> if (now >= current.until) startFight(current)
             is Stage.Fight -> Unit
             is Stage.Result -> if (now >= current.until) finishResult(current)
@@ -193,7 +241,7 @@ class Flow(
     fun nextDeadline(): Long? {
         val own = when (val current = stage) {
             is Stage.Lobby -> current.bannerUntil
-            is Stage.Select -> current.proceedAt
+            is Stage.Choosing<*> -> current.proceedAt
             is Stage.Loading -> current.until
             is Stage.Fight -> null
             is Stage.Result -> current.until
@@ -226,35 +274,43 @@ class Flow(
 
     private fun startSelect() {
         data = dataSource()
+        startChoosing(Stage.Select())
+    }
+
+    private fun startChoosing(next: Stage.Choosing<*>) {
         // No time limit and no automatic pick; only a player who does nothing for very long is removed.
         lobby.stopSlotTimers()
         lobby.restartIdleTimers(clock.nowMs(), timing.selectIdleKickMs)
-        stage = Stage.Select()
+        stage = next
     }
 
     private fun updateSelect(select: Stage.Select, now: Long) {
-        // Set once both have locked in.
         val proceedAt = select.proceedAt ?: return
-        if (now >= proceedAt) startLoading(select.choices.map { it.characterId!! })
+        if (now >= proceedAt) startChoosing(Stage.ArenaSelect(select.choices.map { it.id!! }))
     }
 
-    private fun startLoading(picks: List<CharacterId>) {
+    private fun updateArenaSelect(select: Stage.ArenaSelect, now: Long) {
+        val proceedAt = select.proceedAt ?: return
+        if (now >= proceedAt) startLoading(select.picks, select.outcome!!.arenaId)
+    }
+
+    private fun startLoading(picks: List<CharacterId>, arena: ArenaId) {
         // Alternate between game and IDE tips.
         val kind = if (matchesStarted % 2 == 0) TipKind.GAME else TipKind.IDE
         matchesStarted++
         val tip = data.tips.filter { it.kind == kind }.ifEmpty { data.tips }.random(random)
         lobby.stopSlotTimers()
-        stage = Stage.Loading(picks, tip, clock.nowMs() + timing.loadingMinMs)
+        stage = Stage.Loading(picks, arena, tip, clock.nowMs() + timing.loadingMinMs)
     }
 
     private fun startFight(loading: Stage.Loading) {
         val (p1, p2) = loading.picks
         val clientIds = listOf(lobby.occupant(1)!!.clientId, lobby.occupant(2)!!.clientId)
         stage = Stage.Fight(
-            loading.picks, clientIds,
+            loading.picks, loading.arena, clientIds,
             Match(data.globals, data.character(p1), data.character(p2), random),
         )
-        log.info("Fight: {} vs {}", p1.wire, p2.wire)
+        log.info("Fight: {} vs {} in {}", p1.wire, p2.wire, loading.arena)
     }
 
     // ---- fight ----
@@ -323,6 +379,7 @@ class Flow(
         val resultMs = timing.resultMinMs
         stage = Stage.Result(
             picks = fight.picks,
+            arena = fight.arena,
             winnerSlot = winnerSlot,
             winnerClientId = winnerId,
             rounds = fight.match.roundWins,
@@ -345,7 +402,7 @@ class Flow(
                 finishFight(current, 3 - slot)
             }
             // Cannot go on with one player: back to the lobby, the other one keeps the slot.
-            is Stage.Select, is Stage.Loading -> enterLobby()
+            is Stage.Choosing<*>, is Stage.Loading -> enterLobby()
             is Stage.Lobby, is Stage.Result -> Unit
         }
     }
@@ -386,8 +443,17 @@ class Flow(
         is Stage.Select -> {
             val ownSlot = clientId?.let { lobby.slotOf(it) }
             SelectPhase(
-                slots = current.choices.mapIndexed { i, c -> SelectSlot(i + 1, c.characterId, c.locked) },
-                opponent = ownSlot?.let { current.choices[2 - it] }?.let { Pick(it.characterId, it.locked) },
+                slots = current.choices.mapIndexed { i, c -> SelectSlot(i + 1, c.id, c.locked) },
+                opponent = ownSlot?.let { current.choices[2 - it] }?.let { Pick(it.id, it.locked) },
+            )
+        }
+
+        is Stage.ArenaSelect -> {
+            val ownSlot = clientId?.let { lobby.slotOf(it) }
+            ArenaSelectPhase(
+                slots = current.choices.mapIndexed { i, c -> ArenaSlot(i + 1, c.id, c.locked) },
+                opponent = ownSlot?.let { current.choices[2 - it] }?.let { ArenaPick(it.id, it.locked) },
+                outcome = current.outcome,
             )
         }
 
@@ -395,9 +461,10 @@ class Flow(
             LoadingTip(current.tip.id, current.tip.text),
             timing.loadingMinMs,
             Matchup(current.picks[0], current.picks[1]),
+            current.arena,
         )
 
-        is Stage.Fight -> FightPhase()
+        is Stage.Fight -> FightPhase(current.arena)
 
         is Stage.Result -> {
             val loserSlot = 3 - current.winnerSlot
@@ -411,6 +478,7 @@ class Flow(
                 untilMs = current.untilEpoch,
                 // The code goes to the winner's phone and nowhere else.
                 funnel = Funnel(funnel.url, funnel.label, current.code.takeIf { clientId == current.winnerClientId }),
+                arenaId = current.arena,
             )
         }
     }

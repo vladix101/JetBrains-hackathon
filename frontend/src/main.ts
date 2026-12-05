@@ -16,6 +16,7 @@ import { joinBase } from './joinUrl';
 import { Arenas } from './render/arenas';
 import { Sprites } from './render/fighters';
 import { COLOR, dim, HEIGHT, text, WIDTH } from './render/ui';
+import { ArenaSelectScene } from './scenes/arenaSelect';
 import { CharacterSelectScene } from './scenes/characterSelect';
 import { FightScene } from './scenes/fight';
 import { LoadingScene } from './scenes/loading';
@@ -66,19 +67,23 @@ function onPhase(msg: PhaseMessage): void {
       arenas.showMenu();
       music = 'lobby';
       break;
+    case 'ARENA_SELECT':
+      if (scene instanceof ArenaSelectScene) scene.update(msg);
+      else scene = new ArenaSelectScene(context, arenas, msg);
+      arenas.showMenu();
+      music = 'lobby';
+      break;
     case 'LOADING':
-      // The server resends the phase after a reconnect; that is still the same match.
-      if (!(scene instanceof LoadingScene)) arenas.nextMatch();
       scene = new LoadingScene(context, msg);
       break;
     case 'FIGHT':
       scene = new FightScene(context, queueLength);
-      arenas.showMatch();
+      arenas.showMatch(msg.arenaId);
       music = 'fight';
       break;
     case 'RESULT':
       scene = new ResultScene(context, msg);
-      arenas.showMatch();
+      arenas.showMatch(msg.arenaId);
       music = 'result';
       break;
   }

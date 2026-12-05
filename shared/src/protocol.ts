@@ -1,10 +1,11 @@
 // Controller messages (docs/SPEC.md, 3.3, 3.4, 3.6) and display messages (3.5, 3.7).
 
-import type { CharacterId, FighterState, Slot, StatusName } from './constants';
+import type { ArenaId, CharacterId, FighterState, Slot, StatusName } from './constants';
 
 export type C2S =
   | { t: 'hello'; v: 1; clientId: string; slot: Slot | null }
   | { t: 'select'; characterId: CharacterId }
+  | { t: 'selectArena'; arenaId: ArenaId }
   | { t: 'lock'; locked: boolean }
   | { t: 'input'; seq: number; bits: number }
   | { t: 'queue' }
@@ -32,17 +33,34 @@ export interface CharacterSelectPhase {
   opponent?: PickState;
 }
 
+export interface ArenaPickState {
+  arenaId: ArenaId | null;
+  locked: boolean;
+}
+
+export interface ArenaSelectPhase {
+  t: 'phase';
+  phase: 'ARENA_SELECT';
+  slots: (ArenaPickState & { slot: Slot })[];
+  /** Controller messages only. */
+  opponent?: ArenaPickState;
+  /** Present once both have locked in; `ms` until loading starts. */
+  outcome?: { arenaId: ArenaId; shuffled: boolean; ms: number };
+}
+
 export interface LoadingPhase {
   t: 'phase';
   phase: 'LOADING';
   tip: { id: string; text: string };
   minMs: number;
   matchup: { p1: CharacterId; p2: CharacterId };
+  arenaId: ArenaId;
 }
 
 export interface FightPhase {
   t: 'phase';
   phase: 'FIGHT';
+  arenaId: ArenaId;
 }
 
 export interface ResultPhase {
@@ -59,11 +77,13 @@ export interface ResultPhase {
   untilMs: number;
   /** `code` is only present in the winner's controller message. */
   funnel: { url: string; label: string; code?: string };
+  arenaId: ArenaId;
 }
 
 export type PhaseMessage =
   | LobbyPhase
   | CharacterSelectPhase
+  | ArenaSelectPhase
   | LoadingPhase
   | FightPhase
   | ResultPhase;

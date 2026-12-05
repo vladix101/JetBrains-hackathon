@@ -1,10 +1,13 @@
 package com.mergeconflict.app
 
+import com.mergeconflict.data.ArenaId
 import com.mergeconflict.data.CharacterId
 import com.mergeconflict.game.Snapshot
+import com.mergeconflict.net.ArenaSelectPhase
 import com.mergeconflict.net.ControllerMessage
 import com.mergeconflict.net.DisplayMessage
 import com.mergeconflict.net.ErrorMessage
+import com.mergeconflict.net.FightPhase
 import com.mergeconflict.net.HapticMessage
 import com.mergeconflict.net.HudMessage
 import com.mergeconflict.net.LobbyPhase
@@ -110,10 +113,24 @@ class GameStateTest {
         say(ControllerMessage.Lock(true))
     }
 
-    private fun startFight(p2: CharacterId = CharacterId.INTELLIJ): Pair<FakePort, FakePort> {
+    private fun FakePort.pickArena(id: ArenaId) {
+        say(ControllerMessage.SelectArena(id))
+        say(ControllerMessage.Lock(true))
+    }
+
+    private fun startArenaSelect(p2: CharacterId = CharacterId.INTELLIJ): Pair<FakePort, FakePort> {
         val (a, b) = startSelect()
         a.pick(CharacterId.CLION)
         b.pick(p2)
+        pass(timing.afterLockMs)
+        assertEquals(Phase.ARENA_SELECT, display.phase.phase)
+        return a to b
+    }
+
+    private fun startFight(p2: CharacterId = CharacterId.INTELLIJ): Pair<FakePort, FakePort> {
+        val (a, b) = startArenaSelect(p2)
+        a.pickArena(ArenaId.CITY)
+        b.pickArena(ArenaId.CITY)
         pass(timing.afterLockMs)
         assertEquals(Phase.LOADING, display.phase.phase)
         pass(timing.loadingMinMs)
@@ -236,7 +253,55 @@ class GameStateTest {
 
         b.pick(CharacterId.PYCHARM)
         pass(timing.afterLockMs)
+        assertEquals(Phase.ARENA_SELECT, display.phase.phase)
+    }
+
+    @Test
+    fun `agreeing on an arena plays on it`() {
+        val (a, b) = startArenaSelect()
+        a.pickArena(ArenaId.TERMINAL)
+        assertNull((display.phase as ArenaSelectPhase).outcome)
+        assertEquals(ArenaId.TERMINAL, (b.phase as ArenaSelectPhase).opponent?.arenaId)
+        b.pickArena(ArenaId.TERMINAL)
+        val outcome = (display.phase as ArenaSelectPhase).outcome!!
+        assertEquals(ArenaId.TERMINAL, outcome.arenaId)
+        assertEquals(false, outcome.shuffled)
+
+        pass(timing.afterLockMs)
+        pass(timing.loadingMinMs)
+        assertEquals(ArenaId.TERMINAL, (display.phase as FightPhase).arenaId)
+    }
+
+    @Test
+    fun `different arenas are shuffled between the two choices`() {
+        val (a, b) = startArenaSelect()
+        a.pickArena(ArenaId.CITY)
+        b.pickArena(ArenaId.TERMINAL)
+        val outcome = (display.phase as ArenaSelectPhase).outcome!!
+        assertTrue(outcome.shuffled)
+        assertEquals(timing.arenaShuffleMs, outcome.ms)
+        // Locked is final once both are in.
+        a.say(ControllerMessage.Lock(false))
+        assertEquals(outcome, (display.phase as ArenaSelectPhase).outcome)
+
+        pass(timing.arenaShuffleMs - 1)
+        assertEquals(Phase.ARENA_SELECT, display.phase.phase)
+        pass(1)
         assertEquals(Phase.LOADING, display.phase.phase)
+        pass(timing.loadingMinMs)
+        assertEquals(outcome.arenaId, (display.phase as FightPhase).arenaId)
+    }
+
+    @Test
+    fun `a player who does nothing during arena select is removed`() {
+        val (a, b) = startArenaSelect()
+        a.pickArena(ArenaId.CITY)
+        // A leftover lock from character select must not count as an arena choice.
+        b.say(ControllerMessage.Lock(true))
+        pass(timing.selectIdleKickMs)
+        assertEquals(YouStatus.SLOT, a.you.status)
+        assertEquals(YouMessage(YouStatus.IDLE, reason = "idle_timeout"), b.you)
+        assertEquals(Phase.LOBBY, display.phase.phase)
     }
 
     @Test

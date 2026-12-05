@@ -1,1 +1,1 @@
-{ "t": "phase", "phase": "LOADING", "tip": { "id": "i1", "text": "Air runs Claude Agent, Codex, Gemini CLI and Junie side by side in one place." }, "minMs": 3500, "matchup": { "p1": "clion", "p2": "intellij" } }
+{ "t": "phase", "phase": "LOADING", "tip": { "id": "i1", "text": "Air runs Claude Agent, Codex, Gemini CLI and Junie side by side in one place." }, "minMs": 3500, "matchup": { "p1": "clion", "p2": "intellij" }, "arenaId": "city" }
