@@ -2,6 +2,8 @@
 // (artifacts/terminal-arena.html). Internal resolution 640x360, drawn
 // at 3x with hard pixels, which puts the floor under the fighters' feet (y = 900).
 
+import type { Arena } from './arenas';
+
 const CONFIG = {
   width: 640,
   height: 360,
@@ -142,7 +144,7 @@ function createCanvas(width: number, height: number): [HTMLCanvasElement, Canvas
   return [canvas, ctx];
 }
 
-export class TerminalArena {
+export class TerminalArena implements Arena {
   private readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D;
   /** Every glyph in every shade, pre-rendered. */

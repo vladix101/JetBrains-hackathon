@@ -2,11 +2,11 @@
 
 import type { Audio } from '../audio';
 import type { Characters } from '../data';
-import type { TerminalArena } from '../render/arena';
+import type { Arena } from '../render/arenas';
 import type { Sprites } from '../render/fighters';
 
 export interface SceneContext {
-  arena: TerminalArena;
+  arena: Arena;
   sprites: Sprites;
   audio: Audio;
   characters(): Characters;

@@ -13,7 +13,7 @@ import { loadCharacters, loadConfig, placeholderCharacters } from './data';
 import { DebugStats } from './debug';
 import { startDevInput } from './devInput';
 import { joinBase } from './joinUrl';
-import { TerminalArena } from './render/arena';
+import { Arenas } from './render/arenas';
 import { Sprites } from './render/fighters';
 import { COLOR, dim, HEIGHT, text, WIDTH } from './render/ui';
 import { CharacterSelectScene } from './scenes/characterSelect';
@@ -35,8 +35,9 @@ let characters = placeholderCharacters;
 let base = '';
 const sprites = new Sprites(() => characters);
 const audio = new Audio();
+const arenas = new Arenas();
 const context: SceneContext = {
-  arena: new TerminalArena(),
+  arena: arenas,
   sprites,
   audio,
   characters: () => characters,
@@ -56,22 +57,28 @@ function onPhase(msg: PhaseMessage): void {
       queueLength = msg.queueLength;
       if (scene instanceof LobbyScene) scene.update(msg);
       else scene = new LobbyScene(context, msg);
+      arenas.showMenu();
       music = 'lobby';
       break;
     case 'CHARACTER_SELECT':
       if (scene instanceof CharacterSelectScene) scene.update(msg);
       else scene = new CharacterSelectScene(context, msg);
+      arenas.showMenu();
       music = 'lobby';
       break;
     case 'LOADING':
+      // The server resends the phase after a reconnect; that is still the same match.
+      if (!(scene instanceof LoadingScene)) arenas.nextMatch();
       scene = new LoadingScene(context, msg);
       break;
     case 'FIGHT':
       scene = new FightScene(context, queueLength);
+      arenas.showMatch();
       music = 'fight';
       break;
     case 'RESULT':
       scene = new ResultScene(context, msg);
+      arenas.showMatch();
       music = 'result';
       break;
   }

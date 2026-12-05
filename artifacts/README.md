@@ -8,6 +8,7 @@ is removed, nothing else is changed.
 | File | What | Source |
 |---|---|---|
 | `terminal-arena.html` | Arena background | https://claude.ai/artifact/EPYnQ8jT3S1voXyXu2swYs |
+| `city-arena.html` | Second arena background | https://claude.ai/artifact/435ASadZopEPueb9bPudRA |
 | `intellij-character.html` | IntelliJ IDEA sprites | https://claude.ai/artifact/6cddecK4tND2AGKkxfuCtt |
 | `intellij-ult.html` | Generate Boilerplate | https://claude.ai/artifact/75YFNq8BDFVTiajg7EzNtc |
 | `pycharm-character.html` | PyCharm sprites | https://claude.ai/artifact/6ZGznawC4xCEaHeFEecqLd |
