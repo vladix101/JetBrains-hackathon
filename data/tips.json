@@ -1,0 +1,18 @@
+{
+  "tips": [
+    { "id": "g1", "kind": "game", "text": "Hold the stick away from your opponent to block." },
+    { "id": "g2", "kind": "game", "text": "Your ULT button lights up when the meter is full. Taking hits charges it faster." },
+    { "id": "g3", "kind": "game", "text": "Some ults cannot be blocked. Move!" },
+    { "id": "g4", "kind": "game", "text": "Jump over your opponent to switch sides." },
+    { "id": "g5", "kind": "game", "text": "Whiffed punches leave you open. Wait for your opening." },
+    { "id": "g6", "kind": "game", "text": "Keep your phone in landscape and use both thumbs." },
+    { "id": "i1", "kind": "ide", "text": "Press Shift twice to Search Everywhere: files, symbols, actions." },
+    { "id": "i2", "kind": "ide", "text": "Alt+Enter shows context actions and quick-fixes for whatever is under the caret." },
+    { "id": "i3", "kind": "ide", "text": "Ctrl+Shift+A finds any IDE action by name." },
+    { "id": "i4", "kind": "ide", "text": "Shift+F6 renames a symbol safely across the whole project." },
+    { "id": "i5", "kind": "ide", "text": "Ctrl+Click jumps to a declaration. Ctrl+Alt+B jumps to implementations." },
+    { "id": "i6", "kind": "ide", "text": "Ctrl+E opens recent files. Ctrl+Shift+E opens recent locations." },
+    { "id": "i7", "kind": "ide", "text": "Local History keeps your changes even if you forgot to commit." },
+    { "id": "i8", "kind": "ide", "text": "Alt+F8 evaluates any expression while debugging." }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "name": "@merge-conflict/frontend",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@merge-conflict/shared": "*"
+  }
+}

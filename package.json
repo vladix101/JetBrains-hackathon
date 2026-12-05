@@ -1,0 +1,9 @@
+{
+  "name": "merge-conflict",
+  "private": true,
+  "workspaces": [
+    "shared",
+    "frontend",
+    "phone"
+  ]
+}

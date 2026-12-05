@@ -1,0 +1,37 @@
+# IDE
+.idea/
+*.iml
+
+# Gradle / Kotlin
+.gradle/
+.kotlin/
+build/
+
+# Node
+node_modules/
+
+# Web build output
+backend/src/main/resources/static/
+
+# Secrets and runtime files
+data/reward-codes.txt
+issued-codes.log
+
+# Logs and crash dumps
+*.log
+hs_err_pid*
+replay_pid*
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# TypeScript / test output
+*.tsbuildinfo
+coverage/
+
+# IDE output and OS files
+out/
+.DS_Store
+Thumbs.db
