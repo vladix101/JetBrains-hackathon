@@ -1,0 +1,8 @@
+{
+  "name": "@merge-conflict/shared",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.ts"
+  }
+}

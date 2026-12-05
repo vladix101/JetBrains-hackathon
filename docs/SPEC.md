@@ -1,0 +1,538 @@
+# MERGE CONFLICT — Technical Specification
+
+> A Street-Fighter-style booth game for the JetBrains hackathon. Fighters are JetBrains IDEs.
+> Two players scan QR codes, their phones become controllers, the fight is shown on a big screen.
+> Server: Kotlin + Ktor on a laptop. Clients: plain web pages (TypeScript + canvas). No native apps.
+
+Tagline on screen: **MERGE CONFLICT — Resolve it with your fists.**
+
+---
+
+## 0. How to use this document (read first, Claude Code)
+
+- This file plus [`backend/SPEC.md`](../backend/SPEC.md) (Section 6), [`frontend/SPEC.md`](../frontend/SPEC.md) (Section 7) and [`phone/SPEC.md`](../phone/SPEC.md) (Section 8) are the single source of truth. Read this file and the spec of the part you are changing before writing code.
+- Build in the order of **Section 10 (Milestones)**. Do not start a milestone before the previous one meets its acceptance criteria.
+- The **protocol (Section 3)** and the **data files (Section 5)** are contracts shared by three codebases. If you change either, update this file and the fixtures in `protocol-fixtures/` in the same commit.
+- Anything marked **ASSUMPTION** is a default chosen because the team has not decided yet. Implement the default, keep it configurable where cheap, and list it in the final summary of your work. Anything marked **TBD (design)** is waiting on art/design: implement a placeholder that is obviously a placeholder.
+- If something is ambiguous and not covered here, ask the human before building on a guess, unless a wrong guess is cheap to undo.
+- Game logic lives in a pure Kotlin package with **no Ktor imports** so it is unit-testable. Run all tests before declaring any milestone done.
+- Keep dependencies minimal. No frontend framework. No database.
+
+---
+
+## 1. Product overview
+
+**Context.** JetBrains hackathon. The game must draw people to the JetBrains booth. Pitch: 5 min + 3 min Q&A. The demo is the pitch, so it must be robust and instantly understandable from 10 m away.
+
+**Core loop.** 1v1 fighting game. Four playable characters, one flat arena, 2D side view.
+
+**Flow.**
+1. Big screen shows the lobby with two QR codes (left = P1, right = P2).
+2. Two people scan, phones become controllers. Everyone else who scans waits in a queue.
+3. Players pick a character on their phones and lock in.
+4. Loading screen with tips (Clash-Royale style), then the fight (best of 3 rounds, ASSUMPTION).
+5. Result screen: `Build successful` / `Build failed`, a character-specific defeat error, a "why you lost" tip, and on the phones a funnel link to JetBrains (optional reward for the winner).
+
+**Characters (4, final):** IntelliJ IDEA, PyCharm, WebStorm, CLion.
+
+**Non-goals (v1).** Offline operation as a requirement (dropped; LAN mode is a bonus), accounts, persistence beyond a stats counter, native mobile apps, rollback netcode, more than 4 characters, platforms/stairs/multi-level arenas, bots (stretch goal only).
+
+**Deployment model.** Everything runs on one laptop. The laptop is connected by HDMI to a TV/monitor and runs a browser (kiosk/fullscreen) showing the display page. Phones reach the laptop either through a public HTTPS tunnel (primary: `cloudflared tunnel --url http://localhost:8080`) or through the LAN / laptop hotspot (fallback). The code must not care which; see Section 9.
+
+---
+
+## 2. Architecture
+
+```
+ Phone P1 ─┐                                         ┌─ Display (browser, HDMI to TV)
+           ├── WebSocket ──►  Ktor server (laptop)  ◄┤   canvas renderer, QR codes, audio
+ Phone P2 ─┤                 • lobby / queue         └─ (more displays allowed)
+ Phone N… ─┘                 • authoritative game sim, 60 Hz
+ (queued)                    • serves static web apps + REST
+```
+
+- **Server is authoritative.** Clients send inputs only; the display renders what the server says. No client-side game logic, no prediction.
+- **Transport:** WebSocket, JSON text frames, one connection per client. TCP ordering is relied upon.
+- **One mutable-state owner:** a single coroutine (the "game actor") owns lobby, queue, and match state. Socket handlers only post messages to it through a `Channel`. No locks.
+
+### 2.1 Repository layout
+
+```
+merge-conflict/
+  README.md                    (run instructions, venue checklist)
+  docs/SPEC.md                 (this file: shared overview and contracts)
+  protocol-fixtures/           (one JSON file per message type; used by Kotlin AND TS tests)
+  data/
+    globals.json
+    characters.json
+    tips.json
+    reward-codes.txt           (optional, one code per line, git-ignored)
+  settings.gradle.kts          (Gradle root; includes backend)
+  package.json                 (npm workspace root: shared, frontend, phone)
+  shared/                      (TypeScript used by frontend and phone: protocol.ts, constants.ts)
+  backend/                     (Kotlin + Ktor)
+    SPEC.md
+    src/main/kotlin/com/mergeconflict/...
+    src/main/resources/static/ (build output of frontend/ and phone/, git-ignored)
+    src/test/kotlin/...
+  frontend/                    (display app, Vite, TypeScript strict, served at /display/)
+    SPEC.md
+    index.html + src/
+    public/assets/             (art, audio, fonts)
+  phone/                       (controller app, Vite, TypeScript strict, served at /play/)
+    SPEC.md
+    index.html + src/
+```
+
+### 2.2 Tech stack
+
+| Part | Choice |
+|---|---|
+| Language/runtime | Kotlin 2.x on JDK 21 |
+| Server framework | Ktor 3.x (latest stable), Netty engine |
+| Ktor plugins | WebSockets, ContentNegotiation (kotlinx.serialization JSON), StatusPages, CallLogging, static content; CORS only in dev |
+| JSON | kotlinx.serialization with `classDiscriminator = "t"`, `ignoreUnknownKeys = true` |
+| Build | Gradle (Kotlin DSL, version catalog). A Gradle task `buildWeb` runs `npm ci && npm run build` and copies output into `backend/src/main/resources/static` |
+| Web | TypeScript (strict), Vite (one app each in `frontend/` and `phone/`), no UI framework, canvas 2D for the display |
+| QR | `qrcode` npm package, bundled locally, generated in the browser |
+| Font | JetBrains Mono (OFL), bundled locally (`@fontsource/jetbrains-mono`) — TBD (design) may override |
+| Tests | Kotlin: JUnit5 + Ktor `testApplication`; Web: Vitest |
+
+Single command for the whole product: `./gradlew run`.
+
+---
+
+## 3. Shared contract: network protocol
+
+All messages are JSON objects with a string discriminator field `t`. Unknown fields must be ignored. Max inbound frame size 1 KB (server closes the socket on violation). Protocol version constant: `PROTOCOL_VERSION = 1`.
+
+### 3.1 Endpoints
+
+| Path | Purpose |
+|---|---|
+| `GET /` | Redirect to `/display/` |
+| `GET /display/` | Display app (big screen) |
+| `GET /play/` | Controller app. Join URLs: `/play/?slot=1`, `/play/?slot=2`, `/play/` (queue only). `/play` must redirect to `/play/` |
+| `WS /ws/display` | Display socket |
+| `WS /ws/controller` | Controller socket |
+| `GET /api/config` | `{ "protocol":1, "lanBaseUrl":"http://192.168.1.23:8080", "dev":false, "tickHz":60 }` |
+| `GET /api/characters` | Public subset of `data/characters.json` (everything except server-only simulation internals is fine to expose; simplest: expose the whole file) |
+| `GET /api/tips` | `data/tips.json` |
+| `GET /api/stats` | `{ "matches":12, "picks":{"clion":7,...}, "wins":{...}, "uptimeS":1234 }` (in-memory, resets on restart) |
+
+### 3.2 Bit masks and enums (identical in Kotlin and TS)
+
+```
+INPUT BITS:  LEFT=1  RIGHT=2  UP=4  PUNCH=8  ULT=16
+Phase:       LOBBY | CHARACTER_SELECT | LOADING | FIGHT | RESULT
+CharacterId: "intellij" | "pycharm" | "webstorm" | "clion"
+FighterState:IDLE | WALK | BACK (blocking walk) | JUMP | PUNCH | ULT | HITSTUN | BLOCKSTUN | KO | WIN
+Status:      REVERSED | LEAK | WARMUP
+```
+
+### 3.3 Controller → Server
+
+```ts
+type C2S =
+  | { t: "hello"; v: 1; clientId: string; slot: 1 | 2 | null }   // first message after connect
+  | { t: "select"; characterId: CharacterId }                      // only valid in CHARACTER_SELECT
+  | { t: "lock"; locked: boolean }                                 // "ready"; both locked => proceed
+  | { t: "input"; seq: number; bits: number }                      // level-triggered: sent when bits change
+  | { t: "queue" }                                                 // join queue (e.g. after a match)
+  | { t: "leave" }                                                 // free my slot / leave queue
+  | { t: "ping"; ts: number }
+```
+
+- `clientId`: random UUID stored in the phone's `localStorage` (fallbacks: `sessionStorage`, memory). It identifies a person across reconnects.
+- `input` is **level-triggered**: the server keeps the last `bits` per slot and applies them every tick. Send on change, plus a keepalive every 2 s. Ignore a message whose `seq` is lower than the last seen. Rate limit: drop silently above 120 msgs/s per client.
+
+### 3.4 Server → Controller
+
+```ts
+type S2C_Controller =
+  | { t: "you"; status: "SLOT" | "QUEUED" | "IDLE"; slot?: 1 | 2; queuePos?: number; reason?: string }
+      // re-sent on every change. reason e.g. "idle_timeout", "slot_taken", "forfeit"
+  | { t: "phase"; phase: Phase; /* payload by phase, see 3.6 */ }
+  | { t: "hud"; hp: number; maxHp: number; meter: number; ultReady: boolean;
+      effects: { name: "REVERSED" | "LEAK" | "WARMUP"; msLeft: number }[] }   // 10 Hz in FIGHT + immediately on change
+  | { t: "haptic"; pattern: number[] }                             // ms on/off pattern; Android only on the client
+  | { t: "pong"; ts: number }
+  | { t: "error"; code: string; message: string }
+```
+
+### 3.5 Display ⇄ Server
+
+```ts
+type D2S =
+  | { t: "hello"; v: 1; role: "display" }
+  | { t: "devInput"; slot: 1 | 2; bits: number }   // honored only when server runs with --dev
+  | { t: "ping"; ts: number }
+
+type S2C_Display =
+  | { t: "phase"; phase: Phase; /* payload by phase */ }
+  | { t: "snap"; /* see 3.7, sent every tick during FIGHT */ }
+  | { t: "pong"; ts: number }
+```
+
+On connect (and reconnect) the server immediately sends the current `phase` (and a `snap` if in FIGHT) so clients can be stateless.
+
+### 3.6 Phase payloads
+
+```ts
+// LOBBY
+{ t:"phase", phase:"LOBBY",
+  slots: [{ slot:1, status:"EMPTY"|"READY" }, { slot:2, status:"EMPTY"|"READY" }],
+  queueLength: number, banner: null | "LETS_FIGHT" }
+
+// CHARACTER_SELECT
+{ t:"phase", phase:"CHARACTER_SELECT", deadlineMs: number /* epoch ms */,
+  slots: [{ slot:1, characterId: CharacterId|null, locked: boolean },
+          { slot:2, characterId: CharacterId|null, locked: boolean }] }
+
+// LOADING
+{ t:"phase", phase:"LOADING", tip:{ id:string, text:string }, minMs:number,
+  matchup:{ p1:CharacterId, p2:CharacterId } }
+
+// FIGHT   (details come in "snap")
+{ t:"phase", phase:"FIGHT" }
+
+// RESULT
+{ t:"phase", phase:"RESULT", winnerSlot:1|2,
+  fighters: { "1":{characterId}, "2":{characterId} },
+  loser:{ slot:1|2, characterId, defeat:{ error:string, traits:string, message:string } },
+  rounds:[number,number], untilMs:number /* epoch ms when server returns to LOBBY */,
+  funnel:{ url:string, label:string, code?:string }   // `code` only present in the winner's controller message
+}
+```
+
+Controller messages use the same payloads; in CHARACTER_SELECT the controller additionally gets `opponent: { characterId, locked }`.
+
+### 3.7 Snapshot (`snap`), every tick during FIGHT
+
+Coordinates are in **virtual arena units** (1920×1080). `x` = horizontal center of the fighter. `y` = height above the floor (0 = standing on floor, positive up). The display converts: `screenY = FLOOR_Y - y`.
+
+```json
+{
+  "t": "snap", "tick": 1234,
+  "round": { "n": 1, "phase": "FIGHT", "framesLeft": 1800, "wins": [0, 0] },
+  "f": [
+    { "slot": 1, "char": "clion", "x": 640, "y": 0, "face": 1, "st": "PUNCH", "sf": 3, "sd": 16,
+      "hp": 512, "max": 600, "meter": 43.5, "fx": ["LEAK"], "freeze": 0 },
+    { "slot": 2, "char": "intellij", "x": 1100, "y": 0, "face": -1, "st": "IDLE", "sf": 0, "sd": 0,
+      "hp": 900, "max": 900, "meter": 12, "fx": ["WARMUP"], "freeze": 0 }
+  ],
+  "ent": [
+    { "id": 7, "kind": "boilerplate", "owner": 1, "x": 800, "y": 0, "w": 700, "h": 420, "age": 12 },
+    { "id": 8, "kind": "strike_marker", "owner": 2, "x": 700, "y": 0, "w": 260, "h": 1000, "age": 20, "armedIn": 34 }
+  ],
+  "ev": [
+    { "e": "hit", "slot": 2, "x": 1050, "y": 160, "dmg": 25, "blocked": false },
+    { "e": "ult_start", "slot": 1, "char": "clion" }
+  ]
+}
+```
+
+- `st` = fighter state, `sf` = frames spent in this state, `sd` = total frames of this state if it is finite (attacks, hitstun), else 0. The display picks an animation frame from `sf/sd`.
+- `round.phase`: `INTRO` | `FIGHT` | `KO`. `wins` are round wins for slots 1 and 2.
+- `ev` is a list of one-shot events for VFX/audio. Event types: `hit`, `block`, `ult_start`, `status_on`, `status_off`, `ko`, `round_start`, `round_end`, `warmup_done`.
+- `freeze` > 0 means hitstop is active (display may add shake/flash).
+
+### 3.8 Contract tests
+
+`protocol-fixtures/<type>.json` holds at least one valid example per message type. Kotlin tests must deserialize every fixture and re-serialize it to an equal JSON tree; Vitest must type-check/parse the same fixtures against `shared/src/protocol.ts`. This is the guard against the three codebases drifting.
+
+---
+
+## 4. Game rules and simulation (normative)
+
+All durations are in **ticks (frames) at 60 Hz** unless suffixed `Ms`. All lengths are in virtual units. These numbers are **starting values for playtesting**; they live in `data/*.json`, never in code.
+
+### 4.1 World
+
+- Arena 1920×1080, one flat floor at `floorY = 900`. Fighter `x` is clamped to `[minX, maxX] = [100, 1820]`. Spawn x: P1 560, P2 1360, facing each other.
+- No platforms, no stairs, no crouch.
+- Hurtbox: 120 wide × 300 tall, anchored at (x, y) bottom-center. Pushbox: 100 wide × 300 tall.
+- **Facing** is toward the opponent and updates only while grounded and in `IDLE`/`WALK`/`BACK`. It must not flip during attacks or in the air.
+
+### 4.2 Controls (from the phone)
+
+- Joystick → three directions: `LEFT`, `RIGHT`, `UP` (jump). Diagonals are combinations. Two buttons: `PUNCH`, `ULT`.
+- **Block = holding the direction away from the opponent while grounded and not attacking** (state `BACK`). No block button. (ASSUMPTION: the team doc lists "block" per character but the controller has only a joystick + 2 buttons.)
+- In `BACK` the fighter walks away at `backWalkMultiplier` (0.6) of walk speed and blocks everything blockable from the front.
+- Input buffer: a `PUNCH`/`ULT` press arriving up to 4 frames before the fighter becomes actionable fires on the first actionable frame.
+
+### 4.3 State machine
+
+| State | Enter when | Leaves when |
+|---|---|---|
+| IDLE / WALK / BACK | grounded and actionable | input changes, attack pressed, hit |
+| JUMP | `UP` while grounded and actionable | landing. Horizontal velocity is fixed at takeoff (-walk, 0, +walk). No attacks and no block in the air |
+| PUNCH | `PUNCH` while grounded and actionable | startup → active → recovery, then actionable. Whiff adds `whiffExtraRecovery` (CLion) |
+| ULT | `ULT` pressed, `meter == 100`, grounded and actionable | defined per ult; meter set to 0 on start |
+| HITSTUN | hit by an unblocked attack | `hitstun` frames elapsed |
+| BLOCKSTUN | hit while in `BACK` and attack is blockable | `blockstun` frames elapsed |
+| KO | `hp <= 0` | round reset |
+| WIN | round won | round reset |
+
+Jump physics: `vy = +jumpVelocity` at takeoff, `vy -= gravity` per tick, land when `y <= 0`. Fighters can pass over each other while either has `y > 60`; pushboxes only collide when both are at `y <= 60`. On landing with overlap, push apart.
+
+### 4.4 Tick order (deterministic order, every tick)
+
+1. Read latest input bits per slot; apply status transforms (`REVERSED` swaps LEFT/RIGHT).
+2. If hitstop is active: decrement, skip steps 3–6 (hit effects freeze both fighters), still emit snapshot.
+3. Advance fighter state machines and movement.
+4. Spawn/advance entities (projectiles, delayed strikes).
+5. Resolve all hits **simultaneously** (attacks and entities vs hurtboxes). Each attack instance can hit once. A fighter in `HITSTUN` or `KO` cannot be hit again until 8 frames after leaving hitstun (anti stun-lock). Mutual hits in the same tick both land.
+6. Apply damage, pushback, hitstun/blockstun, statuses, hitstop (`hitstopHit` / `hitstopBlock`), meter gain, events.
+7. Tick statuses (LEAK damage, durations, WARMUP ramp).
+8. Resolve pushbox overlap and clamp to arena. Update facing.
+9. Check KO and the round timer.
+10. Emit snapshot.
+
+### 4.5 Damage, block, meter
+
+- Unblocked hit: `damage * defender.damageTakenMultiplier * attacker warm-up factor`, rounded.
+- Blocked hit on a blockable attack: `damage * blockChipRatio` (0.15) and `blockstun`. Attacks flagged `unblockable` / `ignoresBlock` ignore the block state.
+- Ult meter 0–100. Gain: `+meterPerDamageDealt * damage` for the attacker, `+meterPerDamageTaken * damage` for the defender (applies to blocked chip too, using chip damage). Meter is **not** gained from DoT.
+- HUD "low memory" threshold: `hp / maxHp <= lowHpRatio` (0.25).
+
+### 4.6 Rounds and match
+
+- ASSUMPTION: best of 3 (`roundsToWin = 2`), 45 s per round.
+- Round: `INTRO` (120 frames, "Round N" then "FIGHT!") → `FIGHT` → `KO` (150 frames, banner "K.O." / "Time out").
+- Timeout: higher HP wins the round. Equal HP, or both fighters KO'd on the same tick: the round is replayed once; if that also ties, P1 wins the round on a coin flip server-side. Between rounds HP is restored to full and the ult meter resets to 0, so rounds are independent (ASSUMPTION, see Section 11).
+- Match ends when a slot reaches `roundsToWin`. Then phase `RESULT`.
+
+### 4.7 Statuses
+
+- **REVERSED** (PyCharm ult): the server swaps LEFT/RIGHT of the victim's inputs for `durationFrames`. The controller is informed only to mirror the joystick graphic and show a banner; **the client must never invert input itself** (double inversion).
+- **LEAK** (CLion ult): `tickDamage` HP every 60 frames for `durationFrames`, not blockable, can KO. Display: drip trail on the fighter and a drop icon next to the HP bar.
+- **WARMUP** (IntelliJ passive): at round start walk speed and damage dealt start at `startFactor` and ramp linearly to 1.0 over `durationFrames`. Emits `warmup_done`.
+
+---
+
+## 5. Data files
+
+### 5.1 `data/globals.json`
+
+```json
+{
+  "tickHz": 60,
+  "arena": { "width": 1920, "height": 1080, "floorY": 900, "minX": 100, "maxX": 1820, "spawnX": [560, 1360] },
+  "physics": { "jumpVelocity": 26, "gravity": 1.0, "airPassHeight": 60,
+               "hurtbox": { "width": 120, "height": 300 }, "pushbox": { "width": 100, "height": 300 } },
+  "combat": { "blockChipRatio": 0.15, "hitstopHit": 5, "hitstopBlock": 3, "stunLockGraceFrames": 8,
+              "ultMeterMax": 100, "meterPerDamageDealt": 0.15, "meterPerDamageTaken": 0.25,
+              "lowHpRatio": 0.25, "inputBufferFrames": 4 },
+  "match": { "roundsToWin": 2, "roundSeconds": 45, "introFrames": 120, "koFrames": 150 },
+  "timing": { "lobbyBannerMs": 2000, "selectTimeoutMs": 25000, "afterLockMs": 1500,
+              "loadingMinMs": 3500, "resultMinMs": 12000, "idleKickMs": 45000,
+              "reconnectGraceMs": 8000, "queueConfirmMs": 20000 },
+  "funnel": { "url": "https://www.jetbrains.com/", "label": "Try JetBrains IDEs free" }
+}
+```
+
+### 5.2 `data/characters.json`
+
+Hitbox convention (facing right, mirrored when facing left): `offsetX` = distance from fighter center to the box's near edge, `offsetY` = height of the box bottom above the feet. `ui` values (1–5) only drive the stat bars on the select screen.
+
+```json
+{
+  "characters": [
+    {
+      "id": "clion", "name": "CLion", "title": "Chrome Seal", "language": "C/C++",
+      "tagline": "Fastest. Every miss hurts.",
+      "ui": { "speed": 5, "power": 3, "defense": 1, "range": 2 },
+      "stats": { "hp": 600, "walkSpeed": 9, "damageTakenMultiplier": 1.0 },
+      "punch": { "damage": 25, "startup": 4, "active": 3, "recovery": 9, "whiffExtraRecovery": 10,
+                 "hitbox": { "offsetX": 60, "offsetY": 130, "width": 150, "height": 80 },
+                 "hitstun": 12, "blockstun": 8, "pushbackHit": 60, "pushbackBlock": 40 },
+      "ult": { "id": "memory_leak", "name": "Memory Leak", "kind": "dash",
+               "startup": 6, "dashFrames": 14, "dashSpeed": 34, "recovery": 22,
+               "hitbox": { "offsetX": 0, "offsetY": 0, "width": 180, "height": 140 },
+               "damage": 35, "blockable": true,
+               "status": { "name": "LEAK", "durationFrames": 480, "tickDamage": 10, "tickEvery": 60 },
+               "hitstun": 16, "blockstun": 10, "pushbackHit": 80, "pushbackBlock": 50 },
+      "passive": null,
+      "defeat": { "error": "Segmentation fault (core dumped)", "traits": "fastest, misses hurt", "message": "Pick your shots." }
+    },
+    {
+      "id": "intellij", "name": "IntelliJ IDEA", "title": "The Scientist", "language": "Java/Kotlin",
+      "tagline": "Strong, slow start. Predicts everything.",
+      "ui": { "speed": 1, "power": 5, "defense": 5, "range": 3 },
+      "stats": { "hp": 900, "walkSpeed": 4.5, "damageTakenMultiplier": 1.0 },
+      "punch": { "damage": 40, "startup": 9, "active": 4, "recovery": 16, "whiffExtraRecovery": 0,
+                 "hitbox": { "offsetX": 60, "offsetY": 130, "width": 170, "height": 90 },
+                 "hitstun": 14, "blockstun": 9, "pushbackHit": 70, "pushbackBlock": 45 },
+      "ult": { "id": "generate_boilerplate", "name": "Generate Boilerplate", "kind": "projectile",
+               "startup": 30, "recovery": 20,
+               "projectile": { "spawnOffsetX": 100, "speed": 9, "width": 700, "height": 420, "bottom": 0, "lifetimeFrames": 150, "pierces": false },
+               "damage": 120, "blockable": true,
+               "hitstun": 24, "blockstun": 14, "pushbackHit": 120, "pushbackBlock": 70 },
+      "passive": { "id": "warmup", "name": "JIT warm-up", "status": "WARMUP",
+                   "durationFrames": 600, "startFactorSpeed": 0.7, "startFactorDamage": 0.8 },
+      "defeat": { "error": "NullPointerException", "traits": "strong, slow start", "message": "You attacked before warmup. Block first." }
+    },
+    {
+      "id": "pycharm", "name": "PyCharm", "title": "Snake Charmer", "language": "Python",
+      "tagline": "Slow, long reach. Hypnotizes.",
+      "ui": { "speed": 2, "power": 3, "defense": 3, "range": 5 },
+      "stats": { "hp": 750, "walkSpeed": 5, "damageTakenMultiplier": 1.0 },
+      "punch": { "damage": 28, "startup": 8, "active": 4, "recovery": 14, "whiffExtraRecovery": 0,
+                 "hitbox": { "offsetX": 60, "offsetY": 120, "width": 300, "height": 70 },
+                 "hitstun": 13, "blockstun": 8, "pushbackHit": 60, "pushbackBlock": 40 },
+      "ult": { "id": "snake_charm", "name": "Snake Charm", "kind": "cone",
+               "startup": 24, "active": 8, "recovery": 24,
+               "hitbox": { "offsetX": 40, "offsetY": 0, "width": 700, "height": 220 },
+               "damage": 15, "blockable": false,
+               "status": { "name": "REVERSED", "durationFrames": 240 },
+               "hitstun": 10, "blockstun": 0, "pushbackHit": 0, "pushbackBlock": 0 },
+      "passive": null,
+      "defeat": { "error": "IndentationError", "traits": "slow, long range", "message": "Too slow up close. Keep your distance." }
+    },
+    {
+      "id": "webstorm", "name": "WebStorm", "title": "Storm Spirit", "language": "JavaScript/TypeScript",
+      "tagline": "Fast and fragile. Hit and run.",
+      "ui": { "speed": 4, "power": 2, "defense": 1, "range": 3 },
+      "stats": { "hp": 650, "walkSpeed": 8, "damageTakenMultiplier": 1.25 },
+      "punch": { "damage": 22, "startup": 4, "active": 3, "recovery": 10, "whiffExtraRecovery": 0,
+                 "hitbox": { "offsetX": 60, "offsetY": 130, "width": 150, "height": 80 },
+                 "hitstun": 12, "blockstun": 8, "pushbackHit": 60, "pushbackBlock": 40 },
+      "ult": { "id": "async_await", "name": "async / await", "kind": "delayed_strike",
+               "startup": 14, "recovery": 20, "markerFrames": 54, "strikeActiveFrames": 10,
+               "strike": { "width": 260, "height": 1000, "bottom": 0 },
+               "damage": 140, "blockable": false,
+               "hitstun": 22, "blockstun": 0, "pushbackHit": 40, "pushbackBlock": 0 },
+      "passive": null,
+      "defeat": { "error": "undefined is not a function", "traits": "fast, weak defense", "message": "Hit and run." }
+    }
+  ]
+}
+```
+
+Ult kinds (all four must be implemented as data-driven kinds, not per-character code paths):
+
+| kind | behavior |
+|---|---|
+| `dash` | After `startup`, the user moves forward `dashSpeed`/tick for `dashFrames`; the hitbox travels with them; one hit max; on hit apply damage + status; on block only chip; whiff leaves the full `recovery` |
+| `projectile` | After `startup`, spawn an entity moving forward at `speed` for `lifetimeFrames`; hits once; blockable flag decides block interaction |
+| `cone` | After `startup`, a static hitbox is active for `active` frames in front of the user; `blockable:false` means block does not help; applies status on hit |
+| `delayed_strike` | At the end of `startup`, record the opponent's current `x`; spawn a `strike_marker` entity there that is harmless for `markerFrames` (warning visual), then a hitbox of `strike` size is active for `strikeActiveFrames`. The caster is actionable after `recovery` while the marker keeps running. Counterplay is movement |
+
+### 5.3 `data/tips.json`
+
+Shown on the loading screen (random, one per match) and optionally on the result screen. `kind` is `game` or `ide`. IDE shortcuts are the JetBrains defaults for Windows/Linux — **verify each against current JetBrains docs before shipping**.
+
+```json
+{
+  "tips": [
+    { "id": "g1", "kind": "game", "text": "Hold the stick away from your opponent to block." },
+    { "id": "g2", "kind": "game", "text": "Your ULT button lights up when the meter is full. Taking hits charges it faster." },
+    { "id": "g3", "kind": "game", "text": "Some ults cannot be blocked. Move!" },
+    { "id": "g4", "kind": "game", "text": "Jump over your opponent to switch sides." },
+    { "id": "g5", "kind": "game", "text": "Whiffed punches leave you open. Wait for your opening." },
+    { "id": "g6", "kind": "game", "text": "Keep your phone in landscape and use both thumbs." },
+    { "id": "i1", "kind": "ide", "text": "Press Shift twice to Search Everywhere: files, symbols, actions." },
+    { "id": "i2", "kind": "ide", "text": "Alt+Enter shows context actions and quick-fixes for whatever is under the caret." },
+    { "id": "i3", "kind": "ide", "text": "Ctrl+Shift+A finds any IDE action by name." },
+    { "id": "i4", "kind": "ide", "text": "Shift+F6 renames a symbol safely across the whole project." },
+    { "id": "i5", "kind": "ide", "text": "Ctrl+Click jumps to a declaration. Ctrl+Alt+B jumps to implementations." },
+    { "id": "i6", "kind": "ide", "text": "Ctrl+E opens recent files. Ctrl+Shift+E opens recent locations." },
+    { "id": "i7", "kind": "ide", "text": "Local History keeps your changes even if you forgot to commit." },
+    { "id": "i8", "kind": "ide", "text": "Alt+F8 evaluates any expression while debugging." }
+  ]
+}
+```
+
+Per-character "why you lost" content lives in `characters.json` (`defeat`), not here.
+
+---
+
+## 6. Server specification (Ktor)
+
+Moved to [`backend/SPEC.md`](../backend/SPEC.md).
+
+---
+
+## 7. Display client (big screen)
+
+Moved to [`frontend/SPEC.md`](../frontend/SPEC.md).
+
+---
+
+## 8. Controller client (phone)
+
+Moved to [`phone/SPEC.md`](../phone/SPEC.md).
+
+---
+
+## 9. Running it and the venue checklist
+
+### 9.1 Commands
+
+```
+./gradlew run                        # builds web (buildWeb) and starts the server on :8080
+./gradlew run --args="--dev"         # dev mode (keyboard devInput, CORS)
+npm run dev                          # Vite dev servers with proxy to :8080 for HMR
+./gradlew test                       # server tests;   npm test             # web tests
+cloudflared tunnel --url http://localhost:8080   # public HTTPS URL for phones (primary mode)
+```
+
+Workflow at the venue (tunnel mode): start the server → start the tunnel → open the **tunnel URL + `/display/`** in Chrome on the laptop (fullscreen, or `--kiosk` on the HDMI display) → the QR codes automatically point at the tunnel.
+Fallback (LAN mode): laptop hotspot or a travel router, open `http://<laptop-ip>:8080/display/`, QR codes point at that IP. Allow the port in the OS firewall.
+
+### 9.2 Checklist
+
+- Laptop on power, sleep/screensaver off, audio output set to the HDMI display, display scaling checked, TV overscan off or the safe margin verified.
+- Test the tunnel's WebSocket and measure latency with at least 3 different phones (iOS Safari, Android Chrome) on **mobile data** and on Wi-Fi.
+- Android may warn "Wi-Fi has no internet" on a hotspot-only network; test that the browser still reaches the laptop.
+- Rehearse: queue of 5 people, a phone locking its screen mid-fight, airplane-mode reconnect, killing the display tab and reloading it.
+- Have the LAN fallback verified before the event starts.
+- The display and controller are plain web pages, so the display can also run on any device with a browser (laptop, TV browser, tablet), which matters for events with different hardware (mention in the pitch).
+
+---
+
+## 10. Milestones and acceptance criteria
+
+**M0 — Skeleton.** Repo layout, Gradle + Vite wired, `./gradlew run` serves placeholder pages at `/display/` and `/play/`, `/api/config` works, data files load and validate, CI-less `./gradlew test` and `npm test` pass.
+*Accept:* opening the three URLs works; invalid JSON in `data/` aborts startup with a clear error.
+
+**M1 — Moving square, end to end.** Phone joystick moves a square on the display via the real WebSocket path, through a tunnel on mobile data.
+*Accept:* two phones control two squares; perceived latency is fine; `?dev=1` keyboard works; reconnect restores control.
+
+**M2 — Lobby, slots, QR, queue.** Two QR codes, `P1 READY ✓`, `LET'S FIGHT!`, idle kick, reconnect grace, FIFO queue with promotion, join URL rules of 7.3.
+*Accept:* integration test for slot claim, kick, reconnect, queue promotion passes; manual test with 4 phones.
+
+**M3 — Fight core with one placeholder character.** Everything in Section 4 using rectangles: movement, jump, punch, block, hitstop, HP, meter, rounds, timer, KO, tie handling. Fixtures + contract tests.
+*Accept:* all server unit tests and the 20 000-tick invariant test pass; two people can play a full best-of-3 with rectangles.
+
+**M4 — Full flow and HUD.** Character select (stat bars, lock-in), loading with tips, round banners, IDE-themed HUD (`Indexing…` / `Low memory`), result screen (`Build successful/failed`, defeat panel, funnel button, reward code), phones' screens from 8.2.
+*Accept:* a complete cycle LOBBY → RESULT → LOBBY runs repeatedly without restart; stats endpoint increments.
+
+**M5 — Four characters.** All punches, ults (the four kinds), passive WARMUP, statuses REVERSED/LEAK with their HUD/phone effects, per-character defeat data.
+*Accept:* per-ult unit tests pass; each ult is playable and visibly distinct even with placeholders.
+
+**M6 — Art, animation, audio.** Asset contract of 7.4, fallbacks verified, parallax arena, VFX, sound, hue-shifted mirror matches, defeat animations.
+*Accept:* swapping any asset file changes the game with no code change; deleting an asset falls back gracefully.
+
+**M7 — Polish and rehearsal.** Screen shake, haptics, debug overlays, README with the venue checklist, load rehearsal with 8+ phones, balance pass on `data/*.json`.
+*Accept:* 30-minute soak test (repeated matches, random disconnects) without a crash or a stuck phase.
+
+**Stretch (only after M7):** solo bot opponent (an `InputSource` interface in `game/` makes this easy), `WINNER_STAYS` playtest, Wi-Fi QR helper, Kotlin/Wasm rendering experiments (not required).
+
+---
+
+## 11. Assumptions and open questions (human to confirm)
+
+| # | Topic | Current default (implemented) | Question |
+|---|---|---|---|
+| 1 | Match format | Best of 3 rounds, 45 s each | Is that too long for booth throughput? A single 60 s round is an easy switch (`match` in `globals.json`) |
+| 2 | After a match | Both slots released, queue head becomes P1/P2, previous players rejoin via `Play again` | Prefer arcade style "winner stays" (`WINNER_STAYS=true`)? |
+| 3 | Block | Hold the stick away from the opponent (no block button) | OK for the team doc's "block per character"? |
+| 4 | Mirror matches | Allowed, P2 gets a hue shift | Or forbid duplicate characters? |
+| 5 | Reward / funnel | Link button on both phones; winner gets a code only if a codes file is provided | What does JetBrains actually offer (unique codes, one shared link, QR)? Final URL? |
+| 6 | Art format | Spritesheet strips per state, with fallbacks | Will designers deliver full animations or only static poses? (Static poses already work via the fallback.) |
+| 7 | Solo play | Not in v1 | Do you want a bot for visitors who arrive alone (stretch)? |
+| 8 | Meter between rounds | Resets to 0 each round | Carry over instead? |
+| 9 | HUD/timer visual design | Placeholder | TBD design |
+| 10 | Tip wording | Seed list in `tips.json` | Replace with the team's own and verify shortcuts |

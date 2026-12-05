@@ -1,0 +1,45 @@
+# MERGE CONFLICT — Phone specification (controller)
+
+Part of [the main specification](../docs/SPEC.md). Read that first: Sections 2 (architecture), 3 (protocol), 4.2 (controls), 5 (data files) apply here.
+Section numbers are shared across all spec files, so "Section 3" or "9.1" mean the main spec unless the number starts with 8.
+
+---
+
+**ASSUMPTION:** character portraits belong to the frontend asset tree (7.4, [frontend spec](../frontend/SPEC.md)). The phone loads them from the same server at `/display/assets/characters/<id>/portrait.png`.
+
+## 8. Controller client (phone)
+
+### 8.1 General
+
+- Route `/play/`. Mobile-first, plain TypeScript. Works in mobile Chrome and Safari. Landscape is the primary orientation for the fight.
+- Required behavior: `<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">`, `touch-action: none` on the controller surface, `overscroll-behavior: none`, `user-select: none`, `-webkit-touch-callout: none`, `contextmenu` prevented, no double-tap zoom. Use **Pointer Events** with multi-touch (thumb 1 on the stick, thumb 2 on buttons simultaneously).
+- On load: read `?slot=` from the URL, generate/read `clientId`, connect to `/ws/controller`, send `hello`. Reconnect automatically with the same `clientId`; on reconnect the server restores the state.
+- Keep the screen awake: `navigator.wakeLock.request('screen')` where available (needs HTTPS, so works through a tunnel). On plain HTTP (LAN mode) fall back to a hidden looping muted video (NoSleep technique), best effort.
+- Haptics: `navigator.vibrate` where available (Android). Never rely on it.
+- If the phone is in portrait during FIGHT, show a full-screen "Rotate your phone" overlay; the stick/buttons are disabled until landscape. Select/lobby/result screens work in both orientations.
+
+### 8.2 Screens
+
+| Server state | Screen |
+|---|---|
+| connecting | "Connecting…" |
+| `you.status = QUEUED` | "You're #N in line" with live position; promoted → vibration + "You're up! You are Player N" |
+| `you.status = IDLE` (kicked) | "Timed out. Scan the QR code again." |
+| LOBBY (slot held) | "You are P1 — waiting for challenger…" |
+| CHARACTER_SELECT | Four character cards (portrait, name, title, ult name, four stat bars, one-line pro/con). Tap to select, big `LOCK IN` button (toggle). Shows the opponent's pick/lock state |
+| LOADING | The tip, large |
+| FIGHT | The controller (8.3) |
+| RESULT | "Build successful" / "Build failed", for the loser the `defeat` panel (error, traits, message), a funnel button (`funnel.label` → opens `funnel.url` in a new tab), the winner's `code` if present (tap to copy), a `Play again` button (sends `queue`) |
+
+### 8.3 Fight controller
+
+- **Left half: floating joystick.** The first touch in the left half sets the stick origin; radius ≈ 70 px (scaled by screen). Dead zone 25% of radius. `LEFT`/`RIGHT` when |dx| > 35% of radius; `UP` when dy < −50% of radius. Diagonals combine bits. Draw the stick and the active direction clearly.
+- **Right half:** a large `PUNCH` button and a `ULT` button. `ULT` shows the meter as a ring and is disabled until `hud.ultReady`; pulse when ready.
+- Send `input{seq, bits}` only when `bits` changes (≤ 60 msgs/s), plus a keepalive every 2 s. Send `bits = 0` on `pointercancel`, `blur`, `visibilitychange`, and when a connection drops.
+- Show minimal HUD: slot color (P1/P2), own HP bar, connection indicator.
+- On `hud.effects` containing `REVERSED`: mirror the joystick graphic and show a "Hypnotized!" banner for `msLeft`. **Do not invert bits locally**; the server does it.
+- On `haptic` messages: vibrate with the given pattern. Server sends haptics on hit taken, ult ready, and promotion from the queue.
+
+### 8.4 Controller tests
+
+Vitest unit tests for the stick-to-bits mapping (dead zone, diagonals, thresholds) and the input sender (change-only sending, keepalive, reset on blur). `?debug=1` shows live `bits`, RTT (from `ping`/`pong` every 2 s), and `seq`.
