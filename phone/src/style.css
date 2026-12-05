@@ -159,10 +159,11 @@ html, body {
 }
 .copy-buffer { position: fixed; top: 0; left: 0; opacity: 0; -webkit-user-select: text; user-select: text; }
 
-/* Fight controller */
-.screen--fight { overflow: hidden; touch-action: none; justify-content: flex-start; }
+/* Fight controller. --pad-px is one pixel of the design's 400x185 grid (artifacts/controller.html). */
+.screen--fight { --pad-px: min(0.25vw, 0.54vh); overflow: hidden; touch-action: none; justify-content: flex-start; padding: 0; }
 .screen--fight * { touch-action: none; }
 .pad { display: flex; flex: 1; width: 100%; min-height: 0; }
+.pad-art { display: block; pointer-events: none; image-rendering: pixelated; }
 
 .stick-zone { position: relative; width: 50%; }
 .stick-base {
@@ -174,24 +175,40 @@ html, body {
   top: calc(var(--stick-y, 50%) - var(--stick-radius, 70px));
 }
 .stick-base.is-mirrored { transform: scaleX(-1); }
+/* The art is two rows taller than wide: its shadow. */
+.pad-art--base { position: absolute; inset: 0 0 auto; width: 100%; }
 .stick-knob {
   position: absolute;
-  width: 45%;
-  height: 45%;
-  left: 27.5%;
-  top: 27.5%;
-  transform: translate(var(--knob-x, 0), var(--knob-y, 0));
+  width: 35.8%;
+  height: 35.8%;
+  left: 32.1%;
+  top: 32.1%;
+  /* The knob stays inside the disc, so it travels less than the thumb. */
+  transform: translate(calc(var(--knob-x, 0px) * 0.575), calc(var(--knob-y, 0px) * 0.575));
 }
-.stick-dir { position: absolute; width: 16%; height: 16%; }
-.stick-dir--left { left: -8%; top: 42%; }
-.stick-dir--right { right: -8%; top: 42%; }
-.stick-dir--up { left: 42%; top: -8%; }
-.stick-dir--down { left: 42%; bottom: -8%; }
+.pad-art--knob { width: 100%; }
 
-.button-zone { width: 50%; display: flex; align-items: flex-end; justify-content: flex-end; gap: 4vw; }
-.action-button { aspect-ratio: 1; flex: none; display: grid; place-items: center; position: relative; }
-.action-button--punch { width: min(24vw, 48vh); }
-.action-button--ult { width: min(18vw, 36vh); margin-bottom: 12vh; }
+/* Both buttons sit where the design has them, measured from the bottom right corner. */
+.button-zone { position: relative; width: 50%; }
+.action-button {
+  position: absolute;
+  width: calc(var(--size) * var(--pad-px));
+  height: calc(var(--size) * var(--pad-px));
+  right: calc(env(safe-area-inset-right) + (var(--x) - var(--size) / 2) * var(--pad-px));
+  bottom: calc(env(safe-area-inset-bottom) + (var(--y) - var(--size) / 2) * var(--pad-px));
+}
+.action-button--punch { --size: 86; --x: 50; --y: 59; }
+.action-button--ult { --size: 74; --x: 138; --y: 63; }
+/* The art is larger than the touch area, for the press effects. */
+.pad-art--punch, .pad-art--ult {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  max-width: none;
+}
+.pad-art--punch { width: calc(97 * var(--pad-px)); height: calc(97 * var(--pad-px)); }
+.pad-art--ult { width: calc(153 * var(--pad-px)); height: calc(153 * var(--pad-px)); }
 
 .rotate-overlay {
   position: fixed;

@@ -16,15 +16,15 @@
  *              .loading__progress.is-ready, --phase (bar color) --highlight (tip row)
  *   result     .result__title .result__outcome .verdict .verdict__title|why|traits|message
  *   buttons    .button  .button--primary  .reward__button
- *              .result__funnel  .result__again  .action-button--punch | --ult
+ *              .result__funnel  .result__again  .action-button--punch | --ult  .pad-art--base|knob|punch|ult
  *   states     .is-ready (select screen, opponent text), .is-filled (stat block),
  *              .has-art (fighter), .is-pressed (action buttons),
- *              .is-ready (ULT), .is-active (stick zone), .is-mirrored (stick)
+ *              .is-active (stick zone), .is-mirrored (stick)
  *              [aria-disabled] [aria-pressed] [data-slot="1|2"]
- *              [data-outcome="win|loss"] [data-left|right|up|down]
- *   variables  --meter (ULT, 0..1), 
+ *              [data-outcome="win|loss"]
+ *   variables
  *              --hero (accent on select) --font-title --font-body
- *              --stick-radius --stick-x --stick-y --knob-x --knob-y
+ *              --stick-radius --stick-x --stick-y --knob-x --knob-y --pad-px
  */
 
 /*
@@ -354,38 +354,15 @@ body { background: var(--bg); color: var(--text); font-family: var(--font); }
 [data-slot="1"] { --slot-color: var(--p1); }
 [data-slot="2"] { --slot-color: var(--p2); }
 .screen--lobby .headline { color: var(--slot-color, var(--text)); }
-.stick-base { border: 3px solid var(--line); border-radius: 50%; }
-.stick-zone:not(.is-active) .stick-base { opacity: 0.5; }
-.stick-knob { background: var(--muted); border-radius: 50%; }
-.stick-dir { background: var(--line); border-radius: 50%; }
-.stick-base[data-left="true"] .stick-dir--left,
-.stick-base[data-right="true"] .stick-dir--right,
-.stick-base[data-up="true"] .stick-dir--up,
-.stick-base[data-down="true"] .stick-dir--down { background: var(--accent); }
-.stick-base.is-mirrored { border-color: var(--warn); border-style: dashed; }
-
-.action-button {
-  font: inherit;
-  font-weight: 700;
-  font-size: clamp(16px, 5vmin, 28px);
-  color: var(--text);
-  background: var(--surface);
-  border: 4px solid var(--line);
-  border-radius: 50%;
-  padding: 0;
+/* Fight controller (design: artifacts/controller.html). The controls themselves are
+   pixel art drawn by src/art/pad.ts; here are the backdrop and the stick's states. */
+.screen--fight {
+  background: repeating-linear-gradient(
+    #1b1b22 0 var(--pad-px), #16161c var(--pad-px) calc(4 * var(--pad-px)));
 }
-.action-button--punch { background: var(--bad); }
-.action-button.is-pressed { transform: scale(0.94); filter: brightness(1.3); }
-/* The meter ring. */
-.action-button--ult {
-  border: none;
-  background:
-    radial-gradient(closest-side, var(--surface) 82%, transparent 84%),
-    conic-gradient(var(--accent) calc(var(--meter, 0) * 360deg), var(--line) 0);
-}
-.action-button--ult[aria-disabled="true"] .action-button__label { opacity: 0.4; }
-.action-button--ult.is-ready { animation: pulse 0.9s infinite; }
-@keyframes pulse { 50% { box-shadow: 0 0 0 10px rgb(124 108 255 / 0.35); } }
+.stick-zone:not(.is-active) .stick-base { opacity: 0.7; }
+.stick-base.is-mirrored { border-radius: 50%; outline: 3px dashed var(--warn); }
+.action-button { background: none; border: none; border-radius: 50%; padding: 0; }
 
 .rotate-overlay { background: var(--bg); }
 .rotate-overlay__icon { font-size: 72px; }

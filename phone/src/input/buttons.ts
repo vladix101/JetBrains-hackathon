@@ -9,14 +9,24 @@ export class HoldButton {
   private enabled = true;
   private pressed = false;
 
-  constructor(name: string, label: string, private onChange: (pressed: boolean) => void) {
+  constructor(
+    name: string,
+    label: string,
+    private onChange: (pressed: boolean) => void,
+    /** A tap while the button is disabled. */
+    onDenied?: () => void,
+  ) {
     this.node = el('button', `action-button action-button--${name}`);
     this.node.type = 'button';
-    this.node.append(el('span', 'action-button__label', label));
+    // The buttons show pictures only; the label names them for screen readers.
+    this.node.setAttribute('aria-label', label);
 
     this.node.addEventListener('pointerdown', (e) => {
       e.preventDefault();
-      if (!this.enabled) return;
+      if (!this.enabled) {
+        onDenied?.();
+        return;
+      }
       this.node.setPointerCapture?.(e.pointerId);
       this.pointers.add(e.pointerId);
       this.update();

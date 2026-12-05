@@ -1,6 +1,7 @@
 // Floating stick to input bits (8.3).
 
 import { INPUT } from '@merge-conflict/shared/constants';
+import { knobArt, StickBaseArt } from '../art/pad';
 import { el } from '../dom';
 
 export const BASE_RADIUS = 70;
@@ -30,6 +31,7 @@ export class Joystick {
   readonly zone = el('div', 'stick-zone');
   private base = el('div', 'stick-base');
   private knob = el('div', 'stick-knob');
+  private art = new StickBaseArt();
   private pointerId: number | null = null;
   private originX = 0;
   private originY = 0;
@@ -37,10 +39,8 @@ export class Joystick {
   private bits = 0;
 
   constructor(private onChange: (bits: number) => void) {
-    for (const dir of ['left', 'right', 'up', 'down']) {
-      this.base.append(el('span', `stick-dir stick-dir--${dir}`));
-    }
-    this.base.append(this.knob);
+    this.knob.append(knobArt());
+    this.base.append(this.art.canvas, this.knob);
     this.zone.append(this.base);
     this.zone.style.setProperty('--stick-radius', `${stickRadius(window.innerWidth, window.innerHeight)}px`);
 
@@ -100,12 +100,9 @@ export class Joystick {
   }
 
   private setBits(bits: number): void {
-    this.base.dataset.left = String((bits & INPUT.LEFT) !== 0);
-    this.base.dataset.right = String((bits & INPUT.RIGHT) !== 0);
-    this.base.dataset.up = String((bits & INPUT.UP) !== 0);
-    this.base.dataset.down = String((bits & INPUT.DOWN) !== 0);
     if (bits === this.bits) return;
     this.bits = bits;
+    this.art.draw(bits);
     this.onChange(bits);
   }
 }

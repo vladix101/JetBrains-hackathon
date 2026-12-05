@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Merge Conflict kontroler</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: pixel kontroler na telefonu, kao Shadow Fight, u stilu igre
+   IDEA: tamna providna okrugla dugmad sa tankim obodom i pixel ikonicama
+   PICTURE: telefon u landscape-u sa joystickom levo, PUNCH (pesnica) i ULT (munja + crveni prsten) desno
+   COLOUR+TYPE: tamno sivo, krem ikonice, crveni ult kao u HUD-u; Oswald za kontrole ispod
+   LAYOUT: telefon preko cele širine, demo dugmad ispod */
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#0d0d12;color:#ecebf3;font:15px/1.5 "Oswald",system-ui,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:1100px;margin:0 auto;padding:16px 12px}
+.phone{background:#050507;border-radius:36px;padding:14px 22px;box-shadow:0 0 0 2px #2a2b33,0 20px 50px #0009}
+canvas{display:block;width:100%;aspect-ratio:400/185;border-radius:18px;image-rendering:pixelated;touch-action:none;cursor:pointer}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
+button{font:500 15px "Oswald",sans-serif;color:#ecebf3;background:#1f2026;border:1px solid #3a3b45;border-radius:6px;min-height:44px;padding:0 14px;cursor:pointer}
+button:hover{border-color:#6f7182}button:focus-visible{outline:2px solid #ff7a6e;outline-offset:2px}
+.hint{color:#8a8b99;font-size:14px}
+</style>
+<div class="wrap">
+  <div class="phone"><canvas id="cv" width="1600" height="740" aria-label="Kontroler: joystick levo, dugmad ULT i PUNCH desno"></canvas></div>
+  <div class="bar">
+    <button id="fill">Napuni ult</button>
+    <button id="empty">Isprazni ult</button>
+    <span class="hint">Povuci joystick (dole = blok), pritisni pesnicu. ULT radi tek kad je crveni prsten pun.</span>
+  </div>
+</div>
+<script>
+{
+const cv=document.getElementById('cv'),x=cv.getContext('2d');
+const LW=400,LH=185,S=4;
+const lo=document.createElement('canvas');lo.width=LW;lo.height=LH;const g=lo.getContext('2d');
+const C={bg:'#16161c',bg2:'#1b1b22',line:'#0a0a0d',rim:'#5d6370',rimHi:'#8a909c',fill:'rgba(28,30,37,.92)',fillHi:'rgba(44,47,57,.95)',
+ icon:'#e8e2d2',iconSh:'#8d8778',red:'#ee2a2a',redDk:'#7a1717',redHi:'#ff7a6e',track:'#2a1517',knob:'#9aa0ab',knobHi:'#c9ced6',knobDk:'#5f6470',gold:'#ffd75a'};
+const J={cx:112,cy:94,r:38,kr:13},U={cx:262,cy:122,r:27},Pn={cx:350,cy:126,r:37};
+const st={jx:0,jy:0,jPtr:null,punchAt:-1e9,punchDown:false,ultAt:-1e9,ultFail:-1e9,meter:.55};
+const px=(c,X,Y,w=1,h=1)=>{g.fillStyle=c;g.fillRect(X,Y,w,h)};
+function disc(cx,cy,r,c){for(let dy=-r;dy<=r;dy++){const w=Math.floor(Math.sqrt(r*r-dy*dy+r*.6));px(c,cx-w,cy+dy,w*2+1,1)}}
+function ring(cx,cy,r,th,c,from=0,to=1){ // pixel arc, clockwise from 12 o'clock
+ for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){const d=Math.sqrt(dx*dx+dy*dy);if(d>r+.4||d<r-th+.4)continue;
+  let a=Math.atan2(dx,-dy)/(2*Math.PI);if(a<0)a+=1;if(a>=from&&a<to)px(c,cx+dx,cy+dy)}}
+// draw a bitmap: '#' outline, 'o' fill, 's' shade, 'h' highlight
+function bmp(rows,X,Y,cols,scale=1){rows.forEach((r,j)=>[...r].forEach((ch,i)=>{const c=cols[ch];if(c)px(c,X+i*scale,Y+j*scale,scale,scale)}))}
+const FIST=[
+"...##.##.##.##...",
+"..#hh#hh#hh#hh#..",
+"..#oo#oo#oo#oo#..",
+"..#oo#oo#oo#oo#..",
+".##oo#oo#oo#oo#..",
+"#hh#s#s##s##s#o#.",
+"#ooo########oo#..",
+"#oooooooo#ooooo#.",
+"#ooooooooo#oooo#.",
+".#sssssooooooso#.",
+"..#ssoooooooss#..",
+"...#ooooooooo#...",
+"...#sssssssss#...",
+"....#########...."];
+const BOLT=[
+".....######",
+"....#hhhh#.",
+"....#ooo#..",
+"...#ooo#...",
+"...#oo#....",
+"..#ooo#####",
+"..#hoooooo#",
+".#####ooo#.",
+"....#ooo#..",
+"....#oo#...",
+"...#oo#....",
+"...#o#.....",
+"..#o#......",
+"..##......."];
+const ARROW={up:["..#..",".###.","#####"],down:["#####",".###.","..#.."],left:["..#",".##","###",".##","..#"],right:["#..","##.","###","##.","#.."]};
+
+function button(b,pressed,glow){
+ const oy=pressed?1:0;
+ disc(b.cx,b.cy+2,b.r+2,'rgba(0,0,0,.45)');
+ disc(b.cx,b.cy+oy,b.r+2,C.line);disc(b.cx,b.cy+oy,b.r+1,pressed?C.rimHi:C.rim);disc(b.cx,b.cy+oy,b.r-1,pressed?C.fillHi:C.fill);
+ ring(b.cx,b.cy+oy,b.r-2,1,'rgba(255,255,255,.06)',.75,1);ring(b.cx,b.cy+oy,b.r-2,1,'rgba(255,255,255,.06)',0,.25);
+ if(glow>0){disc(b.cx,b.cy+oy,b.r-3,`rgba(238,42,42,${.12*glow})`)}
+ return oy;
+}
+function joystick(now){
+ const {cx,cy,r,kr}=J;
+ disc(cx,cy+2,r+2,'rgba(0,0,0,.4)');disc(cx,cy,r+2,C.line);disc(cx,cy,r+1,C.rim);disc(cx,cy,r-1,C.fill);
+ ring(cx,cy,r-9,1,'rgba(255,255,255,.07)');
+ // left, right, up = jump, down = block
+ const ax=Math.abs(st.jx),ay=Math.abs(st.jy);
+ const dir=Math.max(ax,ay)<.35?null:(ax>=ay?(st.jx<0?'left':'right'):(st.jy<0?'up':'down'));
+ const ac=(d)=>d===dir?C.gold:'#6c7280';
+ const A=(rows,X,Y,c)=>bmp(rows,X,Y,{'#':c},2);
+ A(ARROW.up,cx-5,cy-r+4,ac('up'));A(ARROW.left,cx-r+4,cy-5,ac('left'));A(ARROW.right,cx+r-10,cy-5,ac('right'));A(ARROW.down,cx-5,cy+r-10,ac('down'));
+ // knob
+ const kx=Math.round(cx+st.jx*(r-kr-2)),ky=Math.round(cy+st.jy*(r-kr-2));
+ disc(kx,ky+2,kr+1,'rgba(0,0,0,.5)');disc(kx,ky,kr+1,C.line);disc(kx,ky,kr,C.knobDk);disc(kx,ky-1,kr-1,C.knob);disc(kx-3,ky-4,kr-7,C.knobHi);
+ ring(kx,ky,kr-4,1,'rgba(0,0,0,.18)');
+}
+function punch(now){
+ const d=now-st.punchAt,pressed=st.punchDown||d<90;
+ const oy=button(Pn,pressed,0);
+ const sc=3,w=FIST[0].length*sc,h=FIST.length*sc;
+ bmp(FIST,Pn.cx-Math.round(w/2),Pn.cy-Math.round(h/2)+oy,{'#':C.line,'o':C.icon,'s':C.iconSh,'h':'#fffaf0'},sc);
+ if(d<220){const k=d/220,rr=Math.round(Pn.r+2+k*8);ring(Pn.cx,Pn.cy,rr,2,`rgba(232,226,210,${.6*(1-k)})`)}
+}
+function ult(now){
+ const ready=st.meter>=1,pulse=ready?(.5+.5*Math.sin(now/180)):0;
+ const fail=now-st.ultFail<300?Math.round(Math.sin((now-st.ultFail)/22)*2):0;
+ const pressed=now-st.ultAt<120;
+ const b={...U,cx:U.cx+fail};
+ const oy=button(b,pressed,ready?pulse:0);
+ // charge ring around the button (same red as the HUD ult bar)
+ ring(b.cx,b.cy,U.r+5,3,C.track);ring(b.cx,b.cy,U.r+5,3,ready?(pulse>.5?C.redHi:C.red):C.red,0,Math.min(1,st.meter));
+ ring(b.cx,b.cy,U.r+6,1,C.line);ring(b.cx,b.cy,U.r+2,1,C.line);
+ const sc=3,w=BOLT[0].length*sc,h=BOLT.length*sc;
+ const cols=ready?{'#':C.line,'o':C.gold,'h':'#fff6c8'}:{'#':C.line,'o':'#6f6a5e','h':'#8d8778'};
+ bmp(BOLT,b.cx-Math.round(w/2),b.cy-Math.round(h/2)+oy,cols,sc);
+ const d=now-st.ultAt;if(d<500){const k=d/500;for(let i=0;i<3;i++)ring(U.cx,U.cy,Math.round(U.r+6+k*30+i*6),2,`rgba(255,120,100,${(1-k)*(.7-i*.2)})`)}
+}
+function bg(){
+ g.fillStyle=C.bg;g.fillRect(0,0,LW,LH);
+ for(let y=0;y<LH;y+=4)px(C.bg2,0,y,LW,1);
+}
+function frame(now){
+ g.clearRect(0,0,LW,LH);bg();joystick(now);ult(now);punch(now);
+ x.imageSmoothingEnabled=false;x.drawImage(lo,0,0,1600,740);
+ requestAnimationFrame(frame);
+}
+/* input */
+function toLo(e){const r=cv.getBoundingClientRect();return {x:(e.clientX-r.left)/r.width*LW,y:(e.clientY-r.top)/r.height*LH}}
+const near=(p,b,extra=6)=>Math.hypot(p.x-b.cx,p.y-b.cy)<=b.r+extra;
+cv.addEventListener('pointerdown',e=>{const p=toLo(e);cv.setPointerCapture(e.pointerId);
+ if(near(p,J,10)){st.jPtr=e.pointerId;moveJ(p)}
+ else if(near(p,Pn)){st.punchDown=true;st.punchAt=performance.now();st.meter=Math.min(1,st.meter+.05);st.pPtr=e.pointerId}
+ else if(near(p,U,10)){if(st.meter>=1){st.ultAt=performance.now();st.meter=0}else st.ultFail=performance.now()}});
+function moveJ(p){let dx=(p.x-J.cx)/(J.r-J.kr-2),dy=(p.y-J.cy)/(J.r-J.kr-2);const m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m}st.jx=dx;st.jy=dy}
+cv.addEventListener('pointermove',e=>{if(e.pointerId===st.jPtr)moveJ(toLo(e))});
+const up=e=>{if(e.pointerId===st.jPtr){st.jPtr=null;st.jx=0;st.jy=0}if(e.pointerId===st.pPtr){st.punchDown=false;st.pPtr=null}};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+document.getElementById('fill').onclick=()=>{st.meter=1};
+document.getElementById('empty').onclick=()=>{st.meter=0};
+window.__st=st;
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

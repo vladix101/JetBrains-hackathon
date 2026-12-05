@@ -1,6 +1,7 @@
 // Fight controller (8.3): joystick, PUNCH and ULT, nothing else.
 
 import { INPUT } from '@merge-conflict/shared/constants';
+import { ButtonArt } from '../art/pad';
 import { el } from '../dom';
 import { HoldButton } from '../input/buttons';
 import type { InputSender } from '../input/inputSender';
@@ -18,12 +19,17 @@ export function fightScreen(input: InputSender): Screen {
     stickBits = bits;
     push();
   });
-  const hold = (bit: number) => (pressed: boolean) => {
+  const punchArt = new ButtonArt('punch');
+  const ultArt = new ButtonArt('ult');
+  const hold = (bit: number, art: ButtonArt) => (pressed: boolean) => {
+    art.setPressed(pressed);
     buttonBits = pressed ? buttonBits | bit : buttonBits & ~bit;
     push();
   };
-  const punch = new HoldButton('punch', 'PUNCH', hold(INPUT.PUNCH));
-  const ult = new HoldButton('ult', 'ULT', hold(INPUT.ULT));
+  const punch = new HoldButton('punch', 'PUNCH', hold(INPUT.PUNCH, punchArt));
+  const ult = new HoldButton('ult', 'ULT', hold(INPUT.ULT, ultArt), () => ultArt.deny());
+  punch.node.append(punchArt.canvas);
+  ult.node.append(ultArt.canvas);
   ult.setEnabled(false);
 
   const buttons = el('div', 'button-zone');
@@ -56,6 +62,12 @@ export function fightScreen(input: InputSender): Screen {
   onOrientation();
   input.start();
 
+  let frame = requestAnimationFrame(function draw(now) {
+    punchArt.frame(now);
+    ultArt.frame(now);
+    frame = requestAnimationFrame(draw);
+  });
+
   let reversedTimer: ReturnType<typeof setTimeout> | undefined;
   const setReversed = (msLeft: number) => {
     clearTimeout(reversedTimer);
@@ -74,7 +86,7 @@ export function fightScreen(input: InputSender): Screen {
       if (hudMsg === lastHud) return;
       lastHud = hudMsg;
       const ready = hudMsg?.ultReady ?? false;
-      ult.node.style.setProperty('--meter', String(Math.min(1, (hudMsg?.meter ?? 0) / 100)));
+      ultArt.setCharge(Math.min(1, (hudMsg?.meter ?? 0) / 100), ready);
       ult.node.classList.toggle('is-ready', ready);
       ult.setEnabled(ready);
       setReversed(hudMsg?.effects.find((e) => e.name === 'REVERSED')?.msLeft ?? 0);
@@ -83,6 +95,7 @@ export function fightScreen(input: InputSender): Screen {
       releaseAll();
       input.stop();
       clearTimeout(reversedTimer);
+      cancelAnimationFrame(frame);
       window.removeEventListener('blur', releaseAll);
       document.removeEventListener('visibilitychange', onVisibility);
       portrait.removeEventListener('change', onOrientation);

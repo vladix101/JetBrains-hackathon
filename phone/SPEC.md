@@ -19,7 +19,7 @@ Section numbers are shared across all spec files, so "Section 3" or "9.1" mean t
 - Fullscreen: on touch devices the page asks for fullscreen on the first tap (browsers do not allow it on load), and again on the next tap if the user leaves it. Tapping a link does not trigger it. iPhone Safari has no page fullscreen; there it is fullscreen only when opened from the Home Screen.
 - Haptics: `navigator.vibrate` where available (Android). Never rely on it.
 - If the phone is in portrait during FIGHT, show a full-screen "Rotate your phone" overlay; the stick/buttons are disabled until landscape. Select/lobby/result screens work in both orientations.
-- Styling is split so the design can be replaced without touching logic. `src/theme.css` holds the look (**TBD (design)**: currently a placeholder) and lists the class names, states and CSS variables available to it. `src/style.css` holds only the layout and behaviour the controls need. TypeScript sets no colors or fonts.
+- Styling is split so the design can be replaced without touching logic. `src/theme.css` holds the look (**TBD (design)**: currently a placeholder) and lists the class names, states and CSS variables available to it. `src/style.css` holds only the layout and behaviour the controls need. TypeScript sets no colors or fonts, except the fight controller's pixel art in `src/art/pad.ts`.
 
 ### 8.2 Screens
 
@@ -71,8 +71,9 @@ Design source: `temp-assets/LoadingScene.ts`. Rebuilt in HTML/CSS, not Phaser. I
 
 ### 8.3 Fight controller
 
-- **Left half: floating joystick.** The first touch in the left half sets the stick origin; radius ≈ 70 px (scaled by screen). Dead zone 25% of radius. `LEFT`/`RIGHT` when |dx| > 35% of radius; `UP` when dy < −50% of radius; `DOWN` (block, 4.2) when dy > 50% of radius. Diagonals combine bits. Draw the stick and the active direction clearly. When untouched, the stick rests faintly in the middle of the left half.
-- **Right half:** a large `PUNCH` button and a `ULT` button. `ULT` shows the meter as a ring and is disabled until `hud.ultReady`; pulse when ready.
+- Design: `artifacts/controller.html`, pixel art on its 400×185 grid: a dark striped backdrop, round dark buttons with a thin rim, picture icons instead of labels. The art is drawn into small canvases by `src/art/pad.ts`; the design's demo buttons are left out, and its fixed joystick stays floating.
+- **Left half: floating joystick.** The first touch in the left half sets the stick origin; radius ≈ 70 px (scaled by screen). Dead zone 25% of radius. `LEFT`/`RIGHT` when |dx| > 35% of radius; `UP` when dy < −50% of radius; `DOWN` (block, 4.2) when dy > 50% of radius. Diagonals combine bits. Draw the stick and the active direction clearly. The arrow of every active direction turns gold. When untouched, the stick rests faintly in the middle of the left half.
+- **Right half:** a large `PUNCH` button (fist; a ring spreads on each press) with a smaller `ULT` button (bolt) to its left. `ULT` shows the meter as a red ring and is disabled until `hud.ultReady`: the bolt is grey and a tap shakes the button. When ready the bolt turns gold and the button pulses; using it sends out a burst of rings.
 - Send `input{seq, bits}` only when `bits` changes (≤ 60 msgs/s), plus a keepalive every 2 s. Send `bits = 0` on `pointercancel`, `blur`, `visibilitychange`, and when a connection drops.
 - The screen holds only the joystick, `PUNCH` and `ULT`: no HUD, HP bar, connection indicator or banners. HP is on the big screen; a lost connection switches to "Connecting…". (The portrait "Rotate your phone" overlay and the `?debug=1` overlay still apply.)
 - On `hud.effects` containing `REVERSED`: mirror the joystick graphic for `msLeft`. **Do not invert bits locally**; the server does it.
