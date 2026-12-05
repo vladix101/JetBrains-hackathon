@@ -55,7 +55,7 @@ Design source: `temp-assets/CharacterSelectScene.ts`, a 1920×1080 Phaser protot
 Design source: `temp-assets/LoadingScene.ts`. Rebuilt in HTML/CSS, not Phaser. It lasts `timing.loadingMinMs` (7000) between character select and the fight, on the phone and the display.
 
 - Black with a banded radial glow; `LOADING` with animated dots in the title font.
-- "Tip of the Day" panel with the one tip the server sent, typed in on a green "added line" that then fades. Both screens show the same tip. The prototype rotates every 10 s from its own list; in 7 s it would never rotate, and its `tips.ts` was not delivered.
+- "Tip of the Day" panel with the one tip the server sent, typed in on a green "added line" that then fades. Both screens show the same tip. The tips are the list from `temp-assets/tips.ts`, copied to `data/tips.json`. The prototype rotates every 10 s; in 7 s it would never rotate.
 - Mock progress bar of 36 segments with joke phase names and file names. It fills up and shows `READY!` just before the screen ends.
 - The timing and phase list live in `shared/src/loading.ts`, used by both screens.
 

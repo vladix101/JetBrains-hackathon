@@ -103,7 +103,7 @@ class IntegrationTest {
         }
         assertContains(client.get("/api/config").bodyAsText(), "\"protocol\":1")
         assertContains(client.get("/api/characters").bodyAsText(), "webstorm")
-        assertContains(client.get("/api/tips").bodyAsText(), "Search Everywhere")
+        assertContains(client.get("/api/tips").bodyAsText(), "ACP Agent Registry")
         assertContains(client.get("/api/stats").bodyAsText(), "\"matches\":0")
     }
 

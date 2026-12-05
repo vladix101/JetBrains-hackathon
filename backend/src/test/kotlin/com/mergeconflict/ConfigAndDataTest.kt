@@ -42,7 +42,7 @@ class ConfigAndDataTest {
             Triple("globals.json", "\"tickHz\"", "\"tickHZ\""),
             Triple("characters.json", "\"kind\": \"cone\"", "\"kind\": \"wave\""),
             Triple("characters.json", "\"hp\": 600", "\"hp\": 0"),
-            Triple("tips.json", "\"id\": \"g2\"", "\"id\": \"g1\""),
+            Triple("tips.json", "\"id\": \"i2\"", "\"id\": \"i1\""),
         )) {
             copyData()
             val path = dir.resolve(file)

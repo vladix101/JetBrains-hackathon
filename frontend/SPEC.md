@@ -33,7 +33,7 @@ Section numbers are shared across all spec files, so "Section 3" or "9.1" mean t
 
 **Loading**
 - Design: `temp-assets/LoadingScene.ts`, ported to the canvas at the same 1920×1080 coordinates. Black with a banded radial glow, `LOADING` with animated dots, a "Tip of the Day" panel and a mock progress bar. No matchup, branding or arena.
-- The tip is the one the server sent (the phones show the same one), typed in on a green "added line" that fades. The prototype's own tip list and 10 s rotation are not used: `tips.ts` was not delivered, and the screen lasts 7 s.
+- The tip is the one the server sent (the phones show the same one), typed in on a green "added line" that fades. The tips are the list from `temp-assets/tips.ts`, copied to `data/tips.json`. The prototype's 10 s rotation is not used: the screen lasts 7 s.
 - Bar phases and timing come from `shared/src/loading.ts`, shared with the phone. The bar shows `READY!` just before the end.
 - The server controls the duration (`timing.loadingMinMs`, 7000).
 - The prototype's body font was not delivered; JetBrains Mono is used.

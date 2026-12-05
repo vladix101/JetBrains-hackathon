@@ -90,7 +90,7 @@ How the rules above are applied:
 
 ### 6.6 Loading and result
 
-- `LOADING`: choose a random tip (alternate `game`/`ide` kinds), send `phase LOADING` with `minMs`; transition to `FIGHT` after `minMs` and after the display reports readiness (display sends nothing; just wait `minMs`).
+- `LOADING`: choose a random tip (alternate `game`/`ide` kinds; if there is none of that kind, any tip), send `phase LOADING` with `minMs`; transition to `FIGHT` after `minMs` and after the display reports readiness (display sends nothing; just wait `minMs`).
 - `RESULT`: build the payload from the loser's `defeat`; attach `funnel`. If `REWARD_CODES_FILE` is set, pop the next unused code, include it only in the winner's controller message, and append it to `issued-codes.log` (timestamp, clientId, code). If codes run out, omit `code` silently.
 - Update in-memory stats (`matches`, `picks`, `wins`) for `GET /api/stats`.
 - Forfeited matches count in the stats and earn the winner a code.

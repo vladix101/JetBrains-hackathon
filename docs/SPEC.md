@@ -433,25 +433,21 @@ Ult kinds (all four must be implemented as data-driven kinds, not per-character 
 
 ### 5.3 `data/tips.json`
 
-Shown on the loading screen (random, one per match) and optionally on the result screen. `kind` is `game` or `ide`. IDE shortcuts are the JetBrains defaults for Windows/Linux — **verify each against current JetBrains docs before shipping**.
+Shown on the loading screen (random, one per match) and optionally on the result screen. `kind` is `game` or `ide`; the current list has only `ide` tips about JetBrains AI tooling, so none teaches the controls. It comes from `temp-assets/tips.ts`, and `tips.md` records the official source of each one. Keep a tip on one line, at most about 90 characters, so it reads from 10 m.
 
 ```json
 {
   "tips": [
-    { "id": "g1", "kind": "game", "text": "Hold the stick down to block." },
-    { "id": "g2", "kind": "game", "text": "Your ULT button lights up when the meter is full. Taking hits charges it faster." },
-    { "id": "g3", "kind": "game", "text": "Some ults cannot be blocked. Move!" },
-    { "id": "g4", "kind": "game", "text": "Jump over your opponent to switch sides." },
-    { "id": "g5", "kind": "game", "text": "Whiffed punches leave you open. Wait for your opening." },
-    { "id": "g6", "kind": "game", "text": "Keep your phone in landscape and use both thumbs." },
-    { "id": "i1", "kind": "ide", "text": "Press Shift twice to Search Everywhere: files, symbols, actions." },
-    { "id": "i2", "kind": "ide", "text": "Alt+Enter shows context actions and quick-fixes for whatever is under the caret." },
-    { "id": "i3", "kind": "ide", "text": "Ctrl+Shift+A finds any IDE action by name." },
-    { "id": "i4", "kind": "ide", "text": "Shift+F6 renames a symbol safely across the whole project." },
-    { "id": "i5", "kind": "ide", "text": "Ctrl+Click jumps to a declaration. Ctrl+Alt+B jumps to implementations." },
-    { "id": "i6", "kind": "ide", "text": "Ctrl+E opens recent files. Ctrl+Shift+E opens recent locations." },
-    { "id": "i7", "kind": "ide", "text": "Local History keeps your changes even if you forgot to commit." },
-    { "id": "i8", "kind": "ide", "text": "Alt+F8 evaluates any expression while debugging." }
+    { "id": "i1", "kind": "ide", "text": "Air runs Claude Agent, Codex, Gemini CLI and Junie side by side in one place." },
+    { "id": "i2", "kind": "ide", "text": "Air can isolate each agent in its own Git worktree or Docker container." },
+    { "id": "i3", "kind": "ide", "text": "Air brings no agents of its own: it detects the ones already on your machine." },
+    { "id": "i4", "kind": "ide", "text": "In a JetBrains IDE with Air, double-tap Ctrl to open the prompt window." },
+    { "id": "i5", "kind": "ide", "text": "ACP is an open protocol: any ACP agent can plug into JetBrains IDEs and Zed." },
+    { "id": "i6", "kind": "ide", "text": "Find more agents in the ACP Agent Registry, launched by JetBrains and Zed." },
+    { "id": "i7", "kind": "ide", "text": "Since 2025.2 your IDE is an MCP server: Settings | AI | MCP Server." },
+    { "id": "i8", "kind": "ide", "text": "Via the IDE's MCP server, agents can run inspections and safe Rename refactorings." },
+    { "id": "i9", "kind": "ide", "text": "Junie reads the code, writes a plan, makes the change, runs tests, hands you a diff." },
+    { "id": "i10", "kind": "ide", "text": "Build your own IDE plugin in Kotlin with the IntelliJ Platform Plugin Template." }
   ]
 }
 ```
@@ -549,7 +545,7 @@ Fallback (LAN mode): laptop hotspot or a travel router, open `http://<laptop-ip>
 | 7 | Solo play | Not in v1 | Do you want a bot for visitors who arrive alone (stretch)? |
 | 8 | Meter between rounds | Resets to 0 each round | Carry over instead? |
 | 9 | HUD/timer visual design | Placeholder | TBD design |
-| 10 | Tip wording | Seed list in `tips.json` | Replace with the team's own and verify shortcuts |
+| 10 | Tip wording | The 10 sourced tips from `temp-assets/tips.ts` (see `tips.md`) | Check tip 4 ("double-tap Ctrl") on macOS before the demo. Add control tips for first-time players? |
 | 11 | Idle kick | A lone player waiting in the lobby loses the slot after `idleKickMs` (5 min), since nothing can be locked yet | Stop the timer while there is no challenger? |
 | 12 | Second tie | A random slot wins the round | Or should P1 always win it? |
 | 13 | Solo testing | `devInput` only moves fighters in a running match; two controllers are needed to start one | Should dev mode be able to start a match from the keyboard? |
