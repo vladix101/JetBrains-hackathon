@@ -312,7 +312,7 @@ Jump physics: `vy = +jumpVelocity` at takeoff, `vy -= gravity` per tick, land wh
 
 - ASSUMPTION: best of 3 (`roundsToWin = 2`), 45 s per round.
 - Round: `INTRO` (120 frames, "Round N" then "FIGHT!") → `FIGHT` → `KO` (150 frames, banner "K.O." / "Time out").
-- Timeout: higher HP wins the round. Equal HP, or both fighters KO'd on the same tick: the round is replayed once; if that also ties, a server-side coin flip picks the round winner (either slot). Between rounds HP is restored to full and the ult meter resets to 0, so rounds are independent (ASSUMPTION, see Section 11).
+- Timeout: the larger share of one's own max HP (`hp / maxHp`) wins the round, not the larger number. Equal shares, or both fighters KO'd on the same tick: the round is replayed once; if that also ties, a server-side coin flip picks the round winner (either slot). Between rounds HP is restored to full and the ult meter resets to 0, so rounds are independent (ASSUMPTION, see Section 11).
 - Match ends when a slot reaches `roundsToWin`. Then phase `RESULT`.
 
 ### 4.7 Statuses

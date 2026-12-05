@@ -81,24 +81,25 @@ class MovementAndRoundTest {
     private val roundTicks get() = com.mergeconflict.testData.globals.match.roundSeconds * 60
 
     @Test
-    fun `on timeout the higher hp wins`() {
+    fun `on timeout the larger share of max hp wins, not the larger number`() {
         val m = fight()
-        m.p1.hp = 500
-        m.p2.hp = 501
+        // CLion has 80% of 600, PyCharm only 68% of 750.
+        m.p1.hp = 480
+        m.p2.hp = 510
         m.run(roundTicks - 1)
         assertEquals(RoundPhase.FIGHT, m.phase)
         val events = m.step()
-        assertEquals(2, events.of(EventType.round_end).single().slot)
-        assertEquals(listOf(0, 1), m.roundWins)
+        assertEquals(1, events.of(EventType.round_end).single().slot)
+        assertEquals(listOf(1, 0), m.roundWins)
         assertEquals(0, m.roundFramesLeft)
-        assertEquals(FighterState.WIN, m.p2.state)
+        assertEquals(FighterState.WIN, m.p1.state)
     }
 
     @Test
     fun `a tie is replayed once and then decided`() {
         val m = fight()
-        m.p1.hp = 100
-        m.p2.hp = 100
+        m.p1.hp = 120
+        m.p2.hp = 150
         m.run(roundTicks)
         assertEquals(listOf(0, 0), m.roundWins)
         m.run(m.globals.match.koFrames)
@@ -106,8 +107,8 @@ class MovementAndRoundTest {
         assertEquals(1, m.roundNumber)
         assertEquals(600, m.p1.hp)
 
-        m.p1.hp = 100
-        m.p2.hp = 100
+        m.p1.hp = 120
+        m.p2.hp = 150
         m.run(roundTicks)
         assertEquals(1, m.roundWins.sum())
     }

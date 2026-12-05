@@ -218,7 +218,10 @@ class Match(
         }
         if (--roundFramesLeft > 0) return
         roundFramesLeft = 0
-        endRound(if (a.hp == b.hp) null else if (a.hp > b.hp) 1 else 2)
+        // On time, the larger share of one's own max HP wins. Cross-multiplied, so equal shares tie exactly.
+        val shareA = a.hp.toLong() * b.def.stats.hp
+        val shareB = b.hp.toLong() * a.def.stats.hp
+        endRound(if (shareA == shareB) null else if (shareA > shareB) 1 else 2)
     }
 
     /** [winner] is null for a tie: the round is replayed once, then decided by a coin flip. */
