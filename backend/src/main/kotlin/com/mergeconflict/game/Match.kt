@@ -179,6 +179,9 @@ class Match(
             if (!hit.blocked && status != null && status.name !in statusBefore) {
                 events += GameEvent(EventType.status_on, slot = hit.defender.slot, status = status.name)
             }
+            if (hit.breaksGuard && StatusName.GUARD_BROKEN !in statusBefore) {
+                events += GameEvent(EventType.status_on, slot = hit.defender.slot, status = StatusName.GUARD_BROKEN)
+            }
         }
         entityList.removeAll { it.expired }
     }
@@ -281,6 +284,7 @@ class Match(
         f = fighters.map {
             FighterSnapshot(
                 it.slot, it.def.id, round1(it.x), round1(it.y), it.facing, it.state, it.stateFrame, it.stateDuration,
+                it.comboNumber,
                 it.hp, it.def.stats.hp, round1(it.meter), it.statuses.names, hitstop,
             )
         },

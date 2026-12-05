@@ -10,7 +10,9 @@
     "BACK": {"row": 1, "frames": 4, "fps": 8, "loop": true, "reverse": true},
     "BLOCK": {"row": 3, "frames": 2, "fps": 8, "loop": true},
     "BLOCKSTUN": {"row": 3, "frames": 2, "fps": 0, "loop": false},
-    "PUNCH": {"row": 2, "frames": 6, "fps": 0, "loop": false, "segments": {"startup": [0, 1], "active": [2, 3], "recovery": [4, 5]}},
+    "PUNCH": {"row": 8, "frames": 6, "fps": 0, "loop": false, "segments": {"startup": [0, 1], "active": [2, 3], "recovery": [4, 5]}},
+    "PUNCH2": {"row": 9, "frames": 6, "fps": 0, "loop": false, "segments": {"startup": [0, 1], "active": [2, 3], "recovery": [4, 5]}},
+    "PUNCH3": {"row": 10, "frames": 6, "fps": 0, "loop": false, "segments": {"startup": [0, 1], "active": [2, 3], "recovery": [4, 5]}},
     "ULT": {"row": 4, "frames": 6, "fps": 0, "loop": false, "segments": {"startup": [0, 1, 2], "active": [3], "recovery": [3, 4, 4, 5]}},
     "HITSTUN": {"row": 5, "frames": 3, "fps": 0, "loop": false},
     "KO": {"row": 6, "frames": 6, "fps": 8, "loop": false},
@@ -18,6 +20,11 @@
   },
   "shield": {"right": "fx/shield_right.png", "left": "fx/shield_left.png", "frameWidth": 20, "frameHeight": 64, "frames": 2, "frameMs": 160, "offsetX": 26, "offsetY": 80},
   "defeatPopup": {"file": "fx/error_popup.png", "frame": 4, "offsetY": 94},
+  "comboFx": [
+    {"kind": "spark", "x": 37, "y": 51, "color": "#fcf84a"},
+    {"kind": "spark", "x": 35, "y": 66, "color": "#21d789"},
+    {"kind": "venom", "x": 25, "y": 59, "color": "#21d789"}
+  ],
   "sway": {"top": 25, "neck": 101, "amplitude": 3.5},
   "ultFx": {"kind": "snake_charm", "right": "fx/soundwave_right.png", "left": "fx/soundwave_left.png", "frameWidth": 40, "frameHeight": 64, "frames": 3},
   "statusIcons": {"REVERSED": {"right": "fx/hypnosis.png", "frameWidth": 17, "frameHeight": 17, "frames": 4, "frameMs": 125}}

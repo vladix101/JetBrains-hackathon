@@ -2,9 +2,11 @@
 
 import type { CharacterId, FighterState, Slot } from '@merge-conflict/shared/constants';
 import type { EntitySnapshot, FighterSnapshot, SnapMessage } from '@merge-conflict/shared/protocol';
+import { comboHit } from '../data';
+import { ComboEffect } from '../render/combo';
 import { dripColor, drawDrop } from '../render/drop';
 import { HURTBOX, isMirrorTint, type Pose } from '../render/fighters';
-import { drawHud, swirl } from '../render/hud';
+import { brokenShield, drawHud, swirl } from '../render/hud';
 import { createUltEffect, type UltEffect } from '../render/ults';
 import { FLOOR_Y, text, WIDTH } from '../render/ui';
 import { banner, Vfx } from '../render/vfx';
@@ -31,6 +33,7 @@ interface Ghost extends Seen {
 
 interface Tracked {
   st: FighterState;
+  combo: number;
   since: number;
 }
 
@@ -41,6 +44,7 @@ export class FightScene implements Scene {
   private entities = new Map<number, Seen>();
   private ghosts: Ghost[] = [];
   private effects: UltEffect[] = [];
+  private comboEffects: ComboEffect[] = [];
   /** Slots whose current ult has already put its projectile out. */
   private spawned = new Set<Slot>();
   private roundPhase: SnapMessage['round']['phase'] | null = null;
@@ -60,9 +64,15 @@ export class FightScene implements Scene {
     }
 
     for (const f of snap.f) {
-      if (this.states.get(f.slot)?.st === f.st) continue;
-      this.states.set(f.slot, { st: f.st, since: snap.tick });
-      if (f.st === 'PUNCH') audio.play('whoosh');
+      // Hits of a combo can follow each other without leaving PUNCH.
+      const seen = this.states.get(f.slot);
+      if (seen?.st === f.st && seen.combo === f.combo) continue;
+      this.states.set(f.slot, { st: f.st, combo: f.combo, since: snap.tick });
+      if (f.st === 'PUNCH') {
+        audio.play('whoosh');
+        const effect = ComboEffect.create(this.context, f);
+        if (effect) this.comboEffects.push(effect);
+      }
       if (f.st === 'ULT') {
         const effect = createUltEffect(this.context, f, now);
         if (effect) this.effects.push(effect);
@@ -72,6 +82,8 @@ export class FightScene implements Scene {
       const f = snap.f.find((x) => x.slot === effect.slot)!;
       effect.update(snap, this.pose(snap, f), this.vfx, now);
     }
+
+    for (const effect of this.comboEffects) effect.update(snap, now);
 
     const ids = new Set<number>();
     for (const e of snap.ent) {
@@ -102,10 +114,13 @@ export class FightScene implements Scene {
           audio.play(ev.e);
           break;
         }
+        case 'status_on':
+          if (ev.status === 'GUARD_BROKEN') this.vfx.announce(`P${ev.slot} GUARD BROKEN`, ev.slot!, now);
+          break;
         case 'ult_start': {
           const f = snap.f.find((x) => x.slot === ev.slot);
           if (!f) break;
-          this.vfx.ultCutIn(this.context.characters()[f.char].ult.name, f.slot, now);
+          this.vfx.announce(this.context.characters()[f.char].ult.name, f.slot, now);
           this.vfx.shake(20, 300, now);
           audio.play(`ult_${f.char}`);
           break;
@@ -171,6 +186,7 @@ export class FightScene implements Scene {
       st: f.st,
       sf: f.sf,
       sd: f.sd,
+      combo: f.combo,
       elapsed: snap.tick - (this.states.get(f.slot)?.since ?? snap.tick),
       tint: isMirrorTint(f.slot, snap.f[0].char, snap.f[1].char),
     };
@@ -214,6 +230,8 @@ export class FightScene implements Scene {
       sprites.drawEntity(ctx, e, owner, direction, now);
     }
     this.drawGhosts(ctx, now);
+    this.comboEffects = this.comboEffects.filter((e) => !e.done(now));
+    for (const effect of this.comboEffects) effect.draw(ctx, now);
     for (const effect of this.effects) effect.drawFront(ctx, now);
     for (const { f, pose } of poses) this.drawPopup(ctx, f.char, f.slot, pose, now);
     this.vfx.drawWorld(ctx, now);
@@ -252,6 +270,8 @@ export class FightScene implements Scene {
 
   private drawStatuses(ctx: CanvasRenderingContext2D, f: FighterSnapshot, now: number): void {
     const head = FLOOR_Y - f.y - HURTBOX.height;
+    // above the player label
+    if (f.fx.includes('GUARD_BROKEN')) brokenShield(ctx, f.x, head - 115, 26, now);
     if (f.fx.includes('REVERSED') && !this.context.sprites.drawStatusIcon(ctx, 'REVERSED', f.x, head - 20, now)) {
       swirl(ctx, f.x, head - 20, 34, now);
     }
@@ -288,8 +308,9 @@ export class FightScene implements Scene {
       ctx.strokeStyle = '#4ee08f';
       ctx.strokeRect(f.x - HURTBOX.width / 2, FLOOR_Y - f.y - HURTBOX.height, HURTBOX.width, HURTBOX.height);
       const def = this.context.characters()[f.char];
+      const punch = comboHit(def, f.combo);
       const attack =
-        f.st === 'PUNCH' ? { ...def.punch, box: def.punch.hitbox }
+        f.st === 'PUNCH' ? { ...punch, box: punch.hitbox }
         : f.st === 'ULT' && def.ult.hitbox
           ? { startup: def.ult.startup, active: def.ult.active ?? def.ult.dashFrames ?? 0, box: def.ult.hitbox }
           : null;

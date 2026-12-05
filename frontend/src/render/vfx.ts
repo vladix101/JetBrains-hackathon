@@ -1,4 +1,4 @@
-// Event driven effects (7.2): sparks, shake, flash, the ult cut-in and banners.
+// Event driven effects (7.2): sparks, shake, flash, the cut-in and banners.
 
 import type { Slot } from '@merge-conflict/shared/constants';
 import { COLOR, HEIGHT, slotColor, text, WIDTH } from './ui';
@@ -34,7 +34,8 @@ export class Vfx {
     this.flashAt = now;
   }
 
-  ultCutIn(value: string, slot: Slot, now: number): void {
+  /** The strip across the screen: an ult's name, or a broken guard. */
+  announce(value: string, slot: Slot, now: number): void {
     this.cutIn = { value, slot, at: now };
   }
 

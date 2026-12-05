@@ -38,6 +38,31 @@ function dropIcon(ctx: CanvasRenderingContext2D, x: number, y: number): void {
   ctx.fill();
 }
 
+/** A shield split in two: this fighter cannot block. */
+export function brokenShield(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, now: number): void {
+  const gap = size * (0.1 + 0.08 * Math.abs(Math.sin(now / 160)));
+  ctx.save();
+  ctx.lineWidth = Math.max(2, size / 8);
+  ctx.strokeStyle = '#000';
+  ctx.fillStyle = COLOR.bad;
+  for (const side of [-1, 1]) {
+    const edge = x + side * gap;
+    ctx.beginPath();
+    ctx.moveTo(edge, y - size);
+    ctx.lineTo(edge + side * size * 0.8, y - size * 0.7);
+    ctx.lineTo(edge + side * size * 0.7, y + size * 0.3);
+    ctx.lineTo(edge, y + size);
+    // the crack
+    ctx.lineTo(edge + side * size * 0.25, y + size * 0.35);
+    ctx.lineTo(edge, y);
+    ctx.lineTo(edge + side * size * 0.25, y - size * 0.45);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 export function swirl(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number, now: number): void {
   ctx.save();
   ctx.strokeStyle = '#d07bff';
@@ -126,6 +151,11 @@ function fighterHud(ctx: CanvasRenderingContext2D, f: FighterSnapshot, character
   };
   if (f.fx.includes('LEAK')) dropIcon(ctx, at(next(24) + 12), 198);
   if (f.fx.includes('REVERSED')) swirl(ctx, at(next(32) + 16), 198, 15, now);
+  if (f.fx.includes('GUARD_BROKEN')) {
+    const offset = next(210);
+    brokenShield(ctx, at(offset + 12), 198, 13, now);
+    text(ctx, 'Block disabled', at(offset + 34), 198, { size: 20, color: COLOR.bad, align });
+  }
   if (f.fx.includes('WARMUP')) {
     text(ctx, 'Warming up…', at(next(160)), 198, { size: 20, color: COLOR.warn, align });
   }

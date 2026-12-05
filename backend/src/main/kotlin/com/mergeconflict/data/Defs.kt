@@ -22,7 +22,7 @@ enum class CharacterId {
 }
 
 @Serializable
-enum class StatusName { REVERSED, LEAK, WARMUP }
+enum class StatusName { REVERSED, LEAK, WARMUP, GUARD_BROKEN }
 
 // ---- globals.json ----
 
@@ -49,6 +49,10 @@ data class CombatDef(
     val meterPerSecondMoving: Double,
    
     val lowHpRatio: Double, val inputBufferFrames: Int, val backWalkMultiplier: Double,
+    /** How long after a punch ends another press still continues the combo. */
+    val comboWindowFrames: Int,
+    /** How long block is disabled after a whole combo landed. */
+    val guardBreakFrames: Int,
     /** Scales all damage: punches, ults, chip and damage over time. */
     val damageMultiplier: Double,
 )
@@ -194,7 +198,10 @@ data class VictoryDef(val title: String, val message: String)
 @Serializable
 data class CharacterDef(
     val id: CharacterId, val name: String, val title: String, val language: String, val tagline: String,
-    val ui: UiDef, val stats: StatsDef, val punch: PunchDef, val ult: UltDef,
+    val ui: UiDef, val stats: StatsDef, val punch: PunchDef,
+    /** The follow-ups of [punch]; together they are the character's combo. */
+    val combo: List<PunchDef>,
+    val ult: UltDef,
     val passive: PassiveDef?, val defeat: DefeatDef, val victory: VictoryDef,
 )
 
@@ -276,6 +283,8 @@ object DataLoader {
         check(g.combat.ultMeterMax > 0, f) { "ultMeterMax must be positive" }
         check(g.combat.meterPerSecondMoving >= 0, f) { "meterPerSecondMoving must not be negative" }
         check(g.combat.damageMultiplier > 0, f) { "damageMultiplier must be positive" }
+        check(g.combat.comboWindowFrames >= 0, f) { "comboWindowFrames must not be negative" }
+        check(g.combat.guardBreakFrames > 0, f) { "guardBreakFrames must be positive" }
         check(g.combat.blockChipRatio in 0.0..1.0, f) { "blockChipRatio must be 0..1" }
         check(
             listOf(g.combat.hitstopHit, g.combat.hitstopBlock, g.combat.stunLockGraceFrames, g.combat.inputBufferFrames)
@@ -305,13 +314,15 @@ object DataLoader {
             val who = c.id.wire
             check(c.stats.hp > 0, f) { "$who: hp must be positive" }
             check(c.stats.walkSpeed >= 0 && c.stats.damageTakenMultiplier >= 0, f) { "$who: negative stats" }
-            val p = c.punch
-            check(p.damage >= 0 && p.active > 0, f) { "$who: punch needs damage >= 0 and active > 0" }
-            check(
-                listOf(p.startup, p.recovery, p.whiffExtraRecovery, p.hitstun, p.blockstun).all { it >= 0 },
-                f,
-            ) { "$who: punch frame counts must not be negative" }
-            check(p.hitbox.width > 0 && p.hitbox.height > 0, f) { "$who: punch hitbox needs a size" }
+            check(c.combo.size == 2, f) { "$who: combo needs the two follow-ups of the punch" }
+            for (p in listOf(c.punch) + c.combo) {
+                check(p.damage >= 0 && p.active > 0, f) { "$who: punch needs damage >= 0 and active > 0" }
+                check(
+                    listOf(p.startup, p.recovery, p.whiffExtraRecovery, p.hitstun, p.blockstun).all { it >= 0 },
+                    f,
+                ) { "$who: punch frame counts must not be negative" }
+                check(p.hitbox.width > 0 && p.hitbox.height > 0, f) { "$who: punch hitbox needs a size" }
+            }
             val u = c.ult
             check(listOf(u.startup, u.recovery, u.hitstun, u.blockstun, u.damage).all { it >= 0 }, f) {
                 "$who: ult numbers must not be negative"
@@ -340,6 +351,7 @@ object DataLoader {
                     "$who: LEAK needs tickEvery > 0 and tickDamage >= 0"
                 }
                 check(s.name != StatusName.WARMUP, f) { "$who: WARMUP is a passive, not an ult status" }
+                check(s.name != StatusName.GUARD_BROKEN, f) { "$who: GUARD_BROKEN comes from combos, not from an ult" }
             }
             c.passive?.let {
                 check(it.status == StatusName.WARMUP, f) { "$who: only the WARMUP passive is supported" }

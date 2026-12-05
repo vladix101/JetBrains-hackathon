@@ -2,6 +2,8 @@ package com.mergeconflict.game
 
 import com.mergeconflict.data.CharacterDef
 import com.mergeconflict.data.Globals
+import com.mergeconflict.data.PunchDef
+import com.mergeconflict.data.StatusName
 import com.mergeconflict.data.UltDef
 import kotlinx.serialization.Serializable
 
@@ -37,6 +39,30 @@ class Fighter(val slot: Int, val def: CharacterDef, private val globals: Globals
     var attackConnected = false
     private var whiffApplied = false
 
+    /** The hits of the combo: the punch and its follow-ups. */
+    private val punches = listOf(def.punch) + def.combo
+    val comboLength get() = punches.size
+
+    /** Index of the current punch, or of the latest one while the combo window is open. */
+    private var comboStep = 0
+    private var comboWindow = 0
+
+    /** Clean hits in a row within this combo. */
+    var comboHits = 0
+        private set
+
+    /** Whether the current punch hit without being blocked. */
+    private var stepLanded = false
+    private var punchQueued = false
+
+    val currentPunch: PunchDef get() = punches[comboStep]
+
+    /** 1-based hit of the combo while punching, else 0. */
+    val comboNumber get() = if (state == FighterState.PUNCH) comboStep + 1 else 0
+
+    /** A follow-up of a hit that landed also reaches a victim who is still in hitstun from it. */
+    val chaining get() = state == FighterState.PUNCH && comboStep > 0 && comboHits > 0
+
     /** Anti stun-lock frames left after leaving hitstun. */
     var graceFrames = 0
     val statuses = Statuses()
@@ -45,7 +71,8 @@ class Fighter(val slot: Int, val def: CharacterDef, private val globals: Globals
     val actionable
         get() = grounded && (state == FighterState.IDLE || state == FighterState.WALK ||
             state == FighterState.BACK || state == FighterState.BLOCK)
-    val guarding get() = grounded && (state == FighterState.BLOCK || state == FighterState.BLOCKSTUN)
+    val canGuard get() = !statuses.has(StatusName.GUARD_BROKEN)
+    val guarding get() = canGuard && grounded && (state == FighterState.BLOCK || state == FighterState.BLOCKSTUN)
     val hittable get() = state != FighterState.KO && state != FighterState.HITSTUN && graceFrames == 0
 
     fun reset(spawnX: Double, spawnFacing: Int) {
@@ -58,6 +85,7 @@ class Fighter(val slot: Int, val def: CharacterDef, private val globals: Globals
         // The ult meter is kept: it carries over to the next round (Section 4.6).
         statuses.clear()
         graceFrames = 0
+        resetCombo()
         enter(FighterState.IDLE)
     }
 
@@ -67,13 +95,45 @@ class Fighter(val slot: Int, val def: CharacterDef, private val globals: Globals
         stateDuration = duration
         attackConnected = false
         whiffApplied = false
+        // Walking and blocking keep the combo window; anything else ends the combo.
+        if (next != FighterState.PUNCH && next != FighterState.IDLE && next != FighterState.WALK &&
+            next != FighterState.BACK && next != FighterState.BLOCK
+        ) {
+            resetCombo()
+        }
+    }
+
+    private fun resetCombo() {
+        comboStep = 0
+        comboWindow = 0
+        comboHits = 0
+        stepLanded = false
+        punchQueued = false
+    }
+
+    private fun startPunch(step: Int) {
+        // The count survives only if the previous punch landed.
+        if (step == 0 || !stepLanded) comboHits = 0
+        comboStep = step
+        comboWindow = 0
+        stepLanded = false
+        punchQueued = false
+        val punch = currentPunch
+        enter(FighterState.PUNCH, punch.startup + punch.active + punch.recovery)
+    }
+
+    /** The current punch hit cleanly; [hits] is the number of clean hits in a row including it. */
+    fun comboLanded(hits: Int) {
+        if (state != FighterState.PUNCH) return // interrupted by a hit in the same tick
+        stepLanded = true
+        comboHits = hits
     }
 
     /** The box that can hurt the opponent this frame, if the fighter's own body is attacking. */
     fun activeAttackBox(): Box? {
         if (attackConnected) return null
         return when (state) {
-            FighterState.PUNCH -> def.punch.takeIf { stateFrame in it.startup until it.startup + it.active }
+            FighterState.PUNCH -> currentPunch.takeIf { stateFrame in it.startup until it.startup + it.active }
                 ?.let { Box.attack(x, y, facing, it.hitbox) }
 
             FighterState.ULT -> when (val ult = def.ult) {
@@ -101,16 +161,10 @@ class Fighter(val slot: Int, val def: CharacterDef, private val globals: Globals
 
         stateFrame++
         if (!grounded || state == FighterState.JUMP) fall()
+        if (state != FighterState.PUNCH && comboWindow > 0 && --comboWindow == 0) resetCombo()
 
         when (state) {
-            FighterState.PUNCH -> {
-                val punch = def.punch
-                if (!whiffApplied && !attackConnected && stateFrame == punch.startup + punch.active) {
-                    whiffApplied = true
-                    stateDuration += punch.whiffExtraRecovery
-                }
-                if (stateFrame >= stateDuration) enter(FighterState.IDLE)
-            }
+            FighterState.PUNCH -> punchFrame(input)
 
             FighterState.ULT -> {
                 if (stateFrame >= stateDuration) enter(FighterState.IDLE) else ultFrame(actions)
@@ -165,8 +219,7 @@ class Fighter(val slot: Int, val def: CharacterDef, private val globals: Globals
         }
         if (input.punchBuffered) {
             input.consumePunch()
-            val punch = def.punch
-            enter(FighterState.PUNCH, punch.startup + punch.active + punch.recovery)
+            startPunch(if (comboWindow > 0) comboStep + 1 else 0)
             return
         }
 
@@ -182,7 +235,7 @@ class Fighter(val slot: Int, val def: CharacterDef, private val globals: Globals
 
         when {
             // Blocking stands still, also on a diagonal.
-            input.has(InputBits.DOWN) -> keep(FighterState.BLOCK)
+            input.has(InputBits.DOWN) && canGuard -> keep(FighterState.BLOCK)
             direction == 0 -> keep(FighterState.IDLE)
             direction == facing -> {
                 keep(FighterState.WALK)
@@ -193,6 +246,32 @@ class Fighter(val slot: Int, val def: CharacterDef, private val globals: Globals
                 keep(FighterState.BACK)
                 x += direction * speed * globals.combat.backWalkMultiplier
             }
+        }
+    }
+
+    /**
+     * A press during a punch queues the next hit of the combo. It comes out when the punch ends, or right
+     * after the active frames if the punch landed, so that the victim cannot recover in between.
+     */
+    private fun punchFrame(input: InputState) {
+        val punch = currentPunch
+        val last = comboStep == punches.lastIndex
+        if (!last && input.punchBuffered) {
+            input.consumePunch()
+            punchQueued = true
+        }
+        if (!whiffApplied && !attackConnected && stateFrame == punch.startup + punch.active) {
+            whiffApplied = true
+            stateDuration += punch.whiffExtraRecovery
+        }
+        val over = stateFrame >= stateDuration
+        val cancel = stepLanded && stateFrame >= punch.startup + punch.active
+        val ultWanted = input.ultBuffered && meter >= globals.combat.ultMeterMax
+        if (punchQueued && (over || cancel) && !ultWanted) {
+            startPunch(comboStep + 1)
+        } else if (over) {
+            enter(FighterState.IDLE)
+            if (last) resetCombo() else comboWindow = globals.combat.comboWindowFrames
         }
     }
 

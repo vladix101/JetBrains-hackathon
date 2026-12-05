@@ -3,7 +3,7 @@
 import { CHARACTER_IDS, type CharacterId, type FighterState, type Slot, type StatusName } from '@merge-conflict/shared/constants';
 import type { EntitySnapshot } from '@merge-conflict/shared/protocol';
 import { strip, type Art, type CharacterArt } from '../assets';
-import type { Characters } from '../data';
+import { comboHit, type Characters } from '../data';
 import { frameIndex, type StateDef } from './anim';
 import { drawPuddle } from './drop';
 import { swayOffset } from './sway';
@@ -27,6 +27,8 @@ export interface Pose {
   st: FighterState | 'DEFEAT';
   sf: number;
   sd: number;
+  /** Which hit of the combo a PUNCH is (1-3). */
+  combo?: number;
   /** Ticks since the display first saw this state. */
   elapsed: number;
   /** Mirror match: tells P2 apart. */
@@ -63,9 +65,9 @@ export class Sprites {
     return canvas;
   }
 
-  private timing(id: CharacterId, st: Pose['st']): { startup?: number; active?: number } {
+  private timing(id: CharacterId, { st, combo = 1 }: Pose): { startup?: number; active?: number } {
     const def = this.characters()[id];
-    if (st === 'PUNCH') return def.punch;
+    if (st === 'PUNCH') return comboHit(def, combo);
     if (st === 'ULT') return { startup: def.ult.startup, active: def.ult.active ?? def.ult.dashFrames ?? 0 };
     return {};
   }
@@ -73,14 +75,18 @@ export class Sprites {
   /** The state's frames, falling back to a still IDLE frame. Null when there is no art at all. */
   private resolve(art: CharacterArt, pose: Pose, id: CharacterId) {
     const states = art.manifest.states;
-    const wanted = states[pose.st] ?? (pose.st === 'DEFEAT' ? states.KO : undefined);
+    const followUp = pose.st === 'PUNCH' && (pose.combo === 2 || pose.combo === 3);
+    const wanted =
+      (followUp ? states[`PUNCH${pose.combo as 2 | 3}`] : undefined) ??
+      states[pose.st] ??
+      (pose.st === 'DEFEAT' ? states.KO : undefined);
     const candidates: [StateDef | undefined, boolean][] = [[wanted, false], [states.IDLE, true]];
     for (const [def, still] of candidates) {
       if (!def) continue;
       const files = def.file ? { right: def.file, left: def.fileLeft } : art.manifest.sheet;
       const images = files && strip(art, files);
       if (!images) continue;
-      const index = still ? 0 : frameIndex(def, { ...pose, ...this.timing(id, pose.st) });
+      const index = still ? 0 : frameIndex(def, { ...pose, ...this.timing(id, pose) });
       return { def, images, index };
     }
     return null;
@@ -226,8 +232,9 @@ export class Sprites {
       ctx.fillStyle = '#000';
       ctx.fillRect(pose.x + pose.face * 24 * zoom - 10 * zoom, y + 40 * zoom, 20 * zoom, 20 * zoom);
     }
-    if (pose.st === 'PUNCH' && pose.sf >= def.punch.startup && pose.sf < def.punch.startup + def.punch.active) {
-      const box = def.punch.hitbox;
+    const punch = comboHit(def, pose.combo ?? 1);
+    if (pose.st === 'PUNCH' && pose.sf >= punch.startup && pose.sf < punch.startup + punch.active) {
+      const box = punch.hitbox;
       const from = pose.face > 0 ? box.offsetX : -box.offsetX - box.width;
       ctx.fillStyle = CHARACTER_COLOR[id];
       ctx.fillRect(pose.x + from, pose.y - box.offsetY - box.height, box.width, box.height);

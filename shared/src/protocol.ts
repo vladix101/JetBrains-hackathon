@@ -117,6 +117,8 @@ export interface FighterSnapshot {
   sf: number;
   /** Total frames of a finite state, else 0. */
   sd: number;
+  /** Which hit of the combo a PUNCH is (1-3), else 0. */
+  combo: number;
   hp: number;
   max: number;
   meter: number;

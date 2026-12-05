@@ -44,11 +44,12 @@ Section numbers are shared across all spec files, so "Section 3" or "9.1" mean t
 - **Terminal Arena** (design: `artifacts/terminal-arena.html`), drawn procedurally in `src/render/arena.ts`: code rain with near and far columns, CRT monitors and a command-line floor. 640×360 scaled 3×. It has no image files. The design's `topCalmRows` (5) and `centerDim` (0.4) are on, for readability. On it: the two fighters, entities, VFX.
 - **HUD** (IDE-themed):
   - Health bars are styled as **indexing progress bars**. A small label above each bar reads `Indexing…` normally; when `hp/max ≤ 0.25` it switches to `Low memory` with a yellow warning icon and the bar turns yellow/red. On the bar, both the share of max HP and the points are shown (`80% · 480 HP`), the share nearer the timer; the share decides a timed-out round.
-  - Below the HP bar: ult meter; a drop icon when `LEAK` is active; `Warming up…` tag when `WARMUP` is active; a "hypnotized" swirl when `REVERSED`.
+  - Below the HP bar: ult meter; a drop icon when `LEAK` is active; `Warming up…` tag when `WARMUP` is active; a "hypnotized" swirl when `REVERSED`; a broken shield and `Block disabled` when `GUARD_BROKEN` (also over the head).
   - Top center: round timer (monospace, `00:SS` over `BUILD TIME`) and round-win pips.
   - Names: `P1` / `P2` plus character name.
 - Round banners: `Round N`, `FIGHT!`, `K.O.`, `Time out`.
-- VFX driven by `ev`: hit spark, block spark, screen shake on hits and ults, flash on hitstop (`freeze > 0`), ult-start cut-in text of the ult name.
+- VFX driven by `ev`: hit spark, block spark, screen shake on hits and ults, flash on hitstop (`freeze > 0`), ult-start cut-in text of the ult name, and the same strip reading `P# GUARD BROKEN` on that `status_on`.
+- Combos (designs: `artifacts/intellij-combo.html`, `pycharm-combo.html`, and the character pages of CLion and WebStorm): each hit has its own animation, picked by `combo` in the snapshot. CLion and WebStorm have their sparks in the sheet. For IntelliJ and PyCharm the sparks, IntelliJ's bulb flash, the thrown tube with its splash and the venom spit are drawn in `src/render/combo.ts`, listed per hit in the manifest's `comboFx`. The tube and venom cross the third hit's reach and stop at whoever they reach; they decide nothing. The tube's pool fades within a second, since it harms nobody.
 - IntelliJ ult (design: `artifacts/intellij-ult.html`): during startup the screen dims, speed lines and a glowing bulb appear; the boilerplate wall then grows in, shedding code glyphs. The design plays this as a 6 s cut-scene; in the game it follows the real timing of the ult, and the wall is drawn as large as its hitbox (three panels of the art side by side).
 - PyCharm ult (design: `pycharm-ult.html`): screen dim and hypnotic spiral behind the snake, whose neck sways and eyes glow; when the cone turns active, sound waves and notes cross its whole reach. Whoever is `REVERSED` gets the design's spiral icon over the head.
 - WebStorm ult (design: `webstorm-ult.html`): storm clouds, crackling spirit, an orb thrown at the target spot, a ground ring as wide as the strike with a spinner that fills until it arms, then lightning, shockwave, debris and a scorch mark. The orbiting browser tabs of the design are left out, because the character's frames already carry them.
@@ -102,6 +103,8 @@ A state takes its frames either from a `row` of the sheet or from its own strip 
   "entities": { "boilerplate": { "right": "fx/boilerplate_right.png", "left": "fx/boilerplate_left.png",
               "frameWidth": 56, "frameHeight": 92, "frames": 3, "frameMs": 110,
               "glow": "#087cfa", "glyphs": ["{ }", ";"], "glyphColors": ["#fe2857"] } },
+  "comboFx": [ { "kind": "spark", "x": 64, "y": 55, "color": "#ff4fa8" }, null,
+               { "kind": "tube", "x": 60, "y": 55, "color": "#ff4fa8" } ],
   "ultCharge": { "color": "#ffe46b", "x": 0, "y": 109 },
   "shine": { "x": 64, "y": 26, "width": 64, "height": 99 },
   "sway": { "top": 25, "neck": 101, "amplitude": 3.5 },
@@ -113,12 +116,13 @@ A state takes its frames either from a `row` of the sheet or from its own strip 
 ```
 
 - `sway` bends the frames above row `neck` during the ult. `ultFx.kind` picks the choreography (`snake_charm`, `storm` or `leak`) and names its strip. `shine` is the part of the frame a chrome reflection sweeps over. `statusIcons` is shown over whoever has that status.
-- States: `IDLE WALK BACK BLOCK JUMP PUNCH ULT HITSTUN BLOCKSTUN KO WIN`, and optionally `DEFEAT` for the result screen (otherwise `KO` is used there).
-- `anchor` is the pixel inside a frame that sits at the fighter's feet center. `scale` should be a whole number (3 matches the arena's pixel size and the 300 high hurtbox). Offsets of `shield`, `ultCharge` and `defeatPopup` are in sprite pixels from the feet.
+- `comboFx` has one entry per combo hit (`spark`, `tube` or `venom`, or null for none), at sprite pixels from the feet.
+- States: `IDLE WALK BACK BLOCK JUMP PUNCH ULT HITSTUN BLOCKSTUN KO WIN`, `PUNCH2` and `PUNCH3` for the follow-ups of the combo (`PUNCH` is the first hit and the fallback), and optionally `DEFEAT` for the result screen (otherwise `KO` is used there).
+- `anchor` is the pixel inside a frame that sits at the fighter's feet center. `scale` should be a whole number (3 matches the arena's pixel size and the 300 high hurtbox). Offsets of `shield`, `ultCharge`, `comboFx` and `defeatPopup` are in sprite pixels from the feet.
 - `fps: 0` means "stretch frames over the state's duration" using the snapshot's `sf/sd`. `segments` ties frames to the attack's startup, active and recovery times from `characters.json`.
 - A `left` sheet (or `fileLeft`) is used when `face = -1`. Without one the renderer mirrors the right-facing art, **which also mirrors logos**, so characters with a logo need both. P2 gets a hue shift in mirror matches.
 - **Fallbacks are mandatory:** missing state → a still `IDLE` frame; missing everything → a hurtbox-sized colored block with the character name. The game must be fully playable with zero art.
-- Delivered: all four (designs: `artifacts/<name>-character.html`). None has jump art, so `IDLE` shows. Each `portrait.png` is the first idle frame, cropped with the same box. Some design layers are stored in `fx/` but not drawn (`ult_snake`, `ult_body`, `ult_bolt`, `ult_tab*`, `ult_seal`, `target_marker`, `strike_left`).
+- Delivered: all four (designs: `artifacts/<name>-character.html`). None has jump art, so `IDLE` shows. Each `portrait.png` is the first idle frame, cropped with the same box. Rows of the sheets from 8 up in IntelliJ and PyCharm are the combo poses baked by `artifacts/bake_combos.py`; the character design's own punch row of PyCharm, CLion and WebStorm is no longer used. Some design layers are stored in `fx/` but not drawn (`ult_snake`, `ult_body`, `ult_bolt`, `ult_tab*`, `ult_seal`, `target_marker`, `strike_left`).
 - Logos and branding must come from the official JetBrains brand assets, not redrawn.
 
 ### 7.5 Audio

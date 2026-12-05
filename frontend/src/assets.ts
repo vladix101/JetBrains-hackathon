@@ -20,7 +20,7 @@ export interface Manifest {
   scale: number;
   /** Grid sheets: states pick a `row`. `left` is used instead of mirroring, to keep logos readable. */
   sheet?: { right: string; left?: string };
-  states: Partial<Record<FighterState | 'DEFEAT', StateDef>>;
+  states: Partial<Record<FighterState | 'DEFEAT' | 'PUNCH2' | 'PUNCH3', StateDef>>;
   /** Offsets are in sprite pixels from the feet. */
   shield?: FxStrip & { offsetX: number; offsetY: number };
   entities?: Record<string, FxStrip & { glow?: string; glyphs?: string[]; glyphColors?: string[] }>;
@@ -30,11 +30,21 @@ export interface Manifest {
   sway?: { top: number; neck: number; amplitude: number };
   /** A chrome reflection sweeps this part of the frame while idle and during the ult. */
   shine?: { x: number; y: number; width: number; height: number };
+  /** Effects of the three combo hits, in order; render/combo.ts. */
+  comboFx?: (ComboFx | null)[];
   /** Choreographed ult effects, in render/ults/. */
   ultFx?: UltFx;
   /** Shown over whoever suffers the status this character inflicts. */
   statusIcons?: Partial<Record<StatusName, Omit<FxStrip, 'left'>>>;
 }
+
+/** Offsets are in sprite pixels from the feet, y upwards. */
+export type ComboFx = { x: number; y: number; color: string } & (
+  | { kind: 'spark'; flash?: { x: number; y: number } }
+  /** Thrown or spat along the hitbox of the hit. */
+  | { kind: 'tube' }
+  | { kind: 'venom' }
+);
 
 export type UltFx = Omit<FxStrip, 'frameMs'> &
   (

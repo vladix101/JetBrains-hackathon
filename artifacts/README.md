@@ -10,14 +10,19 @@ is removed, nothing else is changed.
 | `terminal-arena.html` | Arena background | https://claude.ai/artifact/EPYnQ8jT3S1voXyXu2swYs |
 | `city-arena.html` | Second arena background | https://claude.ai/artifact/435ASadZopEPueb9bPudRA |
 | `intellij-character.html` | IntelliJ IDEA sprites | https://claude.ai/artifact/6cddecK4tND2AGKkxfuCtt |
+| `intellij-combo.html` | IntelliJ IDEA combo | https://claude.ai/artifact/TMuvhsDkpbCnm1pSKSrW8V |
 | `intellij-ult.html` | Generate Boilerplate | https://claude.ai/artifact/75YFNq8BDFVTiajg7EzNtc |
 | `pycharm-character.html` | PyCharm sprites | https://claude.ai/artifact/6ZGznawC4xCEaHeFEecqLd |
+| `pycharm-combo.html` | PyCharm combo | https://claude.ai/artifact/Bb8WoibbACXKNRH7zqNoVU |
 | `pycharm-ult.html` | Snake Charm | https://claude.ai/artifact/6WTW12GfTZ7hE9xHGDt9Pf |
-| `webstorm-character.html` | WebStorm sprites | https://claude.ai/artifact/AnSNHCVq8Azgh7YYUdvf3d |
+| `webstorm-character.html` | WebStorm sprites and combo | https://claude.ai/artifact/AnSNHCVq8Azgh7YYUdvf3d |
 | `webstorm-ult.html` | async / await | https://claude.ai/artifact/1bREYYTP4zpowMbVobB9iR |
-| `clion-character.html` | CLion sprites | https://claude.ai/artifact/42RSmLs1DUoHNFMLaVnUqx |
+| `clion-character.html` | CLion sprites and combo | https://claude.ai/artifact/42RSmLs1DUoHNFMLaVnUqx |
 | `clion-ult.html` | Memory Leak, one variant; the second is still to come | https://claude.ai/artifact/HGZZGF1qsaWUF7GNQPaCmT |
 
 When a design changes, compare the new page with the copy here before replacing it, so the
 difference shows what to change in the game. Where the art goes is described in
 [`frontend/SPEC.md`](../frontend/SPEC.md), 7.4.
+
+The IntelliJ and PyCharm combo pages animate their sprites in code. `bake_combos.py` turns those
+poses into rows of the two sprite sheets; run it again after replacing either sheet.

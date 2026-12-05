@@ -127,7 +127,7 @@ INPUT BITS:  LEFT=1  RIGHT=2  UP=4  PUNCH=8  ULT=16  DOWN=32
 Phase:       LOBBY | CHARACTER_SELECT | LOADING | FIGHT | RESULT
 CharacterId: "intellij" | "pycharm" | "webstorm" | "clion"
 FighterState:IDLE | WALK | BACK (backward walk) | BLOCK | JUMP | PUNCH | ULT | HITSTUN | BLOCKSTUN | KO | WIN
-Status:      REVERSED | LEAK | WARMUP
+Status:      REVERSED | LEAK | WARMUP | GUARD_BROKEN
 ```
 
 ### 3.3 Controller → Server
@@ -155,7 +155,7 @@ type S2C_Controller =
       // re-sent on every change. reason e.g. "idle_timeout", "slot_taken", "forfeit"
   | { t: "phase"; phase: Phase; /* payload by phase, see 3.6 */ }
   | { t: "hud"; hp: number; maxHp: number; meter: number; ultReady: boolean;
-      effects: { name: "REVERSED" | "LEAK" | "WARMUP"; msLeft: number }[] }   // 10 Hz in FIGHT + immediately on change
+      effects: { name: "REVERSED" | "LEAK" | "WARMUP" | "GUARD_BROKEN"; msLeft: number }[] }   // 10 Hz in FIGHT + immediately on change
   | { t: "haptic"; pattern: number[] }                             // ms on/off pattern; Android only on the client
   | { t: "pong"; ts: number }
   | { t: "error"; code: string; message: string }
@@ -220,9 +220,9 @@ Coordinates are in **virtual arena units** (1920×1080). `x` = horizontal center
   "t": "snap", "tick": 1234,
   "round": { "n": 1, "phase": "FIGHT", "framesLeft": 1800, "wins": [0, 0] },
   "f": [
-    { "slot": 1, "char": "clion", "x": 640, "y": 0, "face": 1, "st": "PUNCH", "sf": 3, "sd": 16,
+    { "slot": 1, "char": "clion", "x": 640, "y": 0, "face": 1, "st": "PUNCH", "sf": 3, "sd": 16, "combo": 2,
       "hp": 512, "max": 600, "meter": 43.5, "fx": ["LEAK"], "freeze": 0 },
-    { "slot": 2, "char": "intellij", "x": 1100, "y": 0, "face": -1, "st": "IDLE", "sf": 0, "sd": 0,
+    { "slot": 2, "char": "intellij", "x": 1100, "y": 0, "face": -1, "st": "IDLE", "sf": 0, "sd": 0, "combo": 0,
       "hp": 900, "max": 900, "meter": 12, "fx": ["WARMUP"], "freeze": 0 }
   ],
   "ent": [
@@ -237,6 +237,7 @@ Coordinates are in **virtual arena units** (1920×1080). `x` = horizontal center
 ```
 
 - `st` = fighter state, `sf` = frames spent in this state, `sd` = total frames of this state if it is finite (attacks, hitstun), else 0. The display picks an animation frame from `sf/sd`.
+- `combo` = which hit of the combo a `PUNCH` is (1-3), 0 in every other state. A follow-up can start while `st` stays `PUNCH`.
 - `round.phase`: `INTRO` | `FIGHT` | `KO`. `wins` are round wins for slots 1 and 2.
 - `ev` is a list of one-shot events for VFX/audio. Event types: `hit`, `block`, `ult_start`, `status_on`, `status_off`, `ko`, `round_start`, `round_end`, `warmup_done`.
 - `freeze` > 0 means hitstop is active (display may add shake/flash).
@@ -267,6 +268,7 @@ All durations are in **ticks (frames) at 60 Hz** unless suffixed `Ms`. All lengt
 - Joystick → four directions: `LEFT`, `RIGHT`, `UP` (jump), `DOWN` (block). Diagonals are combinations. Two buttons: `PUNCH`, `ULT`.
 - **Block = holding the stick down while grounded and not attacking** (state `BLOCK`). No block button. A blocking fighter stands still, also on a down diagonal, and blocks everything blockable from the front. Pressing `PUNCH`/`ULT` leaves the block to attack. If `UP` and `DOWN` are both set (keyboard only), `UP` wins.
 - Walking away from the opponent (state `BACK`) does not block. ASSUMPTION: it stays slower, at `backWalkMultiplier` (0.6) of walk speed.
+- **Combo:** `PUNCH` is the first of three hits, see 4.8.
 - Input buffer: a `PUNCH`/`ULT` press arriving up to 4 frames before the fighter becomes actionable fires on the first actionable frame.
 - The buffer does not age during hitstop. Inputs have no effect during the round `INTRO`. `LEFT` and `RIGHT` together cancel out.
 
@@ -276,7 +278,7 @@ All durations are in **ticks (frames) at 60 Hz** unless suffixed `Ms`. All lengt
 |---|---|---|
 | IDLE / WALK / BACK / BLOCK | grounded and actionable | input changes, attack pressed, hit |
 | JUMP | `UP` while grounded and actionable | landing. Horizontal velocity is fixed at takeoff (-walk, 0, +walk). No attacks and no block in the air |
-| PUNCH | `PUNCH` while grounded and actionable | startup → active → recovery, then actionable. Whiff adds `whiffExtraRecovery` (CLion) |
+| PUNCH | `PUNCH` while grounded and actionable | startup → active → recovery, then actionable; a queued combo hit (4.8) starts instead. Whiff adds `whiffExtraRecovery` (CLion) |
 | ULT | `ULT` pressed, `meter == 100`, grounded and actionable | defined per ult; meter set to 0 on start |
 | HITSTUN | hit by an unblocked attack | `hitstun` frames elapsed |
 | BLOCKSTUN | hit while in `BLOCK` or `BLOCKSTUN` and attack is blockable | `blockstun` frames elapsed |
@@ -291,7 +293,7 @@ Jump physics: `vy = +jumpVelocity` at takeoff, `vy -= gravity` per tick, land wh
 2. If hitstop is active: decrement, skip steps 3–6 (hit effects freeze both fighters), still emit snapshot.
 3. Advance fighter state machines and movement.
 4. Spawn/advance entities (projectiles, delayed strikes).
-5. Resolve all hits **simultaneously** (attacks and entities vs hurtboxes). Each attack instance can hit once. A fighter in `HITSTUN` or `KO` cannot be hit again until 8 frames after leaving hitstun (anti stun-lock). Mutual hits in the same tick both land.
+5. Resolve all hits **simultaneously** (attacks and entities vs hurtboxes). Each attack instance can hit once. A fighter in `HITSTUN` or `KO` cannot be hit again until 8 frames after leaving hitstun (anti stun-lock); the follow-ups of a landing combo are the exception (4.8). Mutual hits in the same tick both land.
 6. Apply damage, pushback, hitstun/blockstun, statuses, hitstop (`hitstopHit` / `hitstopBlock`), meter gain, events.
 7. Tick statuses (LEAK damage, durations, WARMUP ramp).
 8. Resolve pushbox overlap and clamp to arena. Update facing.
@@ -323,6 +325,17 @@ Jump physics: `vy = +jumpVelocity` at takeoff, `vy -= gravity` per tick, land wh
 - **LEAK** (CLion ult): `tickDamage` HP every 60 frames for `durationFrames`, not blockable, can KO. Display: drip trail on the fighter and a drop icon next to the HP bar. It is applied by a drop that hits, and by the **puddle** a missed drop leaves (see the ult kinds in 5.2).
 - **WARMUP** (IntelliJ passive): at round start walk speed and damage dealt start at `startFactor` and ramp linearly to 1.0 over `durationFrames`. Emits `warmup_done`.
 - "Round start" for `WARMUP` is the start of the round's `FIGHT` phase, after `INTRO`. Applying a status that is already active restarts it. No status carries over to the next round.
+- **GUARD_BROKEN** (all combos): the fighter cannot block for `guardBreakFrames` (300, 5 s). Holding down does nothing, so a diagonal walks instead. Display: a broken shield over the head, `Block disabled` by the HP bar and a `P# GUARD BROKEN` strip.
+
+### 4.8 Combos
+
+Every character has a combo of three hits: `punch`, then the two entries of `combo` in `characters.json`, each with its own damage, timing, hitbox and pushback.
+
+- **Chaining:** a `PUNCH` press during hit 1 or 2 queues the next hit. A press up to `comboWindowFrames` (21, 350 ms) after the punch ended also continues. Otherwise the next press starts again at hit 1, as does the press after hit 3. A miss or a block does not stop the chaining.
+- **Ending:** being hit (also in blockstun), jumping, using the ult or a new round resets the combo. Walking and holding block keep the window open.
+- **Landing:** if a punch hits cleanly, a queued follow-up starts right after the active frames, skipping the recovery, so the victim cannot recover in between. The follow-up of a clean hit may hit a victim who is in hitstun or in the anti stun-lock grace. A new combo may not.
+- **Guard break:** three clean hits in a row (the whole combo, none blocked or missed) give the victim `GUARD_BROKEN`.
+- The third hits of IntelliJ (thrown test tube) and PyCharm (venom spit) are long-reach melee hits: they are not projectiles and cannot be dodged once active. The flying tube and venom are only drawn; the tube's splash does no damage.
 
 ---
 
@@ -339,7 +352,7 @@ Jump physics: `vy = +jumpVelocity` at takeoff, `vy -= gravity` per tick, land wh
   "combat": { "blockChipRatio": 0.15, "hitstopHit": 5, "hitstopBlock": 3, "stunLockGraceFrames": 8,
               "ultMeterMax": 100, "meterPerDamageDealt": 0.15, "meterPerDamageTaken": 0.25, "meterPerSecondMoving": 2.0,
               "lowHpRatio": 0.25, "inputBufferFrames": 4, "backWalkMultiplier": 0.6,
-              "damageMultiplier": 2.0 },
+              "damageMultiplier": 2.0, "comboWindowFrames": 21, "guardBreakFrames": 300 },
   "match": { "roundsToWin": 2, "roundSeconds": 45, "introFrames": 120, "koFrames": 150 },
   "timing": { "lobbyBannerMs": 2000, "selectIdleKickMs": 300000, "afterLockMs": 1500,
               "loadingMinMs": 7000, "resultMinMs": 12000, "idleKickMs": 300000,
@@ -350,7 +363,7 @@ Jump physics: `vy = +jumpVelocity` at takeoff, `vy -= gravity` per tick, land wh
 
 ### 5.2 `data/characters.json`
 
-Hitbox convention (facing right, mirrored when facing left): `offsetX` = distance from fighter center to the box's near edge, `offsetY` = height of the box bottom above the feet. A projectile's `spawnOffsetX` is measured the same way, and its `entityKind` is the `kind` sent in `snap`. Projectile and delayed-strike ults need `recovery` > 0. `ui` values (1–5) only drive the stat bars on the select screen.
+`punch` is the first hit of the combo and `combo` holds the second and third (4.8). Hitbox convention (facing right, mirrored when facing left): `offsetX` = distance from fighter center to the box's near edge, `offsetY` = height of the box bottom above the feet. A projectile's `spawnOffsetX` is measured the same way, and its `entityKind` is the `kind` sent in `snap`. Projectile and delayed-strike ults need `recovery` > 0. `ui` values (1–5) only drive the stat bars on the select screen.
 
 ```json
 {
@@ -362,7 +375,15 @@ Hitbox convention (facing right, mirrored when facing left): `offsetX` = distanc
       "stats": { "hp": 600, "walkSpeed": 9, "damageTakenMultiplier": 1.0 },
       "punch": { "damage": 25, "startup": 4, "active": 3, "recovery": 9, "whiffExtraRecovery": 10,
                  "hitbox": { "offsetX": 60, "offsetY": 130, "width": 150, "height": 80 },
-                 "hitstun": 12, "blockstun": 8, "pushbackHit": 60, "pushbackBlock": 40 },
+                 "hitstun": 12, "blockstun": 8, "pushbackHit": 20, "pushbackBlock": 40 },
+      "combo": [
+        { "damage": 22, "startup": 5, "active": 3, "recovery": 10, "whiffExtraRecovery": 10,
+          "hitbox": { "offsetX": 60, "offsetY": 130, "width": 180, "height": 80 },
+          "hitstun": 14, "blockstun": 8, "pushbackHit": 20, "pushbackBlock": 40 },
+        { "damage": 38, "startup": 8, "active": 4, "recovery": 18, "whiffExtraRecovery": 12,
+          "hitbox": { "offsetX": 60, "offsetY": 100, "width": 210, "height": 140 },
+          "hitstun": 24, "blockstun": 12, "pushbackHit": 140, "pushbackBlock": 60 }
+      ],
       "ult": { "id": "memory_leak", "name": "Memory Leak", "kind": "projectile",
                "startup": 14, "recovery": 22,
                "projectile": { "entityKind": "leak_drop", "spawnOffsetX": 80, "speed": 24, "width": 110, "height": 90, "bottom": 120, "lifetimeFrames": 34, "pierces": false,
@@ -381,7 +402,15 @@ Hitbox convention (facing right, mirrored when facing left): `offsetX` = distanc
       "stats": { "hp": 900, "walkSpeed": 4.5, "damageTakenMultiplier": 1.0 },
       "punch": { "damage": 40, "startup": 9, "active": 4, "recovery": 16, "whiffExtraRecovery": 0,
                  "hitbox": { "offsetX": 60, "offsetY": 130, "width": 170, "height": 90 },
-                 "hitstun": 14, "blockstun": 9, "pushbackHit": 70, "pushbackBlock": 45 },
+                 "hitstun": 14, "blockstun": 9, "pushbackHit": 20, "pushbackBlock": 45 },
+      "combo": [
+        { "damage": 30, "startup": 7, "active": 4, "recovery": 16, "whiffExtraRecovery": 0,
+          "hitbox": { "offsetX": 60, "offsetY": 60, "width": 190, "height": 100 },
+          "hitstun": 16, "blockstun": 9, "pushbackHit": 20, "pushbackBlock": 45 },
+        { "damage": 45, "startup": 10, "active": 5, "recovery": 24, "whiffExtraRecovery": 0,
+          "hitbox": { "offsetX": 60, "offsetY": 120, "width": 490, "height": 100 },
+          "hitstun": 26, "blockstun": 14, "pushbackHit": 160, "pushbackBlock": 70 }
+      ],
       "ult": { "id": "generate_boilerplate", "name": "Generate Boilerplate", "kind": "projectile",
                "startup": 30, "recovery": 20,
                "projectile": { "entityKind": "boilerplate", "spawnOffsetX": 100, "speed": 9, "width": 700, "height": 420, "bottom": 0, "lifetimeFrames": 150, "pierces": false },
@@ -399,7 +428,15 @@ Hitbox convention (facing right, mirrored when facing left): `offsetX` = distanc
       "stats": { "hp": 750, "walkSpeed": 5, "damageTakenMultiplier": 1.0 },
       "punch": { "damage": 28, "startup": 8, "active": 4, "recovery": 14, "whiffExtraRecovery": 0,
                  "hitbox": { "offsetX": 60, "offsetY": 120, "width": 300, "height": 70 },
-                 "hitstun": 13, "blockstun": 8, "pushbackHit": 60, "pushbackBlock": 40 },
+                 "hitstun": 13, "blockstun": 8, "pushbackHit": 20, "pushbackBlock": 40 },
+      "combo": [
+        { "damage": 25, "startup": 6, "active": 4, "recovery": 14, "whiffExtraRecovery": 0,
+          "hitbox": { "offsetX": 60, "offsetY": 160, "width": 330, "height": 90 },
+          "hitstun": 16, "blockstun": 8, "pushbackHit": 20, "pushbackBlock": 40 },
+        { "damage": 40, "startup": 10, "active": 5, "recovery": 22, "whiffExtraRecovery": 0,
+          "hitbox": { "offsetX": 60, "offsetY": 140, "width": 560, "height": 90 },
+          "hitstun": 24, "blockstun": 12, "pushbackHit": 140, "pushbackBlock": 60 }
+      ],
       "ult": { "id": "snake_charm", "name": "Snake Charm", "kind": "cone",
                "startup": 24, "active": 8, "recovery": 24,
                "hitbox": { "offsetX": 40, "offsetY": 0, "width": 700, "height": 220 },
@@ -417,7 +454,15 @@ Hitbox convention (facing right, mirrored when facing left): `offsetX` = distanc
       "stats": { "hp": 650, "walkSpeed": 8, "damageTakenMultiplier": 1.25 },
       "punch": { "damage": 22, "startup": 4, "active": 3, "recovery": 10, "whiffExtraRecovery": 0,
                  "hitbox": { "offsetX": 60, "offsetY": 130, "width": 150, "height": 80 },
-                 "hitstun": 12, "blockstun": 8, "pushbackHit": 60, "pushbackBlock": 40 },
+                 "hitstun": 12, "blockstun": 8, "pushbackHit": 20, "pushbackBlock": 40 },
+      "combo": [
+        { "damage": 20, "startup": 5, "active": 3, "recovery": 10, "whiffExtraRecovery": 0,
+          "hitbox": { "offsetX": 60, "offsetY": 130, "width": 180, "height": 80 },
+          "hitstun": 14, "blockstun": 8, "pushbackHit": 20, "pushbackBlock": 40 },
+        { "damage": 36, "startup": 8, "active": 8, "recovery": 14, "whiffExtraRecovery": 0,
+          "hitbox": { "offsetX": 60, "offsetY": 120, "width": 220, "height": 100 },
+          "hitstun": 24, "blockstun": 12, "pushbackHit": 140, "pushbackBlock": 60 }
+      ],
       "ult": { "id": "async_await", "name": "async / await", "kind": "delayed_strike",
                "startup": 14, "recovery": 20, "markerFrames": 54, "strikeActiveFrames": 10,
                "strike": { "width": 260, "height": 1000, "bottom": 0 },
@@ -564,3 +609,4 @@ Fallback (LAN mode): laptop hotspot or a travel router, open `http://<laptop-ip>
 | 13 | Solo testing | `devInput` only moves fighters in a running match; two controllers are needed to start one | Should dev mode be able to start a match from the keyboard? |
 | 14 | Boilerplate projectile | 420 tall, above the jump height of about 350, so it can only be blocked | Intended? |
 | 15 | Memory Leak | Decided: a thrown drop; a miss leaves a puddle for 6 s that starts the bleed. Assumed: a blocked drop leaves none, one puddle per player, no new bleed while already bleeding; startup 14, range about 800 | Do those hold up in playtesting? |
+| 16 | Combos | Decided: three hits per character; the third hits of IntelliJ and PyCharm are long-reach melee; a landed combo disables block for 5 s. Assumed: PUNCH chains also on a miss or block; "three hits in a row" means one whole combo, so ults and single punches do not count; the tube splash is visual only; WebStorm's third hit deals damage once (its design shows two flashes); damage, reach and frames are first values | Do those hold up in playtesting? |

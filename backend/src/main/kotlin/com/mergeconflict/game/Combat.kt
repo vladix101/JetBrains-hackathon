@@ -2,6 +2,7 @@ package com.mergeconflict.game
 
 import com.mergeconflict.data.Globals
 import com.mergeconflict.data.StatusDef
+import com.mergeconflict.data.StatusName
 import com.mergeconflict.data.UltDef
 import kotlin.math.roundToInt
 import kotlin.math.sign
@@ -20,7 +21,7 @@ data class AttackSpec(
 fun UltDef.attackSpec() = AttackSpec(damage, blockable, hitstun, blockstun, pushbackHit, pushbackBlock, status)
 
 fun Fighter.currentAttack(): AttackSpec = when (state) {
-    FighterState.PUNCH -> def.punch.let {
+    FighterState.PUNCH -> currentPunch.let {
         AttackSpec(it.damage, true, it.hitstun, it.blockstun, it.pushbackHit, it.pushbackBlock, null)
     }
 
@@ -39,7 +40,11 @@ data class Hit(
     val contactX: Double,
     val contactY: Double,
     val entity: Entity?,
-)
+    /** Clean punches in a row including this one; null for anything else. */
+    val comboHits: Int?,
+) {
+    val breaksGuard get() = comboHits == attacker.comboLength
+}
 
 object Combat {
     private fun hurtbox(f: Fighter, g: Globals) = Box.anchored(f.x, f.y, g.physics.hurtbox)
@@ -52,7 +57,8 @@ object Combat {
             val defender = fighters.first { it !== attacker }
             val box = attacker.activeAttackBox() ?: continue
             val hurt = hurtbox(defender, g)
-            if (!defender.hittable || !box.overlaps(hurt)) continue
+            val reachable = defender.hittable || attacker.chaining && defender.state != FighterState.KO
+            if (!reachable || !box.overlaps(hurt)) continue
             val side = (attacker.x - defender.x).sign.toInt()
             val fromFront = side == 0 || side == defender.facing
             val push = if (side == 0) attacker.facing else -side
@@ -89,6 +95,7 @@ object Combat {
             attacker, defender, spec, blocked,
             damage(spec.damage, attacker, defender, blocked, g),
             pushDirection, contact.first, contact.second, entity,
+            comboHits = if (!blocked && entity == null && attacker.state == FighterState.PUNCH) attacker.comboHits + 1 else null,
         )
     }
 
@@ -120,6 +127,10 @@ object Combat {
             defender.enter(FighterState.HITSTUN, spec.hitstun)
             defender.vx = 0.0
             spec.status?.let { defender.statuses.apply(it) }
+            hit.comboHits?.let { attacker.comboLanded(it) }
+            if (hit.breaksGuard) {
+                defender.statuses.apply(StatusDef(StatusName.GUARD_BROKEN, g.combat.guardBreakFrames))
+            }
         }
         return if (hit.blocked) g.combat.hitstopBlock else g.combat.hitstopHit
     }

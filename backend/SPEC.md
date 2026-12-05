@@ -107,7 +107,7 @@ How the rules above are applied:
 
 ### 6.8 Server tests (must exist)
 
-- Unit tests for `game/`: hit/hurtbox math, startup/active/recovery timing, block vs unblockable, chip damage, meter gain, each ult kind, LEAK DoT and KO by DoT, REVERSED input swap, WARMUP ramp, round timer/timeout/ties, facing rules, jump-over, no stun-lock.
+- Unit tests for `game/`: hit/hurtbox math, startup/active/recovery timing, combo chaining and guard break, block vs unblockable, chip damage, meter gain, each ult kind, LEAK DoT and KO by DoT, REVERSED input swap, WARMUP ramp, round timer/timeout/ties, facing rules, jump-over, no stun-lock.
 - A headless simulation test: 20 000 ticks of random inputs for all character pairs; assert invariants (`0 ≤ hp ≤ max`, `x` within arena, no negative frames, no exceptions).
 - Contract test for all `protocol-fixtures/`.
 - Integration test with Ktor `testApplication`: one display + two fake controllers complete lobby → select → fight (scripted inputs until KO) → result, plus a reconnect case and a queue-promotion case.

@@ -35,12 +35,14 @@ describe.each(withArt)('%s manifest', (id) => {
   const manifest = manifestOf(id);
   const character = characters.find((c) => c.id === id);
 
-  it('shows the punch hit frames exactly while the hitbox is live', () => {
-    const { startup, active, recovery } = character.punch;
+  it.each([1, 2, 3])('shows the hit frames of combo hit %i exactly while the hitbox is live', (combo) => {
+    const { startup, active, recovery } = [character.punch, ...character.combo][combo - 1];
+    const state = manifest.states[combo === 1 ? 'PUNCH' : (`PUNCH${combo}` as 'PUNCH2' | 'PUNCH3')]!;
+    const hitFrames = state.segments!.active!;
     const sd = startup + active + recovery;
     for (let sf = 0; sf < sd; sf++) {
-      const frame = frameIndex(manifest.states.PUNCH!, { ...at(sf, sd), startup, active });
-      expect([2, 3].includes(frame)).toBe(sf >= startup && sf < startup + active);
+      const frame = frameIndex(state, { ...at(sf, sd), startup, active });
+      expect(hitFrames.includes(frame)).toBe(sf >= startup && sf < startup + active);
     }
   });
 

@@ -83,13 +83,14 @@ class CombatTest {
     }
 
     @Test
-    fun `a press too early is forgotten`() {
+    fun `a press early in a punch queues the next hit of the combo`() {
         val m = fight()
         m.tap(1, PUNCH)
         m.run(10)
         m.tap(1, PUNCH)
-        m.run(30)
-        assertEquals(FighterState.IDLE, m.p1.state)
+        m.run(15)
+        assertEquals(FighterState.PUNCH, m.p1.state)
+        assertEquals(2, m.p1.comboNumber)
     }
 
     @Test
@@ -185,7 +186,7 @@ class CombatTest {
     }
 
     @Test
-    fun `no stun lock - a fighter stays safe for a few frames after hitstun`() {
+    fun `no stun lock - a new combo cannot start on a victim who just left hitstun`() {
         val m = fight(CLION, PYCHARM)
         val grace = testData.globals.combat.stunLockGraceFrames
         var framesSinceStun = Int.MAX_VALUE
@@ -198,7 +199,8 @@ class CombatTest {
             val events = m.step()
             if (frozen || m.phase != RoundPhase.FIGHT) return@repeat
             val stunned = m.p2.state == FighterState.HITSTUN
-            if (events.of(EventType.hit).any { it.slot == 2 }) {
+            // Follow-ups of a combo are meant to reach into hitstun (ComboTest).
+            if (events.of(EventType.hit).any { it.slot == 2 } && m.p1.comboHits == 1) {
                 hits++
                 assertFalse(wasStunned, "hit while in hitstun")
                 assertTrue(framesSinceStun >= grace, "hit $framesSinceStun frames after hitstun")

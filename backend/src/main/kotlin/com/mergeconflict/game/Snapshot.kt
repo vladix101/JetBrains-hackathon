@@ -38,6 +38,8 @@ data class RoundInfo(val n: Int, val phase: RoundPhase, val framesLeft: Int, val
 data class FighterSnapshot(
     val slot: Int, val char: CharacterId, val x: Double, val y: Double, val face: Int,
     val st: FighterState, val sf: Int, val sd: Int,
+    /** Which hit of the combo a PUNCH is (1-3), else 0. */
+    val combo: Int,
     val hp: Int, val max: Int, val meter: Double, val fx: List<StatusName>, val freeze: Int,
 )
 

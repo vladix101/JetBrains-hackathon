@@ -9,6 +9,13 @@ export interface Hitbox {
   height: number;
 }
 
+export interface Punch {
+  startup: number;
+  active: number;
+  recovery: number;
+  hitbox: Hitbox;
+}
+
 export interface CharacterDef {
   id: CharacterId;
   name: string;
@@ -16,7 +23,9 @@ export interface CharacterDef {
   language: string;
   tagline: string;
   ui: { speed: number; power: number; defense: number; range: number };
-  punch: { startup: number; active: number; recovery: number; hitbox: Hitbox };
+  punch: Punch;
+  /** The second and third hit; `punch` is the first. */
+  combo: Punch[];
   victory: { title: string; message: string };
   ult: {
     name: string;
@@ -43,6 +52,11 @@ export interface ServerConfig {
   dev: boolean;
 }
 
+/** The punch behind a snapshot's `combo` number (1-3). */
+export function comboHit(def: CharacterDef, combo: number): Punch {
+  return def.combo[combo - 2] ?? def.punch;
+}
+
 /** Names only, until the real data arrives. */
 function placeholder(id: CharacterId): CharacterDef {
   return {
@@ -53,6 +67,7 @@ function placeholder(id: CharacterId): CharacterDef {
     tagline: '',
     ui: { speed: 0, power: 0, defense: 0, range: 0 },
     punch: { startup: 0, active: 0, recovery: 0, hitbox: { offsetX: 0, offsetY: 0, width: 0, height: 0 } },
+    combo: [],
     ult: { name: '', kind: 'dash', startup: 0 },
     victory: { title: '', message: '' },
   };

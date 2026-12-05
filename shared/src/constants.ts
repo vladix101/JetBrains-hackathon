@@ -20,6 +20,6 @@ export type FighterState =
   | 'IDLE' | 'WALK' | 'BACK' | 'BLOCK' | 'JUMP' | 'PUNCH' | 'ULT'
   | 'HITSTUN' | 'BLOCKSTUN' | 'KO' | 'WIN';
 
-export type StatusName = 'REVERSED' | 'LEAK' | 'WARMUP';
+export type StatusName = 'REVERSED' | 'LEAK' | 'WARMUP' | 'GUARD_BROKEN';
 
 export type Slot = 1 | 2;
