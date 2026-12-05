@@ -59,7 +59,7 @@ export class LobbyScene implements Scene {
 
     if (this.state.banner === 'LETS_FIGHT') {
       dim(ctx, 0.75);
-      text(ctx, "LET'S FIGHT!", WIDTH / 2, HEIGHT / 2, { size: 190, title: true });
+      text(ctx, "LET'S FIGHT!", WIDTH / 2, HEIGHT / 2, { size: 130, title: true });
     }
   }
 }
