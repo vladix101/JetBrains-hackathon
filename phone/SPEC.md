@@ -14,22 +14,27 @@ Section numbers are shared across all spec files, so "Section 3" or "9.1" mean t
 - Route `/play/`. Mobile-first, plain TypeScript. Works in mobile Chrome and Safari. Landscape is the primary orientation for the fight.
 - Required behavior: `<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">`, `touch-action: none` on the controller surface, `overscroll-behavior: none`, `user-select: none`, `-webkit-touch-callout: none`, `contextmenu` prevented, no double-tap zoom. Use **Pointer Events** with multi-touch (thumb 1 on the stick, thumb 2 on buttons simultaneously).
 - On load: read `?slot=` from the URL, generate/read `clientId`, connect to `/ws/controller`, send `hello`. Reconnect automatically with the same `clientId`; on reconnect the server restores the state.
-- Keep the screen awake: `navigator.wakeLock.request('screen')` where available (needs HTTPS, so works through a tunnel). On plain HTTP (LAN mode) fall back to a hidden looping muted video (NoSleep technique), best effort.
+- Keep the screen awake with the `nosleep.js` package: it uses `navigator.wakeLock` where available (needs HTTPS, so works through a tunnel) and on plain HTTP (LAN mode) falls back to a hidden looping video, best effort. It is enabled on the first tap.
 - Haptics: `navigator.vibrate` where available (Android). Never rely on it.
 - If the phone is in portrait during FIGHT, show a full-screen "Rotate your phone" overlay; the stick/buttons are disabled until landscape. Select/lobby/result screens work in both orientations.
+- Styling is split so the design can be replaced without touching logic. `src/theme.css` holds the look (**TBD (design)**: currently a placeholder) and lists the class names, states and CSS variables available to it. `src/style.css` holds only the layout and behaviour the controls need. TypeScript sets no colors or fonts.
 
 ### 8.2 Screens
 
 | Server state | Screen |
 |---|---|
 | connecting | "Connecting…" |
-| `you.status = QUEUED` | "You're #N in line" with live position; promoted → vibration + "You're up! You are Player N" |
+| `you.status = QUEUED` | "You're #N in line" with live position; promoted → vibration + "You're up! You are Player N" and an `I'm here` button (see below) |
 | `you.status = IDLE` (kicked) | "Timed out. Scan the QR code again." |
 | LOBBY (slot held) | "You are P1 — waiting for challenger…" |
 | CHARACTER_SELECT | Four character cards (portrait, name, title, ult name, four stat bars, one-line pro/con). Tap to select, big `LOCK IN` button (toggle). Shows the opponent's pick/lock state |
 | LOADING | The tip, large |
 | FIGHT | The controller (8.3) |
 | RESULT | "Build successful" / "Build failed", for the loser the `defeat` panel (error, traits, message), a funnel button (`funnel.label` → opens `funnel.url` in a new tab), the winner's `code` if present (tap to copy), a `Play again` button (sends `queue`) |
+
+**ASSUMPTION:** `I'm here` button. A promoted phone has nothing to send while it waits in the lobby, so the server would drop it after `queueConfirmMs` (6.4). The button sends one `ping`, which counts as a response. The phone therefore sends `ping` only for this button and for `?debug=1`; with the debug overlay on, the 2 s pings also count, so such a phone never hits that timeout.
+
+**ASSUMPTION:** the result screen stays up after the match. When the server frees the slot (`you.status = IDLE` without `reason: "idle_timeout"`), a phone that just finished a match keeps showing its result, so the funnel button, reward code and `Play again` stay reachable. It leaves the result when the player is queued, is promoted again or is kicked for idling.
 
 ### 8.3 Fight controller
 

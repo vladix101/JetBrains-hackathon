@@ -1,1 +1,129 @@
-/* TODO */
+/*
+ * Behaviour and layout only: what the controller needs to work (8.1, 8.3).
+ * Colors, fonts, shapes and animations belong in theme.css.
+ */
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-text-size-adjust: 100%;
+  touch-action: manipulation;
+}
+
+#app, .stage { position: fixed; inset: 0; }
+
+.screen {
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  text-align: center;
+  padding:
+    max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+    max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+}
+
+/* Character select */
+.screen--select { justify-content: flex-start; gap: 8px; }
+.select__cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+@media (orientation: landscape) {
+  .select__cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.card { display: flex; flex-direction: column; align-items: center; touch-action: pan-y; }
+.card__portrait { position: relative; display: grid; place-items: center; }
+.card__image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.card__stats { width: 100%; }
+.stat { display: flex; align-items: center; gap: 6px; }
+.stat__label { width: 5em; text-align: left; }
+.stat__bar { flex: 1; position: relative; }
+.stat__bar::after { content: ''; position: absolute; inset: 0; width: calc(var(--value, 0) * 100%); }
+.select__lock { flex: none; width: 100%; }
+
+/* Result */
+.screen--result { gap: 12px; }
+.reward__button { display: flex; flex-direction: column; align-items: center; }
+.reward__code { -webkit-user-select: text; user-select: text; overflow-wrap: anywhere; }
+.result__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.copy-buffer { position: fixed; top: 0; left: 0; opacity: 0; -webkit-user-select: text; user-select: text; }
+
+/* Fight controller */
+.screen--fight { overflow: hidden; touch-action: none; justify-content: flex-start; }
+.screen--fight * { touch-action: none; }
+.hud { display: flex; align-items: center; gap: 12px; width: 100%; flex: none; }
+.hud__hp { position: relative; flex: 1; overflow: hidden; }
+.hud__hp-fill { position: absolute; inset: 0; width: calc(var(--value, 1) * 100%); }
+.hud__hp-text { position: relative; }
+.banner { position: absolute; left: 50%; top: 20%; transform: translateX(-50%); z-index: 2; pointer-events: none; }
+.pad { display: flex; flex: 1; width: 100%; min-height: 0; }
+
+.stick-zone { position: relative; width: 50%; }
+.stick-hint { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.stick-zone.is-active .stick-hint { display: none; }
+.stick-base {
+  position: absolute;
+  display: none;
+  pointer-events: none;
+  width: calc(var(--stick-radius, 70px) * 2);
+  height: calc(var(--stick-radius, 70px) * 2);
+  left: calc(var(--stick-x, 50%) - var(--stick-radius, 70px));
+  top: calc(var(--stick-y, 50%) - var(--stick-radius, 70px));
+}
+.stick-zone.is-active .stick-base { display: block; }
+.stick-base.is-mirrored { transform: scaleX(-1); }
+.stick-knob {
+  position: absolute;
+  width: 45%;
+  height: 45%;
+  left: 27.5%;
+  top: 27.5%;
+  transform: translate(var(--knob-x, 0), var(--knob-y, 0));
+}
+.stick-dir { position: absolute; width: 16%; height: 16%; }
+.stick-dir--left { left: -8%; top: 42%; }
+.stick-dir--right { right: -8%; top: 42%; }
+.stick-dir--up { left: 42%; top: -8%; }
+
+.button-zone { width: 50%; display: flex; align-items: flex-end; justify-content: flex-end; gap: 4vw; }
+.action-button { aspect-ratio: 1; flex: none; display: grid; place-items: center; position: relative; }
+.action-button--punch { width: min(24vw, 48vh); }
+.action-button--ult { width: min(18vw, 36vh); margin-bottom: 12vh; }
+
+.rotate-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.debug-overlay {
+  position: fixed;
+  z-index: 10;
+  left: env(safe-area-inset-left);
+  bottom: env(safe-area-inset-bottom);
+  margin: 0;
+  pointer-events: none;
+}
