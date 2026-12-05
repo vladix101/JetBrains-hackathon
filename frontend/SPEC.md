@@ -23,7 +23,7 @@ Section numbers are shared across all spec files, so "Section 3" or "9.1" mean t
 **Lobby**
 - Big title `MERGE CONFLICT`, subtitle `RESOLVE IT WITH YOUR FISTS.` in the same color font, large enough to read across the room
 - Header above the QRs: `SCAN TO FIGHT`.
-- Left QR labelled `PLAYER 1 — WORKS ON MY MACHINE`, right QR `PLAYER 2 — NOT ON MINE`. They must be readable from 10 m: QR side ≥ 28% of screen height, high contrast, quiet zone included.
+- Under each QR a block in the player color reading `PLAYER 1` (resp. `PLAYER 2`), and under it `WORKS ON MY MACHINE` (resp. `NOT ON MINE`) large in the color font. They must be readable from 10 m: QR side ≥ 28% of screen height, high contrast, quiet zone included.
 - When a slot becomes `READY`, its QR is replaced by `P1 READY ✓` (resp. P2). While only one is present: `Waiting for challenger…`.
 - When both are present: huge `LET'S FIGHT!` banner (`banner:"LETS_FIGHT"`), then the server moves to select.
 - A small corner text `Queue: N` when `queueLength > 0`, during LOBBY and FIGHT. There is no corner QR; the only QRs are the two join QRs.

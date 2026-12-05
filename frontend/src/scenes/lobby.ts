@@ -3,12 +3,12 @@
 import type { Slot } from '@merge-conflict/shared/constants';
 import type { LobbyPhase } from '@merge-conflict/shared/protocol';
 import { joinUrl } from '../joinUrl';
-import { COLOR, dim, HEIGHT, panel, qr, slotColor, text, WIDTH } from '../render/ui';
+import { bevel, COLOR, dim, HEIGHT, panel, qr, slotColor, text, WIDTH } from '../render/ui';
+import { TAGS } from './characterSelect';
 import type { Scene, SceneContext } from './scene';
 
 const QR_SIZE = 420;
 const QR_Y = 396;
-const LABELS: Record<Slot, string> = { 1: 'PLAYER 1 — WORKS ON MY MACHINE', 2: 'PLAYER 2 — NOT ON MINE' };
 
 /** How many people are waiting, bottom right, in the lobby and during fights. */
 export function queueCount(ctx: CanvasRenderingContext2D, queueLength: number): void {
@@ -30,7 +30,7 @@ export class LobbyScene implements Scene {
     arena.draw(ctx, now);
     dim(ctx, 0.55);
 
-    text(ctx, 'MERGE CONFLICT', WIDTH / 2, 130, { size: 130, title: true });
+    text(ctx, 'MERGE CONFLICT', WIDTH / 2, 128, { size: 112, title: true });
     text(ctx, 'RESOLVE IT WITH YOUR FISTS.', WIDTH / 2, 237, { size: 60, title: true, maxWidth: WIDTH - 192 });
     text(ctx, 'SCAN TO FIGHT', WIDTH / 2, 320, { size: 52 });
 
@@ -44,7 +44,10 @@ export class LobbyScene implements Scene {
       } else if (base) {
         qr(ctx, joinUrl(base, slot), x, QR_Y, QR_SIZE);
       }
-      text(ctx, LABELS[slot], cx, QR_Y + QR_SIZE + 56, { size: 30, color: slotColor(slot) });
+      // The color font cannot take the player color, so that goes on the block above the tag.
+      bevel(ctx, cx - 110, QR_Y + QR_SIZE + 26, 220, 42, slotColor(slot));
+      text(ctx, `PLAYER ${slot}`, cx, QR_Y + QR_SIZE + 48, { size: 28 });
+      text(ctx, TAGS[slot], cx, QR_Y + QR_SIZE + 96, { size: 40, title: true });
     }
 
     text(ctx, 'VS', WIDTH / 2, QR_Y + QR_SIZE / 2, { size: 110, title: true });
