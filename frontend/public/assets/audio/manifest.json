@@ -8,10 +8,12 @@
     "ult_intellij": "intellij.mp3",
     "ult_webstorm": "webstorm.mp3",
     "ult_clion": "clion.mp3",
+    "ult_goland": "goland.mp3",
     "name_pycharm": "pycharm.mp3",
     "name_intellij": "intellij.mp3",
     "name_webstorm": "webstorm.mp3",
     "name_clion": "clion.mp3",
+    "name_goland": "goland.mp3",
     "versus": "versus.ogg",
     "lets_fight": "lets-fight.mp3"
   },
