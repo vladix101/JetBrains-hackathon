@@ -41,7 +41,7 @@ Section numbers are shared across all spec files, so "Section 3" or "9.1" mean t
 **Fight**
 - Arena: **Terminal Arena** (design: `artifacts/terminal-arena.html`), drawn procedurally in `src/render/arena.ts`: code rain with near and far columns, CRT monitors and a command-line floor. 640×360 scaled 3×, so the floor surface lies under the fighters' feet. It has no image files; the camera never moves, so there is no parallax. The design's `topCalmRows` (5) and `centerDim` (0.4) are on, for readability. On it: the two fighters, entities, VFX.
 - **HUD** (IDE-themed):
-  - Health bars are styled as **indexing progress bars**. A small label above each bar reads `Indexing…` normally; when `hp/max ≤ 0.25` it switches to `Low memory` with a yellow warning icon and the bar turns yellow/red.
+  - Health bars are styled as **indexing progress bars**. A small label above each bar reads `Indexing…` normally; when `hp/max ≤ 0.25` it switches to `Low memory` with a yellow warning icon and the bar turns yellow/red. On the bar, both the share of max HP and the points are shown (`80% · 480 HP`), the share nearer the timer; the share decides a timed-out round.
   - Below the HP bar: ult meter; a drop icon when `LEAK` is active; `Warming up…` tag when `WARMUP` is active; a "hypnotized" swirl when `REVERSED`.
   - Top center: round timer (monospace, `00:SS` over `BUILD TIME`) and round-win pips.
   - Names: `P1` / `P2` plus character name.

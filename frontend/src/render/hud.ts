@@ -99,7 +99,11 @@ function fighterHud(ctx: CanvasRenderingContext2D, f: FighterSnapshot, character
     ctx.fill();
   }
   ctx.restore();
-  text(ctx, `${f.hp}`, at(BAR_W - 14), 104 + BAR_H / 2 + 1, { size: 24, align: left ? 'right' : 'left' });
+  // Share and points, with the share nearer the timer: it is what decides a timed-out round.
+  // Rounding never shows a living fighter as 0% or a hurt one as 100%.
+  const percent = f.hp <= 0 ? 0 : f.hp >= f.max ? 100 : Math.min(99, Math.max(1, Math.round(ratio * 100)));
+  const health = left ? `${f.hp} HP · ${percent}%` : `${percent}% · ${f.hp} HP`;
+  text(ctx, health, at(BAR_W - 14), 104 + BAR_H / 2 + 1, { size: 24, align: left ? 'right' : 'left' });
 
   // ult meter
   const meterW = 420;
