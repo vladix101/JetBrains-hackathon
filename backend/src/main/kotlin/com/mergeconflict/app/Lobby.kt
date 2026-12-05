@@ -109,7 +109,12 @@ class Lobby {
         it.idleDeadline?.let { d -> now >= d } == true || it.confirmDeadline?.let { d -> now >= d } == true
     }.map { it.clientId }
 
-    /** Locking in, or the select timeout taking over, ends the idle timer. */
+    /** (Re)start the countdown after which this person is removed for doing nothing. */
+    fun startIdleTimer(clientId: String, now: Long, timeoutMs: Long) {
+        find(clientId)?.idleDeadline = now + timeoutMs
+    }
+
+    /** Locking in ends the idle timer. */
     fun stopIdleTimer(clientId: String) {
         find(clientId)?.idleDeadline = null
     }
@@ -121,8 +126,8 @@ class Lobby {
         }
     }
 
-    fun restartIdleTimers(now: Long, timing: TimingDef) {
-        slots.filterNotNull().forEach { it.idleDeadline = now + timing.idleKickMs }
+    fun restartIdleTimers(now: Long, timeoutMs: Long) {
+        slots.filterNotNull().forEach { it.idleDeadline = now + timeoutMs }
     }
 
     val anyDisconnected get() = slots.any { it != null && !it.connected }

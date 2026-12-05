@@ -99,10 +99,7 @@ class GameState(
     private fun handle(controller: Controller, clientId: String, message: ControllerMessage) {
         when (message) {
             is ControllerMessage.Select -> flow.select(clientId, message.characterId)
-            is ControllerMessage.Lock -> {
-                flow.lock(clientId, message.locked)
-                if (message.locked) lobby.stopIdleTimer(clientId)
-            }
+            is ControllerMessage.Lock -> flow.lock(clientId, message.locked)
 
             is ControllerMessage.Input -> {
                 if (message.seq < controller.lastSeq) return

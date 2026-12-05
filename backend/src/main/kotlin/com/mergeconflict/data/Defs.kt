@@ -53,7 +53,7 @@ data class MatchDef(val roundsToWin: Int, val roundSeconds: Int, val introFrames
 
 @Serializable
 data class TimingDef(
-    val lobbyBannerMs: Long, val selectTimeoutMs: Long, val afterLockMs: Long,
+    val lobbyBannerMs: Long, val selectIdleKickMs: Long, val afterLockMs: Long,
     val loadingMinMs: Long, val resultMinMs: Long, val idleKickMs: Long,
     val reconnectGraceMs: Long, val queueConfirmMs: Long,
 )
@@ -272,7 +272,7 @@ object DataLoader {
         val t = g.timing
         check(
             listOf(
-                t.lobbyBannerMs, t.selectTimeoutMs, t.afterLockMs, t.loadingMinMs, t.resultMinMs,
+                t.lobbyBannerMs, t.selectIdleKickMs, t.afterLockMs, t.loadingMinMs, t.resultMinMs,
                 t.idleKickMs, t.reconnectGraceMs, t.queueConfirmMs,
             ).all { it >= 0 },
             f,

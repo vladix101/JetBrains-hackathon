@@ -28,7 +28,6 @@ export interface PickState {
 export interface CharacterSelectPhase {
   t: 'phase';
   phase: 'CHARACTER_SELECT';
-  deadlineMs: number;
   slots: (PickState & { slot: Slot })[];
   /** Controller messages only. */
   opponent?: PickState;

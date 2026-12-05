@@ -189,7 +189,7 @@ On connect (and reconnect) the server immediately sends the current `phase` (and
   queueLength: number, banner: null | "LETS_FIGHT" }
 
 // CHARACTER_SELECT
-{ t:"phase", phase:"CHARACTER_SELECT", deadlineMs: number /* epoch ms */,
+{ t:"phase", phase:"CHARACTER_SELECT",   // no countdown and no automatic pick
   slots: [{ slot:1, characterId: CharacterId|null, locked: boolean },
           { slot:2, characterId: CharacterId|null, locked: boolean }] }
 
@@ -337,8 +337,8 @@ Jump physics: `vy = +jumpVelocity` at takeoff, `vy -= gravity` per tick, land wh
               "ultMeterMax": 100, "meterPerDamageDealt": 0.15, "meterPerDamageTaken": 0.25,
               "lowHpRatio": 0.25, "inputBufferFrames": 4, "backWalkMultiplier": 0.6 },
   "match": { "roundsToWin": 2, "roundSeconds": 45, "introFrames": 120, "koFrames": 150 },
-  "timing": { "lobbyBannerMs": 2000, "selectTimeoutMs": 25000, "afterLockMs": 1500,
-              "loadingMinMs": 3500, "resultMinMs": 12000, "idleKickMs": 45000,
+  "timing": { "lobbyBannerMs": 2000, "selectIdleKickMs": 300000, "afterLockMs": 1500,
+              "loadingMinMs": 3500, "resultMinMs": 12000, "idleKickMs": 300000,
               "reconnectGraceMs": 8000, "queueConfirmMs": 20000 },
   "funnel": { "url": "https://www.jetbrains.com/", "label": "Try JetBrains IDEs free" }
 }
@@ -550,7 +550,7 @@ Fallback (LAN mode): laptop hotspot or a travel router, open `http://<laptop-ip>
 | 8 | Meter between rounds | Resets to 0 each round | Carry over instead? |
 | 9 | HUD/timer visual design | Placeholder | TBD design |
 | 10 | Tip wording | Seed list in `tips.json` | Replace with the team's own and verify shortcuts |
-| 11 | Idle kick | A lone player waiting in the lobby loses the slot after `idleKickMs`, since nothing can be locked yet | Stop the timer while there is no challenger? |
+| 11 | Idle kick | A lone player waiting in the lobby loses the slot after `idleKickMs` (5 min), since nothing can be locked yet | Stop the timer while there is no challenger? |
 | 12 | Second tie | A random slot wins the round | Or should P1 always win it? |
 | 13 | Solo testing | `devInput` only moves fighters in a running match; two controllers are needed to start one | Should dev mode be able to start a match from the keyboard? |
 | 14 | Boilerplate projectile | 420 tall, above the jump height of about 350, so it can only be blocked | Intended? |

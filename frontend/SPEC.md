@@ -28,7 +28,7 @@ Section numbers are shared across all spec files, so "Section 3" or "9.1" mean t
 - A small corner text `Queue: N` when `queueLength > 0`, and a small generic QR (`/play/`) "Scan to join the queue" is always visible in the corner during LOBBY and FIGHT.
 
 **Character select**
-- Shows both players' current choice and lock state (`LOCKED IN`), portraits with names, titles, ult name, and the four stat bars (`ui` values). Countdown from `deadlineMs`.
+- Shows both players' current choice and lock state (`LOCKED IN`), portraits with names, titles, ult name, and the four stat bars (`ui` values). No countdown: nothing is picked automatically.
 
 **Loading**
 - Background art (TBD design), `P1 character vs P2 character`, and the tip in large type. Minimum duration is controlled by the server.

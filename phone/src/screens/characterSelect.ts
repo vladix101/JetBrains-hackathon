@@ -126,10 +126,10 @@ export function characterSelectScreen(ctx: ScreenContext): Screen {
 
     if (!selected) {
       selected = mine.characterId ?? characters[0]!.id;
-      // Tell the server what is on screen, so a timeout does not pick something else.
+      // Tell the server what is on screen, so the display and the opponent see it.
       if (!mine.characterId) ctx.send({ t: 'select', characterId: selected });
     }
-    // The server's pick wins once locked (including an automatic one on timeout).
+    // The server's pick wins once locked.
     if (mine.locked && mine.characterId) selected = mine.characterId;
 
     const index = Math.max(0, characters.findIndex((c) => c.id === selected));

@@ -226,13 +226,41 @@ class GameStateTest {
     }
 
     @Test
-    fun `the select timeout locks a character for the undecided`() {
-        startSelect()
-        pass(timing.selectTimeoutMs)
+    fun `character select never picks for a player`() {
+        val (a, b) = startSelect()
+        a.pick(CharacterId.CLION)
+        pass(timing.selectIdleKickMs - 1)
         val select = display.phase as SelectPhase
-        assertTrue(select.slots.all { it.locked && it.characterId != null })
+        assertEquals(listOf(true, false), select.slots.map { it.locked })
+        assertNull(select.slots[1].characterId)
+
+        b.pick(CharacterId.PYCHARM)
         pass(timing.afterLockMs)
         assertEquals(Phase.LOADING, display.phase.phase)
+    }
+
+    @Test
+    fun `a player who does nothing during select is removed and the queue moves up`() {
+        val (a, b) = startSelect()
+        val c = join("c")
+        a.pick(CharacterId.CLION)
+        pass(timing.selectIdleKickMs)
+        assertEquals(YouMessage(YouStatus.IDLE, reason = "idle_timeout"), b.you)
+        assertEquals(Phase.LOBBY, display.phase.phase)
+        assertEquals(1, a.you.slot)
+        assertEquals(2, c.you.slot)
+    }
+
+    @Test
+    fun `choosing restarts the select idle timer`() {
+        val (a, b) = startSelect()
+        pass(timing.selectIdleKickMs - 1)
+        a.say(ControllerMessage.Select(CharacterId.CLION))
+        // A lock without a character is ignored and must not stop the timer.
+        b.say(ControllerMessage.Lock(true))
+        pass(1)
+        assertEquals(YouStatus.SLOT, a.you.status)
+        assertEquals(YouStatus.IDLE, b.you.status)
     }
 
     @Test

@@ -146,7 +146,6 @@ data class LobbyPhase(
 
 @Serializable
 data class SelectPhase(
-    val deadlineMs: Long,
     val slots: List<SelectSlot>,
     /** Controllers only. */
     val opponent: Pick? = null,

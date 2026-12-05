@@ -62,7 +62,7 @@ private sealed interface Stage {
         var locked = false
     }
 
-    class Select(val deadline: Long, val deadlineEpoch: Long) : Stage {
+    class Select : Stage {
         override val phase get() = Phase.CHARACTER_SELECT
         val choices = listOf(Choice(), Choice())
         var proceedAt: Long? = null
@@ -130,6 +130,7 @@ class Flow(
         val choice = select.choices[(lobby.slotOf(clientId) ?: return) - 1]
         if (choice.locked || characterId !in data.characters) return
         choice.characterId = characterId
+        lobby.startIdleTimer(clientId, clock.nowMs(), timing.selectIdleKickMs)
     }
 
     fun lock(clientId: String, locked: Boolean) {
@@ -137,6 +138,9 @@ class Flow(
         val choice = select.choices[(lobby.slotOf(clientId) ?: return) - 1]
         if (select.allLocked || choice.characterId == null) return
         choice.locked = locked
+        // Waiting for the opponent is not idling.
+        if (locked) lobby.stopIdleTimer(clientId)
+        else lobby.startIdleTimer(clientId, clock.nowMs(), timing.selectIdleKickMs)
         if (select.allLocked) select.proceedAt = clock.nowMs() + timing.afterLockMs
     }
 
@@ -189,7 +193,7 @@ class Flow(
     fun nextDeadline(): Long? {
         val own = when (val current = stage) {
             is Stage.Lobby -> current.bannerUntil
-            is Stage.Select -> current.proceedAt ?: current.deadline
+            is Stage.Select -> current.proceedAt
             is Stage.Loading -> current.until
             is Stage.Fight -> null
             is Stage.Result -> current.until
@@ -222,24 +226,16 @@ class Flow(
 
     private fun startSelect() {
         data = dataSource()
-        // The select timeout takes over from the idle kick.
+        // No time limit and no automatic pick; only a player who does nothing for very long is removed.
         lobby.stopSlotTimers()
-        val now = clock.nowMs()
-        stage = Stage.Select(now + timing.selectTimeoutMs, clock.epochMs() + timing.selectTimeoutMs)
+        lobby.restartIdleTimers(clock.nowMs(), timing.selectIdleKickMs)
+        stage = Stage.Select()
     }
 
     private fun updateSelect(select: Stage.Select, now: Long) {
-        val proceedAt = select.proceedAt
-        if (proceedAt == null) {
-            if (now < select.deadline) return
-            for (choice in select.choices) {
-                if (choice.characterId == null) choice.characterId = CharacterId.entries.random(random)
-                choice.locked = true
-            }
-            select.proceedAt = now + timing.afterLockMs
-        } else if (now >= proceedAt) {
-            startLoading(select.choices.map { it.characterId!! })
-        }
+        // Set once both have locked in.
+        val proceedAt = select.proceedAt ?: return
+        if (now >= proceedAt) startLoading(select.choices.map { it.characterId!! })
     }
 
     private fun startLoading(picks: List<CharacterId>) {
@@ -356,7 +352,7 @@ class Flow(
 
     private fun enterLobby() {
         data = dataSource()
-        lobby.restartIdleTimers(clock.nowMs(), timing)
+        lobby.restartIdleTimers(clock.nowMs(), timing.idleKickMs)
         stage = Stage.Lobby()
     }
 
@@ -390,7 +386,6 @@ class Flow(
         is Stage.Select -> {
             val ownSlot = clientId?.let { lobby.slotOf(it) }
             SelectPhase(
-                deadlineMs = current.deadlineEpoch,
                 slots = current.choices.mapIndexed { i, c -> SelectSlot(i + 1, c.characterId, c.locked) },
                 opponent = ownSlot?.let { current.choices[2 - it] }?.let { Pick(it.characterId, it.locked) },
             )

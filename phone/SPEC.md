@@ -42,7 +42,7 @@ Section numbers are shared across all spec files, so "Section 3" or "9.1" mean t
 Design source: `temp-assets/CharacterSelectScene.ts`, a 1920×1080 Phaser prototype. The phone rebuilds that look in HTML/CSS, resized so text stays readable; it does not use Phaser.
 
 - Header: `1P`/`2P` badge with the player tag, `SELECT YOUR IDE`, and the opponent's status and pick.
-- Center: the chosen character in a spotlight, its two neighbours smaller and greyed. Arrows rotate the carousel and send `select`. The character shown on entry is sent too, so a select timeout does not replace it with a random one.
+- Center: the chosen character in a spotlight, its two neighbours smaller and greyed. Arrows rotate the carousel and send `select`. The character shown on entry is sent too, so the display and the opponent see it.
 - Left: stat bars of five blocks. Right: tagline and ultimate name. Bottom: `READY!`, which sends `select` then `lock{locked:true}`. Then `WAITING FOR P2...` and `LET'S FIGHT!`.
 - The choice is final after `READY!`; the phone offers no unlock (the server still accepts one, 6.5).
 - Title font: "Hyper Street Fighter 2 (Color)" by Patrick H. Lauke (CC BY 3.0), in `phone/public/fonts/` with its `license.txt` and `readme.txt`, which must stay with it. The README carries the credit.

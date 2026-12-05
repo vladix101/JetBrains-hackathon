@@ -65,14 +65,14 @@ On startup log: the bound port, detected LAN IPv4 addresses, and the three URLs 
   - Same `clientId` already known: re-attach to its previous slot/queue position (reconnect), cancel its grace timer.
 - The lobby shows `READY` for an occupied slot (`P1 READY ✓`). When both slots are occupied: banner `LETS_FIGHT` for `lobbyBannerMs`, then `CHARACTER_SELECT`.
 - A disconnected controller keeps its slot for `reconnectGraceMs` (8 s), then the slot is freed and the queue head is promoted. In `FIGHT`, a disconnect pauses the match up to the grace period, then the disconnected player forfeits (opponent wins, `reason:"forfeit"`).
-- **Idle kick:** occupying a slot without locking a character within `idleKickMs` (45 s), or being promoted from the queue and not responding within `queueConfirmMs` (20 s; any message from the phone counts), frees the slot with `you{IDLE, reason:"idle_timeout"}` and promotes the next in queue.
+- **Idle kick:** occupying a slot without locking a character within `idleKickMs` (5 min), or being promoted from the queue and not responding within `queueConfirmMs` (20 s; any message from the phone counts), frees the slot with `you{IDLE, reason:"idle_timeout"}` and promotes the next in queue.
 - Queue promotion happens whenever a slot frees in LOBBY or when a match ends. Promoted phones receive `you{SLOT, slot}` and a short vibration (`haptic`).
 - After `RESULT` (≥ `resultMinMs`) both slots are released (unless `WINNER_STAYS`), queue head → P1, next → P2, others keep their order. Players from the finished match who want to play again send `queue` (the result screen has a button) and go to the back.
 
 How the rules above are applied:
 
 - In `LOBBY` nobody waits in line while a slot is free: the first connected person in the queue takes it, also right after saying hello (for example from the queue-only QR). Someone seated the moment they join gets no confirm timer and no haptic.
-- The idle kick only runs in `LOBBY`: from character select on, the select timeout takes over. It restarts when the match returns to the lobby. As written, it also kicks a lone player who is waiting for a challenger (main spec, Section 11).
+- The `idleKickMs` timer only runs in `LOBBY` and restarts when the match returns there; character select has its own, much longer limit (6.5). As written, it also kicks a lone player who is waiting for a challenger (main spec, Section 11).
 - Losing a player in `CHARACTER_SELECT` or `LOADING` (leave, or grace expired) returns to `LOBBY`; the other player keeps the slot.
 - Queued phones have the same reconnect grace. A disconnected one keeps its place but is skipped for promotion.
 - Sending `leave` during `FIGHT` forfeits immediately. Both players then get `you.reason = "forfeit"`.
@@ -83,8 +83,9 @@ How the rules above are applied:
 ### 6.5 Character select
 
 - Each player sends `select` freely (changes allowed until locked) and `lock{locked:true}`. Unlock allowed until both are locked.
-- Both locked → wait `afterLockMs` (1500) → `LOADING`. If `selectTimeoutMs` (25 s) elapses, auto-lock a random character for anyone undecided and proceed.
-- At the timeout, a player who chose but did not lock keeps that choice; `afterLockMs` still applies.
+- Both locked → wait `afterLockMs` (1500) → `LOADING`.
+- Nobody is ever locked in automatically. The phase lasts until both players lock, or one is gone (back to `LOBBY`).
+- A player who has not locked and sends no `select` or `lock` for `selectIdleKickMs` (5 min) is removed with `you{IDLE, reason:"idle_timeout"}`. A locked player waiting for the opponent is never removed. No countdown is sent to clients.
 - ASSUMPTION: both players may pick the same character (mirror match). The display tints P2's sprite (hue shift) so the fighters are distinguishable.
 
 ### 6.6 Loading and result
