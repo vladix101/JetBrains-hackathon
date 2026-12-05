@@ -15,7 +15,7 @@ Section numbers are shared across all spec files, so "Section 3" or "9.1" mean t
 - Hidden cursor, `F` toggles fullscreen, `M` mutes, `?debug=1` shows hit/hurt boxes, tick, snapshot rate, and connection RTT.
 - First screen is a **"Click to start"** overlay (audio autoplay unlock). After it, the scene follows the server.
 - Auto-reconnect with backoff (200 ms → 2 s). While disconnected show a "Reconnecting…" overlay; on reconnect the server resends the current phase.
-- `?dev=1` (only if the server reports `dev:true`): keyboard acts as two virtual controllers via `devInput` — P1: `A/D/W` move, `J` punch, `K` ult; P2: `←/→/↑`, `1` punch, `2` ult.
+- `?dev=1` (only if the server reports `dev:true`): keyboard acts as two virtual controllers via `devInput` — P1: `A/D/W` move, `S` block, `J` punch, `K` ult; P2: `←/→/↑` move, `↓` block, `1` punch, `2` ult.
 
 ### 7.2 Scenes (driven only by `phase` messages)
 
@@ -77,7 +77,8 @@ frontend/public/assets/
   "states": {
     "IDLE":     { "file": "idle.png",   "frames": 6, "fps": 8,  "loop": true  },
     "WALK":     { "file": "walk.png",   "frames": 6, "fps": 12, "loop": true  },
-    "BACK":     { "file": "block.png",  "frames": 2, "fps": 8,  "loop": true  },
+    "BACK":     { "file": "back.png",   "frames": 6, "fps": 10, "loop": true  },
+    "BLOCK":    { "file": "block.png",  "frames": 2, "fps": 8,  "loop": true  },
     "JUMP":     { "file": "jump.png",   "frames": 4, "fps": 10, "loop": false },
     "PUNCH":    { "file": "punch.png",  "frames": 5, "fps": 0,  "loop": false },
     "ULT":      { "file": "ult.png",    "frames": 8, "fps": 0,  "loop": false },

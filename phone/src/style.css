@@ -104,26 +104,17 @@ html, body {
 /* Fight controller */
 .screen--fight { overflow: hidden; touch-action: none; justify-content: flex-start; }
 .screen--fight * { touch-action: none; }
-.hud { display: flex; align-items: center; gap: 12px; width: 100%; flex: none; }
-.hud__hp { position: relative; flex: 1; overflow: hidden; }
-.hud__hp-fill { position: absolute; inset: 0; width: calc(var(--value, 1) * 100%); }
-.hud__hp-text { position: relative; }
-.banner { position: absolute; left: 50%; top: 20%; transform: translateX(-50%); z-index: 2; pointer-events: none; }
 .pad { display: flex; flex: 1; width: 100%; min-height: 0; }
 
 .stick-zone { position: relative; width: 50%; }
-.stick-hint { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
-.stick-zone.is-active .stick-hint { display: none; }
 .stick-base {
   position: absolute;
-  display: none;
   pointer-events: none;
   width: calc(var(--stick-radius, 70px) * 2);
   height: calc(var(--stick-radius, 70px) * 2);
   left: calc(var(--stick-x, 50%) - var(--stick-radius, 70px));
   top: calc(var(--stick-y, 50%) - var(--stick-radius, 70px));
 }
-.stick-zone.is-active .stick-base { display: block; }
 .stick-base.is-mirrored { transform: scaleX(-1); }
 .stick-knob {
   position: absolute;
@@ -137,6 +128,7 @@ html, body {
 .stick-dir--left { left: -8%; top: 42%; }
 .stick-dir--right { right: -8%; top: 42%; }
 .stick-dir--up { left: 42%; top: -8%; }
+.stick-dir--down { left: 42%; bottom: -8%; }
 
 .button-zone { width: 50%; display: flex; align-items: flex-end; justify-content: flex-end; gap: 4vw; }
 .action-button { aspect-ratio: 1; flex: none; display: grid; place-items: center; position: relative; }

@@ -6,7 +6,7 @@ import { el } from '../dom';
 export const BASE_RADIUS = 70;
 const DEAD_ZONE = 0.25;
 const SIDE_THRESHOLD = 0.35;
-const UP_THRESHOLD = 0.5;
+const VERTICAL_THRESHOLD = 0.5;
 
 /** dx/dy are screen pixels from the stick origin; y grows downwards. */
 export function stickToBits(dx: number, dy: number, radius: number): number {
@@ -14,7 +14,8 @@ export function stickToBits(dx: number, dy: number, radius: number): number {
   let bits = 0;
   if (dx < -radius * SIDE_THRESHOLD) bits |= INPUT.LEFT;
   if (dx > radius * SIDE_THRESHOLD) bits |= INPUT.RIGHT;
-  if (dy < -radius * UP_THRESHOLD) bits |= INPUT.UP;
+  if (dy < -radius * VERTICAL_THRESHOLD) bits |= INPUT.UP;
+  if (dy > radius * VERTICAL_THRESHOLD) bits |= INPUT.DOWN;
   return bits;
 }
 
@@ -36,11 +37,12 @@ export class Joystick {
   private bits = 0;
 
   constructor(private onChange: (bits: number) => void) {
-    for (const dir of ['left', 'right', 'up']) {
+    for (const dir of ['left', 'right', 'up', 'down']) {
       this.base.append(el('span', `stick-dir stick-dir--${dir}`));
     }
     this.base.append(this.knob);
-    this.zone.append(el('span', 'stick-hint', 'MOVE'), this.base);
+    this.zone.append(this.base);
+    this.zone.style.setProperty('--stick-radius', `${stickRadius(window.innerWidth, window.innerHeight)}px`);
 
     this.zone.addEventListener('pointerdown', (e) => this.down(e));
     this.zone.addEventListener('pointermove', (e) => this.move(e));
@@ -56,6 +58,9 @@ export class Joystick {
   release(): void {
     this.pointerId = null;
     this.zone.classList.remove('is-active');
+    // Back to the resting position in the middle of the zone.
+    for (const name of ['--stick-x', '--stick-y']) this.zone.style.removeProperty(name);
+    this.drawKnob(0, 0);
     this.setBits(0);
   }
 
@@ -98,6 +103,7 @@ export class Joystick {
     this.base.dataset.left = String((bits & INPUT.LEFT) !== 0);
     this.base.dataset.right = String((bits & INPUT.RIGHT) !== 0);
     this.base.dataset.up = String((bits & INPUT.UP) !== 0);
+    this.base.dataset.down = String((bits & INPUT.DOWN) !== 0);
     if (bits === this.bits) return;
     this.bits = bits;
     this.onChange(bits);

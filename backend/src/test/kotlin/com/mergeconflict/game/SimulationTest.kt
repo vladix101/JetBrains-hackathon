@@ -20,7 +20,7 @@ class SimulationTest {
                 var m = newMatch()
                 repeat(20_000) { tick ->
                     for (slot in 1..2) {
-                        if (random.nextInt(8) == 0) m.setInput(slot, random.nextInt(32))
+                        if (random.nextInt(8) == 0) m.setInput(slot, random.nextInt(InputBits.MASK + 1))
                         if (random.nextInt(200) == 0) m.fighter(slot).meter = g.combat.ultMeterMax
                     }
                     ults += m.step().count { it.e == EventType.ult_start }

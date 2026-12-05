@@ -93,16 +93,53 @@ class CombatTest {
     }
 
     @Test
-    fun `holding away blocks and takes only chip damage`() {
+    fun `holding down blocks and takes only chip damage`() {
+        val m = fight()
+        m.place(700.0, 860.0)
+        m.setInput(2, DOWN)
+        m.step()
+        assertEquals(FighterState.BLOCK, m.p2.state)
+        val events = m.tap(1, PUNCH) + m.run(10)
+        assertEquals(4, events.of(EventType.block).single().dmg)
+        assertTrue(events.of(EventType.hit).isEmpty())
+        assertEquals(750 - 4, m.p2.hp)
+    }
+
+    @Test
+    fun `walking away does not block`() {
         val m = fight()
         m.place(700.0, 860.0)
         m.setInput(2, RIGHT)
         m.step()
         assertEquals(FighterState.BACK, m.p2.state)
         val events = m.tap(1, PUNCH) + m.run(10)
-        assertEquals(4, events.of(EventType.block).single().dmg)
-        assertTrue(events.of(EventType.hit).isEmpty())
-        assertEquals(750 - 4, m.p2.hp)
+        assertTrue(events.of(EventType.block).isEmpty())
+        assertEquals(1, events.of(EventType.hit).size)
+    }
+
+    @Test
+    fun `a blocker stands still, also on a diagonal`() {
+        val m = fight()
+        val before = m.p1.x
+        for (bits in listOf(DOWN, DOWN or LEFT, DOWN or RIGHT)) {
+            m.setInput(1, bits)
+            m.run(5)
+            assertEquals(FighterState.BLOCK, m.p1.state)
+        }
+        assertEquals(before, m.p1.x)
+        m.setInput(1, 0)
+        m.step()
+        assertEquals(FighterState.IDLE, m.p1.state)
+    }
+
+    @Test
+    fun `an attack pressed while blocking comes out`() {
+        val m = fight()
+        m.setInput(1, DOWN)
+        m.step()
+        m.setInput(1, DOWN or PUNCH)
+        m.step()
+        assertEquals(FighterState.PUNCH, m.p1.state)
     }
 
     @Test

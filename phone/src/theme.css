@@ -16,8 +16,8 @@
  *              .has-art (fighter), .is-pressed (action buttons),
  *              .is-ready (ULT), .is-active (stick zone), .is-mirrored (stick)
  *              [aria-disabled] [aria-pressed] [data-slot="1|2"]
- *              [data-outcome="win|loss"] [data-connected] [data-left|right|up]
- *   variables  --meter (ULT, 0..1), --value (HP and stat bars, 0..1),
+ *              [data-outcome="win|loss"] [data-left|right|up|down]
+ *   variables  --meter (ULT, 0..1), 
  *              --hero (accent on select) --font-title --font-body
  *              --stick-radius --stick-x --stick-y --knob-x --knob-y
  */
@@ -227,21 +227,14 @@ body { background: var(--bg); color: var(--text); font-family: var(--font); }
 [data-slot="1"] { --slot-color: var(--p1); }
 [data-slot="2"] { --slot-color: var(--p2); }
 .screen--lobby .headline { color: var(--slot-color, var(--text)); }
-.hud__slot { background: var(--slot-color, var(--line)); color: var(--bg); font-weight: 700; padding: 4px 10px; }
-.hud__hp { height: 22px; background: var(--surface); }
-.hud__hp-fill { background: var(--good); }
-.hud__hp-text { font-size: 13px; line-height: 22px; text-shadow: 0 1px 2px #000; }
-.hud__link { font-size: 12px; color: var(--good); }
-.hud__link[data-connected="false"] { color: var(--bad); }
-.banner { background: var(--warn); color: #000; font-weight: 700; padding: 8px 20px; }
-
-.stick-hint { color: var(--line); border: 2px dashed var(--line); border-radius: 12px; margin: 8px; }
 .stick-base { border: 3px solid var(--line); border-radius: 50%; }
+.stick-zone:not(.is-active) .stick-base { opacity: 0.5; }
 .stick-knob { background: var(--muted); border-radius: 50%; }
 .stick-dir { background: var(--line); border-radius: 50%; }
 .stick-base[data-left="true"] .stick-dir--left,
 .stick-base[data-right="true"] .stick-dir--right,
-.stick-base[data-up="true"] .stick-dir--up { background: var(--accent); }
+.stick-base[data-up="true"] .stick-dir--up,
+.stick-base[data-down="true"] .stick-dir--down { background: var(--accent); }
 .stick-base.is-mirrored { border-color: var(--warn); border-style: dashed; }
 
 .action-button {

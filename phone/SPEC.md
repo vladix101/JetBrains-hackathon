@@ -52,11 +52,11 @@ Design source: `temp-assets/CharacterSelectScene.ts`, a 1920×1080 Phaser protot
 
 ### 8.3 Fight controller
 
-- **Left half: floating joystick.** The first touch in the left half sets the stick origin; radius ≈ 70 px (scaled by screen). Dead zone 25% of radius. `LEFT`/`RIGHT` when |dx| > 35% of radius; `UP` when dy < −50% of radius. Diagonals combine bits. Draw the stick and the active direction clearly.
+- **Left half: floating joystick.** The first touch in the left half sets the stick origin; radius ≈ 70 px (scaled by screen). Dead zone 25% of radius. `LEFT`/`RIGHT` when |dx| > 35% of radius; `UP` when dy < −50% of radius; `DOWN` (block, 4.2) when dy > 50% of radius. Diagonals combine bits. Draw the stick and the active direction clearly. When untouched, the stick rests faintly in the middle of the left half.
 - **Right half:** a large `PUNCH` button and a `ULT` button. `ULT` shows the meter as a ring and is disabled until `hud.ultReady`; pulse when ready.
 - Send `input{seq, bits}` only when `bits` changes (≤ 60 msgs/s), plus a keepalive every 2 s. Send `bits = 0` on `pointercancel`, `blur`, `visibilitychange`, and when a connection drops.
-- Show minimal HUD: slot color (P1/P2), own HP bar, connection indicator.
-- On `hud.effects` containing `REVERSED`: mirror the joystick graphic and show a "Hypnotized!" banner for `msLeft`. **Do not invert bits locally**; the server does it.
+- The screen holds only the joystick, `PUNCH` and `ULT`: no HUD, HP bar, connection indicator or banners. HP is on the big screen; a lost connection switches to "Connecting…". (The portrait "Rotate your phone" overlay and the `?debug=1` overlay still apply.)
+- On `hud.effects` containing `REVERSED`: mirror the joystick graphic for `msLeft`. **Do not invert bits locally**; the server does it.
 - On `haptic` messages: vibrate with the given pattern. Server sends haptics on hit taken, ult ready, and promotion from the queue.
 
 ### 8.4 Controller tests

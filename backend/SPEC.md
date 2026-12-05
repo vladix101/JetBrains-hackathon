@@ -98,7 +98,7 @@ How the rules above are applied:
 ### 6.7 Validation and robustness
 
 - Reject or ignore: messages from a controller not owning the slot referenced, `select` outside CHARACTER_SELECT, unknown characters, malformed JSON (log, drop, keep the socket unless frames are oversize).
-- Input bits are masked to the 5 defined bits.
+- Input bits are masked to the 6 defined bits.
 - WebSocket ping/pong every 15 s, timeout 30 s.
 - Never throw out of the actor loop: catch per-message, log, continue.
 - Controller messages before `hello` are ignored. A wrong protocol version gets `error{code:"protocol_version"}`, an invalid `hello` (blank or over-long `clientId`, bad slot) gets `error{code:"bad_message"}`; both close the socket.

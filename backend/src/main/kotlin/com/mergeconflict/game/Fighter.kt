@@ -6,7 +6,7 @@ import com.mergeconflict.data.UltDef
 import kotlinx.serialization.Serializable
 
 @Serializable
-enum class FighterState { IDLE, WALK, BACK, JUMP, PUNCH, ULT, HITSTUN, BLOCKSTUN, KO, WIN }
+enum class FighterState { IDLE, WALK, BACK, BLOCK, JUMP, PUNCH, ULT, HITSTUN, BLOCKSTUN, KO, WIN }
 
 /** Something a fighter's state machine wants the match to do. */
 sealed interface FighterAction {
@@ -43,8 +43,9 @@ class Fighter(val slot: Int, val def: CharacterDef, private val globals: Globals
 
     val grounded get() = y <= 0.0
     val actionable
-        get() = grounded && (state == FighterState.IDLE || state == FighterState.WALK || state == FighterState.BACK)
-    val guarding get() = grounded && (state == FighterState.BACK || state == FighterState.BLOCKSTUN)
+        get() = grounded && (state == FighterState.IDLE || state == FighterState.WALK ||
+            state == FighterState.BACK || state == FighterState.BLOCK)
+    val guarding get() = grounded && (state == FighterState.BLOCK || state == FighterState.BLOCKSTUN)
     val hittable get() = state != FighterState.KO && state != FighterState.HITSTUN && graceFrames == 0
 
     fun reset(spawnX: Double, spawnFacing: Int) {
@@ -180,6 +181,8 @@ class Fighter(val slot: Int, val def: CharacterDef, private val globals: Globals
         }
 
         when {
+            // Blocking stands still, also on a diagonal.
+            input.has(InputBits.DOWN) -> keep(FighterState.BLOCK)
             direction == 0 -> keep(FighterState.IDLE)
             direction == facing -> {
                 keep(FighterState.WALK)

@@ -9,6 +9,7 @@ const val RIGHT = InputBits.RIGHT
 const val UP = InputBits.UP
 const val PUNCH = InputBits.PUNCH
 const val ULT = InputBits.ULT
+const val DOWN = InputBits.DOWN
 
 /** A match that has already left the intro. */
 fun fight(

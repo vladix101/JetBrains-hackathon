@@ -4,7 +4,7 @@
   "f": [
     { "slot": 1, "char": "clion", "x": 640, "y": 0, "face": 1, "st": "PUNCH", "sf": 3, "sd": 16,
       "hp": 512, "max": 600, "meter": 43.5, "fx": ["LEAK"], "freeze": 0 },
-    { "slot": 2, "char": "intellij", "x": 1100, "y": 0, "face": -1, "st": "IDLE", "sf": 0, "sd": 0,
+    { "slot": 2, "char": "intellij", "x": 1100, "y": 0, "face": -1, "st": "BLOCK", "sf": 0, "sd": 0,
       "hp": 900, "max": 900, "meter": 12, "fx": ["WARMUP"], "freeze": 0 }
   ],
   "ent": [

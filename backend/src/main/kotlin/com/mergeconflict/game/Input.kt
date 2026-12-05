@@ -6,7 +6,8 @@ object InputBits {
     const val UP = 4
     const val PUNCH = 8
     const val ULT = 16
-    const val MASK = LEFT or RIGHT or UP or PUNCH or ULT
+    const val DOWN = 32
+    const val MASK = LEFT or RIGHT or UP or PUNCH or ULT or DOWN
 
     fun swapLeftRight(bits: Int): Int {
         var out = bits and (LEFT or RIGHT).inv()

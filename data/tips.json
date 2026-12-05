@@ -1,6 +1,6 @@
 {
   "tips": [
-    { "id": "g1", "kind": "game", "text": "Hold the stick away from your opponent to block." },
+    { "id": "g1", "kind": "game", "text": "Hold the stick down to block." },
     { "id": "g2", "kind": "game", "text": "Your ULT button lights up when the meter is full. Taking hits charges it faster." },
     { "id": "g3", "kind": "game", "text": "Some ults cannot be blocked. Move!" },
     { "id": "g4", "kind": "game", "text": "Jump over your opponent to switch sides." },

@@ -123,10 +123,10 @@ All messages are JSON objects with a string discriminator field `t`. Unknown fie
 ### 3.2 Bit masks and enums (identical in Kotlin and TS)
 
 ```
-INPUT BITS:  LEFT=1  RIGHT=2  UP=4  PUNCH=8  ULT=16
+INPUT BITS:  LEFT=1  RIGHT=2  UP=4  PUNCH=8  ULT=16  DOWN=32
 Phase:       LOBBY | CHARACTER_SELECT | LOADING | FIGHT | RESULT
 CharacterId: "intellij" | "pycharm" | "webstorm" | "clion"
-FighterState:IDLE | WALK | BACK (blocking walk) | JUMP | PUNCH | ULT | HITSTUN | BLOCKSTUN | KO | WIN
+FighterState:IDLE | WALK | BACK (backward walk) | BLOCK | JUMP | PUNCH | ULT | HITSTUN | BLOCKSTUN | KO | WIN
 Status:      REVERSED | LEAK | WARMUP
 ```
 
@@ -259,13 +259,13 @@ All durations are in **ticks (frames) at 60 Hz** unless suffixed `Ms`. All lengt
 - Arena 1920×1080, one flat floor at `floorY = 900`. Fighter `x` is clamped to `[minX, maxX] = [100, 1820]`. Spawn x: P1 560, P2 1360, facing each other.
 - No platforms, no stairs, no crouch.
 - Hurtbox: 120 wide × 300 tall, anchored at (x, y) bottom-center. Pushbox: 100 wide × 300 tall.
-- **Facing** is toward the opponent and updates only while grounded and in `IDLE`/`WALK`/`BACK`. It must not flip during attacks or in the air.
+- **Facing** is toward the opponent and updates only while grounded and in `IDLE`/`WALK`/`BACK`/`BLOCK`. It must not flip during attacks or in the air.
 
 ### 4.2 Controls (from the phone)
 
-- Joystick → three directions: `LEFT`, `RIGHT`, `UP` (jump). Diagonals are combinations. Two buttons: `PUNCH`, `ULT`.
-- **Block = holding the direction away from the opponent while grounded and not attacking** (state `BACK`). No block button. (ASSUMPTION: the team doc lists "block" per character but the controller has only a joystick + 2 buttons.)
-- In `BACK` the fighter walks away at `backWalkMultiplier` (0.6) of walk speed and blocks everything blockable from the front.
+- Joystick → four directions: `LEFT`, `RIGHT`, `UP` (jump), `DOWN` (block). Diagonals are combinations. Two buttons: `PUNCH`, `ULT`.
+- **Block = holding the stick down while grounded and not attacking** (state `BLOCK`). No block button. A blocking fighter stands still, also on a down diagonal, and blocks everything blockable from the front. Pressing `PUNCH`/`ULT` leaves the block to attack. If `UP` and `DOWN` are both set (keyboard only), `UP` wins.
+- Walking away from the opponent (state `BACK`) does not block. ASSUMPTION: it stays slower, at `backWalkMultiplier` (0.6) of walk speed.
 - Input buffer: a `PUNCH`/`ULT` press arriving up to 4 frames before the fighter becomes actionable fires on the first actionable frame.
 - The buffer does not age during hitstop. Inputs have no effect during the round `INTRO`. `LEFT` and `RIGHT` together cancel out.
 
@@ -273,12 +273,12 @@ All durations are in **ticks (frames) at 60 Hz** unless suffixed `Ms`. All lengt
 
 | State | Enter when | Leaves when |
 |---|---|---|
-| IDLE / WALK / BACK | grounded and actionable | input changes, attack pressed, hit |
+| IDLE / WALK / BACK / BLOCK | grounded and actionable | input changes, attack pressed, hit |
 | JUMP | `UP` while grounded and actionable | landing. Horizontal velocity is fixed at takeoff (-walk, 0, +walk). No attacks and no block in the air |
 | PUNCH | `PUNCH` while grounded and actionable | startup → active → recovery, then actionable. Whiff adds `whiffExtraRecovery` (CLion) |
 | ULT | `ULT` pressed, `meter == 100`, grounded and actionable | defined per ult; meter set to 0 on start |
 | HITSTUN | hit by an unblocked attack | `hitstun` frames elapsed |
-| BLOCKSTUN | hit while in `BACK` and attack is blockable | `blockstun` frames elapsed |
+| BLOCKSTUN | hit while in `BLOCK` or `BLOCKSTUN` and attack is blockable | `blockstun` frames elapsed |
 | KO | `hp <= 0` | round reset |
 | WIN | round won | round reset |
 
@@ -438,7 +438,7 @@ Shown on the loading screen (random, one per match) and optionally on the result
 ```json
 {
   "tips": [
-    { "id": "g1", "kind": "game", "text": "Hold the stick away from your opponent to block." },
+    { "id": "g1", "kind": "game", "text": "Hold the stick down to block." },
     { "id": "g2", "kind": "game", "text": "Your ULT button lights up when the meter is full. Taking hits charges it faster." },
     { "id": "g3", "kind": "game", "text": "Some ults cannot be blocked. Move!" },
     { "id": "g4", "kind": "game", "text": "Jump over your opponent to switch sides." },
@@ -542,7 +542,7 @@ Fallback (LAN mode): laptop hotspot or a travel router, open `http://<laptop-ip>
 |---|---|---|---|
 | 1 | Match format | Best of 3 rounds, 45 s each | Is that too long for booth throughput? A single 60 s round is an easy switch (`match` in `globals.json`) |
 | 2 | After a match | Both slots released, queue head becomes P1/P2, previous players rejoin via `Play again` | Prefer arcade style "winner stays" (`WINNER_STAYS=true`)? |
-| 3 | Block | Hold the stick away from the opponent (no block button) | OK for the team doc's "block per character"? |
+| 3 | Block | Decided: hold the stick down (no block button). Walking away no longer blocks | Should walking back stay slower than walking forward? |
 | 4 | Mirror matches | Allowed, P2 gets a hue shift | Or forbid duplicate characters? |
 | 5 | Reward / funnel | Link button on both phones; winner gets a code only if a codes file is provided | What does JetBrains actually offer (unique codes, one shared link, QR)? Final URL? |
 | 6 | Art format | Spritesheet strips per state, with fallbacks | Will designers deliver full animations or only static poses? (Static poses already work via the fallback.) |

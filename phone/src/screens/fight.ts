@@ -1,4 +1,4 @@
-// Fight controller (8.3).
+// Fight controller (8.3): joystick, PUNCH and ULT, nothing else.
 
 import { INPUT } from '@merge-conflict/shared/constants';
 import { el } from '../dom';
@@ -26,17 +26,6 @@ export function fightScreen(input: InputSender): Screen {
   const ult = new HoldButton('ult', 'ULT', hold(INPUT.ULT));
   ult.setEnabled(false);
 
-  const slotBadge = el('span', 'hud__slot');
-  const hpBar = el('div', 'hud__hp');
-  const hpText = el('span', 'hud__hp-text');
-  hpBar.append(el('div', 'hud__hp-fill'), hpText);
-  const link = el('span', 'hud__link');
-  const hud = el('header', 'hud');
-  hud.append(slotBadge, hpBar, link);
-
-  const banner = el('div', 'banner', 'Hypnotized!');
-  banner.hidden = true;
-
   const buttons = el('div', 'button-zone');
   buttons.append(ult.node, punch.node);
   const pad = el('div', 'pad');
@@ -45,7 +34,7 @@ export function fightScreen(input: InputSender): Screen {
   const rotate = el('div', 'rotate-overlay');
   rotate.append(el('div', 'rotate-overlay__icon', '⟳'), el('p', 'headline', 'Rotate your phone'));
 
-  node.append(hud, banner, pad, rotate);
+  node.append(pad, rotate);
 
   const releaseAll = () => {
     stick.release();
@@ -71,7 +60,6 @@ export function fightScreen(input: InputSender): Screen {
   const setReversed = (msLeft: number) => {
     clearTimeout(reversedTimer);
     stick.setMirrored(msLeft > 0);
-    banner.hidden = msLeft <= 0;
     if (msLeft > 0) reversedTimer = setTimeout(() => setReversed(0), msLeft);
   };
 
@@ -79,19 +67,12 @@ export function fightScreen(input: InputSender): Screen {
   return {
     node,
     update(state) {
-      const slot = state.you?.slot;
-      node.dataset.slot = String(slot ?? '');
-      slotBadge.textContent = `P${slot ?? '?'}`;
-      link.dataset.connected = String(state.connected);
-      link.textContent = state.connected ? 'online' : 'offline';
+      node.dataset.slot = String(state.you?.slot ?? '');
 
       const hudMsg = state.hud;
-      // Only react to new hud messages, so the banner timer is not restarted.
+      // Only react to new hud messages, so the mirror timer is not restarted.
       if (hudMsg === lastHud) return;
       lastHud = hudMsg;
-      const hp = hudMsg ? Math.max(0, hudMsg.hp / hudMsg.maxHp) : 1;
-      hpBar.style.setProperty('--value', String(hp));
-      hpText.textContent = hudMsg ? `${Math.ceil(hudMsg.hp)} / ${hudMsg.maxHp}` : '';
       const ready = hudMsg?.ultReady ?? false;
       ult.node.style.setProperty('--meter', String(Math.min(1, (hudMsg?.meter ?? 0) / 100)));
       ult.node.classList.toggle('is-ready', ready);

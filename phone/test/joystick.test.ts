@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { stickRadius, stickToBits } from '../src/input/joystick';
 
 const R = 100;
-const { LEFT, RIGHT, UP } = INPUT;
+const { LEFT, RIGHT, UP, DOWN } = INPUT;
 
 describe('stickToBits', () => {
   it('is neutral inside the dead zone', () => {
@@ -18,16 +18,18 @@ describe('stickToBits', () => {
     expect(stickToBits(-36, 0, R)).toBe(LEFT);
   });
 
-  it('needs more than 50% upwards, and has no down', () => {
+  it('needs more than 50% up or down', () => {
     expect(stickToBits(0, -50, R)).toBe(0);
     expect(stickToBits(0, -51, R)).toBe(UP);
-    expect(stickToBits(0, 100, R)).toBe(0);
+    expect(stickToBits(0, 50, R)).toBe(0);
+    expect(stickToBits(0, 51, R)).toBe(DOWN);
   });
 
   it('combines diagonals', () => {
     expect(stickToBits(-60, -60, R)).toBe(LEFT | UP);
     expect(stickToBits(60, -60, R)).toBe(RIGHT | UP);
-    expect(stickToBits(60, 60, R)).toBe(RIGHT);
+    expect(stickToBits(-60, 60, R)).toBe(LEFT | DOWN);
+    expect(stickToBits(60, 60, R)).toBe(RIGHT | DOWN);
   });
 
   it('keeps working past the rim', () => {

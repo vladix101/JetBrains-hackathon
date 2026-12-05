@@ -8,6 +8,7 @@ export const INPUT = {
   UP: 4,
   PUNCH: 8,
   ULT: 16,
+  DOWN: 32,
 } as const;
 
 export const CHARACTER_IDS = ['intellij', 'pycharm', 'webstorm', 'clion'] as const;
@@ -16,7 +17,7 @@ export type CharacterId = (typeof CHARACTER_IDS)[number];
 export type Phase = 'LOBBY' | 'CHARACTER_SELECT' | 'LOADING' | 'FIGHT' | 'RESULT';
 
 export type FighterState =
-  | 'IDLE' | 'WALK' | 'BACK' | 'JUMP' | 'PUNCH' | 'ULT'
+  | 'IDLE' | 'WALK' | 'BACK' | 'BLOCK' | 'JUMP' | 'PUNCH' | 'ULT'
   | 'HITSTUN' | 'BLOCKSTUN' | 'KO' | 'WIN';
 
 export type StatusName = 'REVERSED' | 'LEAK' | 'WARMUP';
