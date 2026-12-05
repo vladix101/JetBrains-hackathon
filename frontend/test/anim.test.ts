@@ -46,6 +46,17 @@ describe.each(withArt)('%s manifest', (id) => {
     }
   });
 
+  it('has airborne frames that last the whole jump', () => {
+    const jump = manifest.states.JUMP!;
+    const { jumpVelocity, gravity } = read('../../data/globals.json').physics;
+    const airTicks = (2 * jumpVelocity) / gravity;
+    const frame = (elapsed: number) => frameIndex(jump, { sf: 0, sd: 0, elapsed });
+    expect(frame(0)).toBe(0);
+    // the last frame comes up shortly before landing, and not much earlier
+    expect(frame(airTicks - 8)).toBeLessThan(jump.frames - 1);
+    expect(frame(airTicks - 1)).toBe(jump.frames - 1);
+  });
+
   it('changes to the casting frames when the ult takes effect', () => {
     const { startup, recovery, active = 0 } = character.ult;
     const sd = startup + active + recovery;

@@ -3,6 +3,7 @@
   "frameHeight": 128,
   "anchor": {"x": 96, "y": 124},
   "scale": 3,
+  "jumpFx": "tornado",
   "hudHead": "hud.png",
   "sheet": {"right": "webstorm_sheet_right.png", "left": "webstorm_sheet_left.png"},
   "states": {
@@ -11,6 +12,7 @@
     "BACK": {"row": 1, "frames": 4, "fps": 8, "loop": true, "reverse": true},
     "BLOCK": {"row": 6, "frames": 2, "fps": 8, "loop": true},
     "BLOCKSTUN": {"row": 6, "frames": 2, "fps": 0, "loop": false},
+    "JUMP": {"file": "jump_right.png", "fileLeft": "jump_left.png", "frames": 12, "fps": 13.85, "loop": false, "cell": {"width": 192, "height": 160, "anchor": {"x": 96, "y": 140}}},
     "PUNCH": {"row": 3, "frames": 5, "fps": 0, "loop": false, "segments": {"startup": [0, 1], "active": [2, 3], "recovery": [4]}},
     "PUNCH2": {"row": 4, "frames": 5, "fps": 0, "loop": false, "segments": {"startup": [0, 1], "active": [2, 3], "recovery": [4]}},
     "PUNCH3": {"row": 5, "frames": 8, "fps": 0, "loop": false, "segments": {"startup": [0, 1], "active": [2, 3, 4], "recovery": [5, 6, 7]}},

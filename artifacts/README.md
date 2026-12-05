@@ -28,6 +28,11 @@ is removed, nothing else is changed.
 | `goland-character.html` | GoLand sprite and poses | https://claude.ai/artifact/FUgh2UwuD2yC27r27hvdwj |
 | `goland-combo.html` | GoLand combo | https://claude.ai/artifact/8ucKZcs5r7jPrCiaXAiDKm |
 | `goland-ult.html` | Kunai Barrage | https://claude.ai/artifact/YPL2JZJCAmYFB52THMw1FP |
+| `intellij-jump.html` | IntelliJ IDEA jump | https://claude.ai/artifact/VnLFjAzasbrRoX9j3yaQJW |
+| `pycharm-jump.html` | PyCharm jump | https://claude.ai/artifact/UYPjMUvNNX2aunwXAetYCD |
+| `clion-jump.html` | CLion jump | https://claude.ai/artifact/EkNQJjUcLbQEZZzP33RtEc |
+| `webstorm-jump.html` | WebStorm jump | https://claude.ai/artifact/PeQjEY6YK7pN5F5AYERBzc |
+| `goland-jump.html` | GoLand jump | https://claude.ai/artifact/PkbwnPBJ62gBKZGJVYbzoS |
 
 When a design changes, compare the new page with the copy here before replacing it, so the
 difference shows what to change in the game. Where the art goes is described in
@@ -38,6 +43,10 @@ into the display's assets; run it again after replacing one of those pages.
 
 The IntelliJ and PyCharm combo pages animate their sprites in code. `bake_combos.py` turns those
 poses into rows of the two sprite sheets; run it again after replacing either sheet.
+
+The jump pages also pose their art in code. `bake_jumps.py` makes the strips of the first four
+characters from the first idle frame of their sheets, `bake_goland.py` GoLand's; the effects they leave on
+the floor are ported to `frontend/src/render/jumpFx.ts`.
 
 The GoLand pages hold one still sprite that they pose in code. `bake_goland.py` makes her sheets, guard,
 kunai, pop-up and portraits from `goland-character.html`, with the poses of all three pages copied into the

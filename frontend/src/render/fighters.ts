@@ -111,7 +111,10 @@ export class Sprites {
       this.drawPlaceholder(ctx, id, pose);
       return;
     }
-    const { frameWidth: w, frameHeight: h, anchor } = art.manifest;
+    const cell = found.def.cell;
+    const w = cell?.width ?? art.manifest.frameWidth;
+    const h = cell?.height ?? art.manifest.frameHeight;
+    const anchor = cell?.anchor ?? art.manifest.anchor;
     const scale = art.manifest.scale * (pose.zoom ?? 1);
     const useLeft = pose.face < 0 && !!found.images.left;
     const source = useLeft ? found.images.left! : found.images.right;

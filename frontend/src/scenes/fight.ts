@@ -7,6 +7,7 @@ import { ComboEffect } from '../render/combo';
 import { dripColor, drawDrop } from '../render/drop';
 import { HURTBOX, isMirrorTint, type Pose } from '../render/fighters';
 import { brokenShield, Hud, swirl } from '../render/hud';
+import { JumpEffect } from '../render/jumpFx';
 import { createUltEffect, type UltEffect } from '../render/ults';
 import { FLOOR_Y, text, WIDTH } from '../render/ui';
 import { banner, Vfx } from '../render/vfx';
@@ -16,6 +17,8 @@ import { msToTicks, type Scene, type SceneContext } from './scene';
 /** Ticks of the intro that show "Round N" before "FIGHT!", and how long that lingers. */
 const ROUND_CALL_TICKS = 75;
 const FIGHT_CALL_TICKS = 30;
+/** Past the end of any jump animation: its falling pose. */
+const KNOCKED_TICKS = 600;
 /** How long a projectile stays on screen after the server removed it. */
 const GHOST_HOLD_MS = 250;
 const GHOST_FADE_MS = 300;
@@ -56,6 +59,9 @@ export class FightScene implements Scene {
   private frozen = false;
   /** Jumps heard so far, to take turns between the two jump sounds. */
   private jumps = 0;
+  private jumpEffects: JumpEffect[] = [];
+  /** Slots that were hit in the air and are falling, so their jump is not shown from the start. */
+  private knocked = new Set<Slot>();
 
   constructor(private context: SceneContext, private queueLength: number) {}
 
@@ -72,9 +78,14 @@ export class FightScene implements Scene {
       const before = this.snap?.f.find((x) => x.slot === f.slot);
       // Holding up jumps again on the landing tick, so only `sf` starting over shows it. A fighter
       // hit in the air goes back to JUMP without having jumped.
-      if (f.st === 'JUMP' && before?.st !== 'HITSTUN' && (before?.st !== 'JUMP' || f.sf < before.sf)) {
+      const tookOff = f.st === 'JUMP' && before?.st !== 'HITSTUN' && (before?.st !== 'JUMP' || f.sf < before.sf);
+      if (before?.st === 'JUMP' && f.y === 0 && (f.st !== 'JUMP' || tookOff)) this.addJumpEffect(f, 'landing', now);
+      if (tookOff) {
         audio.play(this.jumps++ % 2 === 0 ? 'jump1' : 'jump2');
+        this.addJumpEffect(f, 'takeoff', now);
       }
+      if (f.st === 'JUMP' && before?.st === 'HITSTUN') this.knocked.add(f.slot);
+      else if (f.st !== 'JUMP' || tookOff) this.knocked.delete(f.slot);
       // Hits of a combo can follow each other without leaving PUNCH.
       const seen = this.states.get(f.slot);
       if (seen?.st === f.st && seen.combo === f.combo) continue;
@@ -153,6 +164,13 @@ export class FightScene implements Scene {
     this.snap = snap;
   }
 
+  private addJumpEffect(f: FighterSnapshot, moment: 'takeoff' | 'landing', now: number): void {
+    const manifest = this.context.sprites.art[f.char]?.manifest;
+    if (manifest?.jumpFx) {
+      this.jumpEffects.push(new JumpEffect(manifest.jumpFx, moment, f.x, manifest.scale, now));
+    }
+  }
+
   /** The snapshot has no direction for entities, so it is taken from their movement. */
   private trackEntity(e: EntitySnapshot, snap: SnapMessage): void {
     const seen = this.entities.get(e.id);
@@ -205,7 +223,9 @@ export class FightScene implements Scene {
       sf: f.sf,
       sd: f.sd,
       combo: f.combo,
-      elapsed: snap.tick - (this.states.get(f.slot)?.since ?? snap.tick),
+      // A jump is timed by the server: holding up starts the next one without leaving the state.
+      elapsed: f.st !== 'JUMP' ? snap.tick - (this.states.get(f.slot)?.since ?? snap.tick)
+        : this.knocked.has(f.slot) ? KNOCKED_TICKS : f.sf,
       tint: isMirrorTint(f.slot, snap.f[0].char, snap.f[1].char),
     };
   }
@@ -236,6 +256,8 @@ export class FightScene implements Scene {
     for (const { e, owner, direction } of entities.filter((x) => onFloor(x.e))) {
       sprites.drawEntity(ctx, e, owner, direction, now);
     }
+    this.jumpEffects = this.jumpEffects.filter((e) => !e.done(now));
+    for (const effect of this.jumpEffects) effect.drawBack(ctx, now);
     for (const { f, pose } of poses) {
       this.drawShadow(ctx, f);
       sprites.draw(ctx, f.char, pose);
@@ -247,6 +269,7 @@ export class FightScene implements Scene {
       if (this.effects.some((effect) => effect.claims(e.id))) continue;
       sprites.drawEntity(ctx, e, owner, direction, now, 1, tilt);
     }
+    for (const effect of this.jumpEffects) effect.drawFront(ctx, now);
     this.drawGhosts(ctx, now);
     this.comboEffects = this.comboEffects.filter((e) => !e.done(now));
     for (const effect of this.comboEffects) effect.draw(ctx, now);

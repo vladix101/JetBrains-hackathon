@@ -34,6 +34,8 @@ export interface Manifest {
   shine?: { x: number; y: number; width: number; height: number };
   /** Effects of the three combo hits, in order; render/combo.ts. */
   comboFx?: (ComboFx | null)[];
+  /** What a jump leaves on the floor, render/jumpFx.ts. */
+  jumpFx?: 'blast' | 'spring' | 'puddle' | 'tornado' | 'wind';
   /** Choreographed ult effects, in render/ults/. */
   ultFx?: UltFx;
   /** Shown over whoever suffers the status this character inflicts. */

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Bakes GoLand's art from her design pages.
 
-goland-character.html and goland-combo.html pose one still sprite in code, so the sheets, the
-guard, the kunai, the error pop-up and the two portraits are produced here with the same numbers.
+goland-character.html, goland-combo.html and goland-jump.html pose one still sprite in code, so the
+sheets, the jump strips, the guard, the kunai, the error pop-up and the two portraits are produced here with the same numbers.
 manifest.json is written by hand and not touched. The left art is the mirrored right art apart
 from the logo, which is put back the right way round, as the design does.
 
@@ -550,6 +550,36 @@ def bake_sheets():
     return right
 
 
+# ---- the jump (goland-jump.html) ----
+
+UP, APEX, DOWN, LAND = 580, 880, 930, 1260
+JUMP_FRAMES, JUMP_W = 12, 192
+
+
+def jump_pose(t):
+    return {
+        "lean": kf(t, [(UP, -2), (APEX, 1), (LAND, 0)]),
+        "bob": -1,
+        "drag": kf(t, [(UP, 0), (UP + 120, 7), (APEX, 5), (LAND, -2)]),
+        "legF": kf(t, [(UP, 0), (UP + 120, -0.45), (DOWN, -0.45), (LAND - 60, 0)]),
+        "legB": kf(t, [(UP, 0), (UP + 120, 0.35), (DOWN, 0.35), (LAND - 60, 0)]),
+    }
+
+
+def bake_jump():
+    """The airborne poses in their own strips; the server moves her up and down."""
+    strips = {side: blank((JUMP_FRAMES * JUMP_W, CH)) for side in ("right", "left")}
+    crop = (AX - JUMP_W // 2, 0, AX + JUMP_W // 2, CH)
+    for i in range(JUMP_FRAMES):
+        t = UP + (i + 0.5) / JUMP_FRAMES * (LAND - UP)
+        pose = jump_pose(t)
+        body, logo = figure(t, pose)
+        for side, cell in [("right", body), ("left", mirrored(body, logo, pose))]:
+            strips[side].paste(cell.crop(crop), (i * JUMP_W, 0))
+    for side, strip in strips.items():
+        save(strip, f"jump_{side}.png")
+
+
 # ---- the loose pieces ----
 
 def save(image, name):
@@ -649,6 +679,7 @@ def bake_portraits(sheet):
 
 if __name__ == "__main__":
     right = bake_sheets()
+    bake_jump()
     bake_shield()
     bake_kunai()
     bake_popup()

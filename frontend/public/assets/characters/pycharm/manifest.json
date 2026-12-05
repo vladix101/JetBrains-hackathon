@@ -3,6 +3,7 @@
   "frameHeight": 128,
   "anchor": {"x": 96, "y": 124},
   "scale": 3,
+  "jumpFx": "spring",
   "hudHead": "hud.png",
   "sheet": {"right": "pycharm_sheet_right.png", "left": "pycharm_sheet_left.png"},
   "states": {
@@ -11,6 +12,7 @@
     "BACK": {"row": 1, "frames": 4, "fps": 8, "loop": true, "reverse": true},
     "BLOCK": {"row": 3, "frames": 2, "fps": 8, "loop": true},
     "BLOCKSTUN": {"row": 3, "frames": 2, "fps": 0, "loop": false},
+    "JUMP": {"file": "jump_right.png", "fileLeft": "jump_left.png", "frames": 12, "fps": 13.85, "loop": false, "cell": {"width": 192, "height": 184, "anchor": {"x": 96, "y": 172}}},
     "PUNCH": {"row": 8, "frames": 6, "fps": 0, "loop": false, "segments": {"startup": [0, 1], "active": [2, 3], "recovery": [4, 5]}},
     "PUNCH2": {"row": 9, "frames": 6, "fps": 0, "loop": false, "segments": {"startup": [0, 1], "active": [2, 3], "recovery": [4, 5]}},
     "PUNCH3": {"row": 10, "frames": 6, "fps": 0, "loop": false, "segments": {"startup": [0, 1], "active": [2, 3], "recovery": [4, 5]}},

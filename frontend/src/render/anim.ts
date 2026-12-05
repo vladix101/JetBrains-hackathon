@@ -11,6 +11,8 @@ export interface StateDef {
   row?: number;
   file?: string;
   fileLeft?: string;
+  /** The size and feet of this state's frames, where they differ from the sheet's. */
+  cell?: { width: number; height: number; anchor: { x: number; y: number } };
   frames: number;
   /** 0 = stretch the frames over the state's duration. */
   fps: number;
