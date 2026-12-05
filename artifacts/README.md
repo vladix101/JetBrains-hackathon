@@ -14,6 +14,7 @@ is removed, nothing else is changed.
 | `mountains-arena.html` | Mountains arena background | https://claude.ai/artifact/27RU7screorqNDNQ13Nzn4 |
 | `motherboard-arena.html` | Motherboard arena background | https://claude.ai/artifact/FRuEK4cebWcqiZhWu87XBo |
 | `controller.html` | Fight controller on the phone | https://claude.ai/artifact/Nvi3G4eJyejn7GM49Ehep7 |
+| `sakura-arena.html` | Sakura arena background | https://claude.ai/artifact/UUZaycmcoghT4sBi8jeiqy |
 | `intellij-character.html` | IntelliJ IDEA sprites | https://claude.ai/artifact/6cddecK4tND2AGKkxfuCtt |
 | `intellij-combo.html` | IntelliJ IDEA combo | https://claude.ai/artifact/TMuvhsDkpbCnm1pSKSrW8V |
 | `intellij-ult.html` | Generate Boilerplate | https://claude.ai/artifact/75YFNq8BDFVTiajg7EzNtc |

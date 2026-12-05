@@ -47,6 +47,7 @@ Section numbers are shared across all spec files, so "Section 3" or "9.1" mean t
 - Arenas: the one chosen in arena select, from `arenaId` in the `FIGHT` and `RESULT` phases (`src/render/arenas.ts`), so a display reloaded mid-match shows the right one. The floor of each lies under the fighters' feet, and the camera never moves, so there is no parallax.
 - **City Arena** (design: `artifacts/city-arena.html`): a night skyline from `assets/arena/city.png` (320×180, scaled 6×), animated in `src/render/cityArena.ts`: windows switch on and off, stars twinkle, the river ripples and the tower lights blink. Until the image has loaded the screen is plain dark blue.
 - **Japan**, **Mountains** and **Motherboard** arenas (designs: `artifacts/japan-arena.html`, `mountains-arena.html`, `motherboard-arena.html`): a 320×180 picture each, scaled 6× and animated pixel by pixel (`src/render/pixelArena.ts` and one file per arena). Japan: drifting clouds, falling cherry petals, a flickering lantern. Mountains: clouds, wind swirls, birds, wind on the hill and a monk walking up to the monastery. Motherboard: signals on the traces, blinking LEDs, a light chase on the floor pads and now and then a "boot" burst. `artifacts/extract_arenas.py` writes their pictures and data from the design pages into `assets/arena/`. The designs' fullscreen key and hint are left out.
+- **Sakura Arena** (design: `artifacts/sakura-arena.html`, "Sakura Rooftop"), drawn procedurally in `src/render/sakuraArena.ts`: a rooftop at sunset with cherry trees and string lights. Clouds drift, stars and city windows twinkle, the bulbs breathe and petals fall. 480×270 scaled 4×. The big screen uses no image file for it; `assets/arena/sakura.png`, a still of the design, is only the phone's thumbnail.
 - **Terminal Arena** (design: `artifacts/terminal-arena.html`), drawn procedurally in `src/render/arena.ts`: code rain with near and far columns, CRT monitors and a command-line floor. 640×360 scaled 3×. The big screen uses no image file for it (`assets/arena/terminal.png`, a still of the design, is only the phone's thumbnail). The design's `topCalmRows` (5) and `centerDim` (0.4) are on, for readability. On it: the two fighters, entities, VFX.
 - **HUD** (design: `artifacts/hud.html`, code in `src/render/hud.ts`): drawn on a 320×180 pixel grid scaled 6×; P2 mirrors P1.
   - Each side: a round portrait with the character's head, the character name in the arcade font, a thin green health bar, a thinner red ult bar under it and one round-win pip per round to win.
@@ -89,7 +90,7 @@ frontend/public/assets/
   characters/<id>/fx/*.png         // optional: shield, projectile, defeat pop-up
   characters/<id>/portrait.png     // used by the phone's character select
   characters/<id>/hud.png          // head in the HUD's round portrait
-  arena/<id>.png                   // arena backdrops; terminal.png is only the phone's thumbnail
+  arena/<id>.png                   // arena backdrops; terminal.png and sakura.png are only phone thumbnails
   arena/<id>.json, <id>-clouds.png // animation data of japan, mountains and motherboard
   audio/manifest.json + files
   fonts/

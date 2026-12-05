@@ -32,6 +32,7 @@ enum class ArenaId {
     @SerialName("japan") JAPAN,
     @SerialName("mountains") MOUNTAINS,
     @SerialName("motherboard") MOTHERBOARD,
+    @SerialName("sakura") SAKURA,
 }
 
 // ---- globals.json ----

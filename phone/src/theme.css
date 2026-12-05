@@ -233,6 +233,7 @@ body { background: var(--bg); color: var(--text); font-family: var(--font); }
 .arena-slide[data-arena="japan"] .arena-slide__art { background-image: url('/display/assets/arena/japan.png'); }
 .arena-slide[data-arena="mountains"] .arena-slide__art { background-image: url('/display/assets/arena/mountains.png'); }
 .arena-slide[data-arena="motherboard"] .arena-slide__art { background-image: url('/display/assets/arena/motherboard.png'); }
+.arena-slide[data-arena="sakura"] .arena-slide__art { background-image: url('/display/assets/arena/sakura.png'); }
 .scanlines { background: repeating-linear-gradient(transparent 0 3px, rgb(0 0 0 / 0.18) 3px 4px); }
 
 /* Loading, from temp-assets/LoadingScene.ts */

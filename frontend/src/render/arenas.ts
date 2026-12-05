@@ -6,6 +6,7 @@ import { CityArena } from './cityArena';
 import { japanArena } from './japanArena';
 import { motherboardArena } from './motherboardArena';
 import { mountainsArena } from './mountainsArena';
+import { SakuraArena } from './sakuraArena';
 
 export interface Arena {
   /** Advance the animation and paint it over the whole target. */
@@ -19,6 +20,7 @@ export class Arenas implements Arena {
     japan: japanArena(),
     mountains: mountainsArena(),
     motherboard: motherboardArena(),
+    sakura: new SakuraArena(),
   };
   private current: Arena = this.byId.terminal;
 

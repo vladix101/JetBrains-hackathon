@@ -14,7 +14,7 @@ export const INPUT = {
 export const CHARACTER_IDS = ['intellij', 'pycharm', 'webstorm', 'clion'] as const;
 export type CharacterId = (typeof CHARACTER_IDS)[number];
 
-export const ARENA_IDS = ['city', 'terminal', 'japan', 'mountains', 'motherboard'] as const;
+export const ARENA_IDS = ['city', 'terminal', 'japan', 'mountains', 'motherboard', 'sakura'] as const;
 export type ArenaId = (typeof ARENA_IDS)[number];
 export const ARENA_NAMES: Record<ArenaId, string> = {
   city: 'CITY ARENA',
@@ -22,6 +22,7 @@ export const ARENA_NAMES: Record<ArenaId, string> = {
   japan: 'JAPAN ARENA',
   mountains: 'MOUNTAINS ARENA',
   motherboard: 'MOTHERBOARD ARENA',
+  sakura: 'SAKURA ARENA',
 };
 
 export type Phase = 'LOBBY' | 'CHARACTER_SELECT' | 'ARENA_SELECT' | 'LOADING' | 'FIGHT' | 'RESULT';

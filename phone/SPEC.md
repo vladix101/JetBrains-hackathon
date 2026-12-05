@@ -65,7 +65,7 @@ Design source: `temp-assets/LoadingScene.ts`. Rebuilt in HTML/CSS, not Phaser. I
 #### 8.2.3 Arena select
 
 - Header like character select: badge, `SELECT ARENA`, the opponent's status and pick, so the players can agree.
-- Built like character select, without the side panels: the chosen arena's picture in the spotlight, its two neighbours smaller and greyed, its name below between two arrows. Arrows rotate through the five arenas (City, Terminal, Japan, Mountains, Motherboard) and send `selectArena`. The arena shown on entry is sent too, so the opponent sees it.
+- Built like character select, without the side panels: the chosen arena's picture in the spotlight, its two neighbours smaller and greyed, its name below between two arrows. Arrows rotate through the six arenas (City, Terminal, Japan, Mountains, Motherboard, Sakura) and send `selectArena`. The arena shown on entry is sent too, so the opponent sees it.
 - `READY!` sends `selectArena` then `lock{locked:true}` and is final. Then `WAITING FOR P2...`, and `LET'S FIGHT!` for the same pick or `SHUFFLING...` for different ones. The winner of a shuffle is revealed only on the big screen.
 - The pictures are the display's `/display/assets/arena/<id>.png`.
 
