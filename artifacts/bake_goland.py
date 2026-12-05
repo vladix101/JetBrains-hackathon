@@ -6,6 +6,10 @@ guard, the kunai, the error pop-up and the two portraits are produced here with 
 manifest.json is written by hand and not touched. The left art is the mirrored right art apart
 from the logo, which is put back the right way round, as the design does.
 
+One thing differs from the pages. They cut the sprite into rectangles and move those apart, which
+leaves slits across the hips, a see-through seam next to the scarf and a broken back boot. Here the
+same movements bend one connected figure instead; see figure().
+
 Needs Pillow. Run from anywhere: python3 artifacts/bake_goland.py
 """
 import base64
@@ -25,9 +29,17 @@ SW, SH = 66, 117
 CW, CH, COLUMNS = 336, 160, 8
 AX, AY = 168, 156  # feet
 LOGO_X, LOGO_Y, LOGO_W = 33, 18, 17
-HIP, HIPB = (52, 77), (28, 85)
-FLOW = [(0, 0, 30, 45), (0, 45, 33, 35), (0, 80, 20, 32)]  # ponytail and loose scarf ends
-LEG_FRONT, LEG_BACK = (44, 79, 22, 38), (20, 84, 17, 33)
+HIP = (52, 77)
+# The legs, cut where they really are: the front one is a rectangle, the back one overlaps the scarf.
+LEG_FRONT = [(45, 79), (65, 79), (65, 116), (45, 116)]
+LEG_BACK = [(27, 80), (40, 80), (39, 84), (37, 89), (34, 96), (31, 103), (28, 108), (28, 116),
+            (13, 116), (13, 106), (17, 104), (19, 98), (20, 92), (22, 89), (25, 88), (26, 84), (27, 83)]
+# Only what hangs left of the body waves: how far right that reaches, by row, and over how many
+# pixels the movement fades out towards it.
+SEAM = [(0, 29), (40, 29), (50, 33), (75, 33), (85, 30), (116, 30)]
+FEATHER = 14
+# Beyond this the front leg is turned about the hip (the kick); below it, it only bends.
+TURN = 0.5
 PURPLE = (163, 92, 245)
 TINT = [(143, 79, 230), (47, 125, 255), (31, 199, 127)]
 DASH = 80
@@ -73,29 +85,19 @@ def blank(size=(CW, CH)):
     return Image.new("RGBA", size)
 
 
-def box(rect):
-    x, y, w, h = rect
-    return (x, y, x + w, y + h)
+def pixels_of(image):
+    return {(x, y) for y in range(SH) for x in range(SW) if image.getpixel((x, y))[3]}
 
 
-def only(rects):
-    out = blank((SW, SH))
-    for rect in rects:
-        out.paste(SPRITE.crop(box(rect)), rect[:2])
-    return out
+def inside(polygon):
+    mask = Image.new("L", (SW, SH))
+    ImageDraw.Draw(mask).polygon(polygon, fill=255, outline=255)
+    return {(x, y) for x, y in pixels_of(SPRITE) if mask.getpixel((x, y))}
 
 
-def without(rects):
-    out = SPRITE.copy()
-    for rect in rects:
-        out.paste((0, 0, 0, 0), box(rect))
-    return out
-
-
-FLOW_LAYER = only(FLOW)
-CORE_LAYER = without(FLOW + [LEG_FRONT, LEG_BACK])
-LEG_F_LAYER = only([LEG_FRONT])
-LEG_B_LAYER = only([LEG_BACK])
+LEG_F_PART = inside(LEG_FRONT)
+LEG_B_PART = inside(LEG_BACK) - LEG_F_PART
+BODY_PART = pixels_of(SPRITE) - LEG_F_PART - LEG_B_PART
 
 
 def silhouette():
@@ -112,38 +114,81 @@ def up(y):
     return 1.0 if y <= 74 else (100 - y) / 26 if y < 100 else 0.0
 
 
+def seam(y):
+    for (y0, x0), (y1, x1) in zip(SEAM, SEAM[1:]):
+        if y <= y1:
+            return x0 + (x1 - x0) * (y - y0) / (y1 - y0)
+    return SEAM[-1][1]
+
+
 def put(canvas, image, x, y):
     layer = blank(canvas.size)
     layer.paste(image, (x, y))
     canvas.alpha_composite(layer)
 
 
+def warp(part, to):
+    """Moves each pixel of [part] to to(x, y), stretching it as far as its neighbours went.
+
+    Neighbours in the sprite therefore stay neighbours, so bending never opens a gap.
+    """
+    out = blank()
+    source, target = SPRITE.load(), out.load()
+    moved = {pixel: to(*pixel) for pixel in part}
+    for x, y in sorted(part, key=lambda p: (p[1], p[0])):
+        left, top = moved[x, y]
+        right = moved.get((x + 1, y), (left + 1, top))[0]
+        bottom = moved.get((x, y + 1), (left, top + 1))[1]
+        for i in range(left, max(right, left + 1)):
+            for j in range(top, max(bottom, top + 1)):
+                if 0 <= i < CW and 0 <= j < CH:
+                    target[i, j] = source[x, y]
+    return out
+
+
 # ---- the figure ----
 
 def figure(t, p):
-    """One pose facing right. Returns the cell and where the logo ended up."""
-    out = blank()
+    """One pose facing right. Returns the cell and where the logo ended up.
+
+    lean and bob move the upper body and fade out towards the feet, drag and the hair's wave move
+    what hangs behind her, and legF / legB are the angles of the legs, as on the design pages.
+    """
     x0 = AX - SW // 2 + jround(p.get("ox", 0))
     y0 = AY - SH + jround(p.get("oy", 0))
     lean, bob, drag = p.get("lean", 0), p.get("bob", 0), p.get("drag", 0)
-    for y in range(SH):
+
+    def body(x, y):
         amp = 0 if p.get("still") else 0.6 + 2.2 * clamp((y - 8) / 90)
-        off = jround(math.sin(t / 150 - y * 0.13) * amp + drag * clamp((y - 6) / 70) + lean * up(y))
-        put(out, FLOW_LAYER.crop((0, y, SW, y + 1)), x0 + off, y0 + y + jround(bob * up(y)))
+        hang = math.sin(t / 150 - y * 0.13) * amp + drag * clamp((y - 6) / 70)
+        weight = clamp((seam(y) - x) / FEATHER)
+        return x0 + x + jround(lean * up(y) + hang * weight), y0 + y + jround(bob * up(y))
 
-    def leg(layer, hip, angle, shift=0):
-        cell = blank()
-        top = y0 + jround(bob * 0.2)
-        cell.paste(layer, (x0, top))
-        if angle:  # canvas angles turn clockwise, Pillow's the other way
-            cell = cell.rotate(-math.degrees(angle), resample=Image.NEAREST,
-                               center=(x0 + hip[0], top + hip[1]), translate=(shift, 0))
-        out.alpha_composite(cell)
+    def leg(part, hip_y, angle):
+        """A leg bends from the hip: the further down, the further it moves."""
+        def to(x, y):
+            below = max(0, y - hip_y)
+            return (x0 + x + jround(lean * up(y) - math.sin(angle) * below),
+                    y0 + y + jround(bob * up(y) + (math.cos(angle) - 1) * below))
 
-    leg(LEG_B_LAYER, HIPB, p.get("legB", 0))
-    for y in range(SH):
-        put(out, CORE_LAYER.crop((0, y, SW, y + 1)), x0 + jround(lean * up(y)), y0 + y + jround(bob * up(y)))
-    leg(LEG_F_LAYER, HIP, p.get("legF", 0), p.get("legShift", 0))
+        return warp(part, to)
+
+    out = blank()
+    out.alpha_composite(leg(LEG_B_PART, 80, p.get("legB", 0)))
+    front = p.get("legF", 0)
+    if abs(front) <= TURN:
+        out.alpha_composite(warp(BODY_PART, body))
+        out.alpha_composite(leg(LEG_F_PART, 79, front))
+    else:
+        straight = leg(LEG_F_PART, 79, 0)
+        # The top of the thigh stays behind the hip, so that the turned leg is not torn off it.
+        stub = leg({(x, y) for x, y in LEG_F_PART if y < 85 and x < 57}, 79, 0)
+        out.alpha_composite(stub)
+        out.alpha_composite(warp(BODY_PART, body))
+        pivot = (x0 + HIP[0] + jround(lean * up(HIP[1])), y0 + HIP[1] + jround(bob * up(HIP[1])))
+        # canvas angles turn clockwise, Pillow's the other way
+        out.alpha_composite(straight.rotate(-math.degrees(front), resample=Image.NEAREST,
+                                            center=pivot, translate=(p.get("legShift", 0), 0)))
     if p.get("flash"):
         white = Image.new("RGBA", out.size, (255, 255, 255, 255))
         mixed = Image.blend(out, white, p["flash"])

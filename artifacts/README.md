@@ -41,4 +41,4 @@ poses into rows of the two sprite sheets; run it again after replacing either sh
 
 The GoLand pages hold one still sprite that they pose in code. `bake_goland.py` makes her sheets, guard,
 kunai, pop-up and portraits from `goland-character.html`, with the poses of all three pages copied into the
-script: after a page changes, carry the new numbers over and run it again. Her `manifest.json` is written by hand.
+script (but it bends the figure rather than cutting it apart, which left gaps): after a page changes, carry the new numbers over and run it again. Her `manifest.json` is written by hand.
