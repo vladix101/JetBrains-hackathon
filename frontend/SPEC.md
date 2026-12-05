@@ -67,9 +67,10 @@ Section numbers are shared across all spec files, so "Section 3" or "9.1" mean t
 - `HURTBOX`, `lowHpRatio`, the meter maximum and `roundsToWin` are copied into the display code, because the API does not expose `data/globals.json`. Change both together.
 
 **Result**
-- Winner side: `Build successful` (green). Loser side: `Build failed` (red).
-- Play the loser's character-specific defeat animation, then show two IDE-style panels, each under its own fighter. Loser: `defeat.error` (e.g. `NullPointerException`) with "Why you lost": `traits` and `message`. Winner: the winning character's `victory.title` and `victory.message` under "Why you won" (read from `/api/characters`). The panels are big enough for a message that wraps onto two lines. Keep on screen at least `resultMinMs`.
-- Show a countdown "Next fight in N" until `untilMs`.
+- Arcade look, laid out like character select: `P<n> WINS!` in the design's color font with the round score under it, then one panel per player (`1P` / `2P` badge, tag and character name). The winner's panel has a yellow border.
+- In each panel a green `BUILD SUCCESSFUL` or red `BUILD FAILED` block, then the fighter, who plays the winning or the character-specific defeat animation.
+- Under each fighter a box that says why. Loser: `defeat.error` (e.g. `NullPointerException`) with "Why you lost": `traits` and `message`. Winner: the winning character's `victory.title` and `victory.message` under "Why you won" (read from `/api/characters`). The boxes are big enough for a message that wraps onto two lines. Keep on screen at least `resultMinMs`.
+- Show a countdown "NEXT FIGHT IN N" until `untilMs`.
 
 ### 7.3 Join URL construction (important)
 

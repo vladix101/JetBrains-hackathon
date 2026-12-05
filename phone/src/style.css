@@ -141,6 +141,22 @@ html, body {
 .reward__button { display: flex; flex-direction: column; align-items: center; }
 .reward__code { -webkit-user-select: text; user-select: text; overflow-wrap: anywhere; }
 .result__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+/* A phone is usually still in landscape after the fight: two columns keep the buttons in view. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .screen--result {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: 'title title' 'outcome outcome' 'verdict reward' 'verdict actions';
+    align-content: safe center;
+    justify-items: center;
+    gap: 6px 20px;
+  }
+  .result__title { grid-area: title; }
+  .result__outcome { grid-area: outcome; }
+  .verdict { grid-area: verdict; align-self: center; }
+  .reward { grid-area: reward; align-self: end; }
+  .result__actions { grid-area: actions; align-self: start; }
+}
 .copy-buffer { position: fixed; top: 0; left: 0; opacity: 0; -webkit-user-select: text; user-select: text; }
 
 /* Fight controller */

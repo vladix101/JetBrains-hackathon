@@ -34,7 +34,7 @@ Section numbers are shared across all spec files, so "Section 3" or "9.1" mean t
 | ARENA_SELECT | One card per arena and a `READY!` button (see 8.2.3). Shows the opponent's pick/lock state |
 | LOADING | `LOADING...`, the tip of the day and a progress bar (see 8.2.2), for `minMs` (7 s) |
 | FIGHT | The controller (8.3) |
-| RESULT | "Build successful" / "Build failed", for the loser the `defeat` panel (error, traits, message), a funnel button (`funnel.label` → opens `funnel.url` in a new tab), the winner's `code` if present (tap to copy), a `Play again` button (sends `queue`) |
+| RESULT | Arcade look like select: `YOU WIN!` / `YOU LOSE` in the color font, "Build successful" / "Build failed", a panel that says why (loser: `defeat` error, traits, message under "Why you lost"; winner: the winning character's `victory.title` and `victory.message` from `/api/characters` under "Why you won"), a funnel button (`funnel.label` → opens `funnel.url` in a new tab), the winner's `code` if present (tap to copy), a `Play again` button (sends `queue`) |
 
 **ASSUMPTION:** `I'm here` button. A promoted phone has nothing to send while it waits in the lobby, so the server would drop it after `queueConfirmMs` (6.4). The button sends one `ping` without `auto`, which counts as a response. The heartbeat (8.1) does not count.
 

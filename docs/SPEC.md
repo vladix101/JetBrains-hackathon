@@ -32,7 +32,7 @@ Tagline on screen: **MERGE CONFLICT — Resolve it with your fists.**
 3. Players pick a character on their phones and lock in.
 4. Players pick an arena the same way. The same pick is played; two different picks are shuffled.
 5. Loading screen with tips (Clash-Royale style), then the fight (best of 3 rounds, ASSUMPTION).
-6. Result screen: `Build successful` / `Build failed`, a character-specific defeat error, a "why you lost" tip, and on the phones a funnel link to JetBrains (optional reward for the winner).
+6. Result screen: `Build successful` / `Build failed`, a character-specific defeat error, a "why you lost" tip for the loser and a "why you won" one for the winner, and on the phones a funnel link to JetBrains (optional reward for the winner).
 
 **Characters (4, final):** IntelliJ IDEA, PyCharm, WebStorm, CLion.
 

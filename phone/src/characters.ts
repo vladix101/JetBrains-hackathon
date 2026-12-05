@@ -1,4 +1,4 @@
-// Character data for the select screen (GET /api/characters).
+// Character data for the select and result screens (GET /api/characters).
 
 import { CHARACTER_IDS, type CharacterId } from '@merge-conflict/shared/constants';
 
@@ -10,6 +10,8 @@ export interface CharacterCard {
   tagline: string;
   ui: { speed: number; power: number; defense: number; range: number };
   ult: { name: string };
+  /** Shown to the winner on the result screen; absent until the server has answered. */
+  victory?: { title: string; message: string };
 }
 
 /** Used until the real data arrives, so all four fighters can always be picked. */
