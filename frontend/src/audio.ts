@@ -75,10 +75,10 @@ export class Audio {
   }
 
   /** Plays the sounds one after another, with the music turned down meanwhile. */
-  announce(names: string[]): void {
+  announce(names: string[], leadS = ANNOUNCE_LEAD_S): void {
     this.stopAnnouncement();
     if (this.context?.state !== 'running' || !this.master) return;
-    let at = this.context.currentTime + ANNOUNCE_LEAD_S;
+    let at = this.context.currentTime + leadS;
     for (const name of names) {
       const buffer = this.buffers.get(name);
       if (!buffer) continue;

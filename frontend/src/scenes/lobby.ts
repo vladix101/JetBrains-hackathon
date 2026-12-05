@@ -17,12 +17,20 @@ export function queueCount(ctx: CanvasRenderingContext2D, queueLength: number): 
 }
 
 export class LobbyScene implements Scene {
-  constructor(private context: SceneContext, private state: LobbyPhase) {}
+  constructor(private context: SceneContext, private state: LobbyPhase) {
+    if (state.banner === 'LETS_FIGHT') this.callFight();
+  }
 
   update(state: LobbyPhase): void {
     const ready = (s: LobbyPhase) => s.slots.filter((slot) => slot.status === 'READY').length;
     if (ready(state) > ready(this.state)) this.context.audio.play('ui');
+    if (state.banner === 'LETS_FIGHT' && this.state.banner !== 'LETS_FIGHT') this.callFight();
     this.state = state;
+  }
+
+  /** Said as the banner appears. */
+  private callFight(): void {
+    this.context.audio.announce(['lets_fight'], 0.1);
   }
 
   draw(ctx: CanvasRenderingContext2D, now: number): void {

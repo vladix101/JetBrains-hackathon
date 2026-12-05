@@ -25,7 +25,7 @@ Section numbers are shared across all spec files, so "Section 3" or "9.1" mean t
 - Header above the QRs: `SCAN TO FIGHT`.
 - Left QR labelled `PLAYER 1 — WORKS ON MY MACHINE`, right QR `PLAYER 2 — NOT ON MINE`. They must be readable from 10 m: QR side ≥ 28% of screen height, high contrast, quiet zone included.
 - When a slot becomes `READY`, its QR is replaced by `P1 READY ✓` (resp. P2). While only one is present: `Waiting for challenger…`.
-- When both are present: huge `LET'S FIGHT!` banner (`banner:"LETS_FIGHT"`), then the server moves to select.
+- When both are present: huge `LET'S FIGHT!` banner (`banner:"LETS_FIGHT"`) with the announcer saying it, then the server moves to select.
 - A small corner text `Queue: N` when `queueLength > 0`, during LOBBY and FIGHT. There is no corner QR; the only QRs are the two join QRs.
 
 **Character select**
@@ -143,7 +143,7 @@ A state takes its frames either from a `row` of the sheet or from its own strip 
 
 ### 7.5 Audio
 
-- Web Audio; preload everything up front. SFX: hit, finisher hit (the third combo hit landing), jump (two sounds that take turns, jump by jump, whoever jumps), block, whoosh (punch), ult-start (one per character), character names and "versus", KO, round start, UI. Music: lobby loop, fight loop, result sting. Missing files are silently skipped. Volumes (`src/audio.ts`): effects play at 0.45 of their file level, music at 0.4, the matchup announcement at full.
-- `assets/audio/manifest.json` lists what exists: `{ "sfx": { "hit": "hit.ogg" }, "music": { "lobby": "lobby.ogg" } }`. Names: `hit`, `hit_finisher`, `jump1`, `jump2`, `block`, `whoosh`, `ult_<characterId>`, `name_<characterId>`, `versus`, `ko`, `round_start`, `ui`; music `lobby`, `fight`, `result`. The `lobby` loop also plays in character and arena select, turned down while the matchup is announced; loading is quiet.
-- Delivered: `hit`, `hit_finisher`, `jump1`, `jump2`, one voice line per character (used as both `name_<characterId>` and `ult_<characterId>`), `versus` (generated with [Piper](https://github.com/OHF-Voice/piper1-gpl), voice `en_US-joe-medium`, trained on CC0 recordings), and the `lobby` and `fight` loops. TBD (design): `block`, `whoosh`, `ko`, `round_start`, `ui` and the `result` sting.
+- Web Audio; preload everything up front. SFX: hit, finisher hit (the third combo hit landing), jump (two sounds that take turns, jump by jump, whoever jumps), block, whoosh (punch), ult-start (one per character), character names and "versus", "let's fight", KO, round start, UI. Music: lobby loop, fight loop, result sting. Missing files are silently skipped. Volumes (`src/audio.ts`): effects play at 0.45 of their file level, music at 0.4, the announcer ("let's fight" and the matchup) at full.
+- `assets/audio/manifest.json` lists what exists: `{ "sfx": { "hit": "hit.ogg" }, "music": { "lobby": "lobby.ogg" } }`. Names: `hit`, `hit_finisher`, `jump1`, `jump2`, `block`, `whoosh`, `ult_<characterId>`, `name_<characterId>`, `versus`, `lets_fight`, `ko`, `round_start`, `ui`; music `lobby`, `fight`, `result`. The `lobby` loop also plays in character and arena select, turned down while the announcer speaks; loading is quiet.
+- Delivered: `hit`, `hit_finisher`, `jump1`, `jump2`, one voice line per character (used as both `name_<characterId>` and `ult_<characterId>`), `versus` (generated with [Piper](https://github.com/OHF-Voice/piper1-gpl), voice `en_US-joe-medium`, trained on CC0 recordings), `lets_fight`, and the `lobby` and `fight` loops. TBD (design): `block`, `whoosh`, `ko`, `round_start`, `ui` and the `result` sting.
 - Sounds are loaded when the page opens. Browsers block audio until a click or key press, so for sound without one, start the display's Chrome with `--autoplay-policy=no-user-gesture-required`.

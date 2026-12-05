@@ -47,12 +47,17 @@ const context: SceneContext = {
 };
 
 let scene: Scene | null = null;
+let phase: PhaseMessage['phase'] | null = null;
 let connected = false;
 /** The queue length is only sent in the lobby; fights show the last one known. */
 let queueLength = 0;
 
 function onPhase(msg: PhaseMessage): void {
   let music: Music | null = null;
+  // A new phase cuts the announcer off, e.g. when someone leaves during the versus screen.
+  // Before the scene is built, so that it can start an announcement of its own.
+  if (msg.phase !== phase) audio.stopAnnouncement();
+  phase = msg.phase;
   switch (msg.phase) {
     case 'LOBBY':
       queueLength = msg.queueLength;
@@ -87,8 +92,6 @@ function onPhase(msg: PhaseMessage): void {
       music = 'result';
       break;
   }
-  // Someone leaving during the versus screen cuts the announcer off.
-  if (msg.phase !== 'CHARACTER_SELECT') audio.stopAnnouncement();
   audio.setMusic(music);
 }
 
