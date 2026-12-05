@@ -10,17 +10,10 @@ const QR_SIZE = 420;
 const QR_Y = 396;
 const LABELS: Record<Slot, string> = { 1: 'PLAYER 1 — WORKS ON MY MACHINE', 2: 'PLAYER 2 — NOT ON MINE' };
 
-/** The small queue-only QR, bottom right, in the lobby and during fights. */
-export function cornerQr(ctx: CanvasRenderingContext2D, base: string, queueLength: number): void {
-  if (!base) return;
-  const size = 132;
-  const x = WIDTH - 96 - size;
-  const y = HEIGHT - 54 - size;
-  qr(ctx, joinUrl(base), x, y, size);
-  text(ctx, 'Scan to join the queue', x - 20, y + size - 20, { size: 22, align: 'right' });
-  if (queueLength > 0) {
-    text(ctx, `Queue: ${queueLength}`, x - 20, y + size - 56, { size: 28, color: COLOR.warn, align: 'right' });
-  }
+/** How many people are waiting, bottom right, in the lobby and during fights. */
+export function queueCount(ctx: CanvasRenderingContext2D, queueLength: number): void {
+  if (queueLength <= 0) return;
+  text(ctx, `Queue: ${queueLength}`, WIDTH - 96, HEIGHT - 74, { size: 28, color: COLOR.warn, align: 'right' });
 }
 
 export class LobbyScene implements Scene {
@@ -62,7 +55,7 @@ export class LobbyScene implements Scene {
       });
     }
 
-    cornerQr(ctx, base, this.state.queueLength);
+    queueCount(ctx, this.state.queueLength);
 
     if (this.state.banner === 'LETS_FIGHT') {
       dim(ctx, 0.75);

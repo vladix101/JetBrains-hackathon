@@ -8,7 +8,7 @@ import { drawHud, swirl } from '../render/hud';
 import { createUltEffect, type UltEffect } from '../render/ults';
 import { FLOOR_Y, text, WIDTH } from '../render/ui';
 import { banner, Vfx } from '../render/vfx';
-import { cornerQr } from './lobby';
+import { queueCount } from './lobby';
 import { msToTicks, type Scene, type SceneContext } from './scene';
 
 /** Ticks of the intro that show "Round N" before "FIGHT!", and how long that lingers. */
@@ -177,7 +177,7 @@ export class FightScene implements Scene {
   }
 
   draw(ctx: CanvasRenderingContext2D, now: number): void {
-    const { arena, sprites, characters, joinBase } = this.context;
+    const { arena, sprites, characters } = this.context;
     arena.draw(ctx, now);
     const snap = this.snap;
     if (!snap) return;
@@ -230,7 +230,7 @@ export class FightScene implements Scene {
     }
     this.vfx.drawCutIn(ctx, now);
     this.drawBanner(ctx, snap);
-    cornerQr(ctx, joinBase(), this.queueLength);
+    queueCount(ctx, this.queueLength);
   }
 
   private drawGhosts(ctx: CanvasRenderingContext2D, now: number): void {

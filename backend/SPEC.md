@@ -71,7 +71,7 @@ On startup log: the bound port, detected LAN IPv4 addresses, and the three URLs 
 
 How the rules above are applied:
 
-- In `LOBBY` nobody waits in line while a slot is free: the first connected person in the queue takes it, also right after saying hello (for example from the queue-only QR). Someone seated the moment they join gets no confirm timer and no haptic.
+- In `LOBBY` nobody waits in line while a slot is free: the first connected person in the queue takes it, also right after saying hello (for example from the queue-only `/play/` link). Someone seated the moment they join gets no confirm timer and no haptic.
 - The `idleKickMs` timer only runs in `LOBBY` and restarts when the match returns there; character select has its own, much longer limit (6.5). As written, it also kicks a lone player who is waiting for a challenger (main spec, Section 11).
 - Losing a player in `CHARACTER_SELECT` or `LOADING` (leave, or grace expired) returns to `LOBBY`; the other player keeps the slot.
 - Queued phones have the same reconnect grace. A disconnected one keeps its place but is skipped for promotion.

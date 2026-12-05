@@ -26,7 +26,7 @@ Section numbers are shared across all spec files, so "Section 3" or "9.1" mean t
 - Left QR labelled `PLAYER 1 — WORKS ON MY MACHINE`, right QR `PLAYER 2 — NOT ON MINE`. They must be readable from 10 m: QR side ≥ 28% of screen height, high contrast, quiet zone included.
 - When a slot becomes `READY`, its QR is replaced by `P1 READY ✓` (resp. P2). While only one is present: `Waiting for challenger…`.
 - When both are present: huge `LET'S FIGHT!` banner (`banner:"LETS_FIGHT"`), then the server moves to select.
-- A small corner text `Queue: N` when `queueLength > 0`, and a small generic QR (`/play/`) "Scan to join the queue" is always visible in the corner during LOBBY and FIGHT.
+- A small corner text `Queue: N` when `queueLength > 0`, during LOBBY and FIGHT. There is no corner QR; the only QRs are the two join QRs.
 
 **Character select**
 - **Picks are secret on the big screen.** Each side shows only a `?` and `CHOOSING...` or `LOCKED IN`; the characters first appear in the fight. (The phones still show the opponent's pick, [phone spec](../phone/SPEC.md) 8.2.1.) No countdown: nothing is picked automatically.
