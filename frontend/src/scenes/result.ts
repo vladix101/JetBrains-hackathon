@@ -9,8 +9,10 @@ import { msToTicks, type Scene, type SceneContext } from './scene';
 
 const FEET_Y = 600;
 const PANELS_AFTER_MS = 1200;
-const PANEL_W = 760;
-const PANEL_Y = 660;
+// Tall enough for a message that wraps onto a second line.
+const PANEL_W = 860;
+const PANEL_H = 350;
+const PANEL_Y = 630;
 const fighterX = (slot: Slot) => (slot === 1 ? 480 : WIDTH - 480);
 
 export class ResultScene implements Scene {
@@ -65,10 +67,10 @@ export class ResultScene implements Scene {
     const cx = fighterX(loser.slot);
     const w = PANEL_W;
     this.drawWindow(ctx, cx, COLOR.bad, '!', `P${loser.slot} threw an exception`);
-    text(ctx, loser.defeat.error, cx, 762, { size: 40, color: '#ff6b68', maxWidth: w - 60 });
-    text(ctx, 'WHY YOU LOST', cx, 822, { size: 24, color: COLOR.warn });
-    text(ctx, loser.defeat.traits, cx, 862, { size: 28, color: COLOR.muted, maxWidth: w - 60 });
-    paragraph(ctx, loser.defeat.message, cx, 912, w - 80, { size: 30 });
+    text(ctx, loser.defeat.error, cx, PANEL_Y + 105, { size: 40, color: '#ff6b68', maxWidth: w - 60 });
+    text(ctx, 'WHY YOU LOST', cx, PANEL_Y + 168, { size: 24, color: COLOR.warn });
+    text(ctx, loser.defeat.traits, cx, PANEL_Y + 212, { size: 28, color: COLOR.muted, maxWidth: w - 60 });
+    paragraph(ctx, loser.defeat.message, cx, PANEL_Y + 265, w - 80, { size: 30 });
   }
 
   /** The winner's counterpart of the error pop-up. */
@@ -77,16 +79,16 @@ export class ResultScene implements Scene {
   ): void {
     const cx = fighterX(slot);
     this.drawWindow(ctx, cx, COLOR.good, '✓', `P${slot} passed all checks`);
-    text(ctx, victory.title, cx, 762, { size: 40, color: COLOR.good, maxWidth: PANEL_W - 60 });
-    text(ctx, 'WHY YOU WON', cx, 822, { size: 24, color: COLOR.warn });
-    paragraph(ctx, victory.message, cx, 882, PANEL_W - 80, { size: 30 });
+    text(ctx, victory.title, cx, PANEL_Y + 105, { size: 40, color: COLOR.good, maxWidth: PANEL_W - 60 });
+    text(ctx, 'WHY YOU WON', cx, PANEL_Y + 168, { size: 24, color: COLOR.warn });
+    paragraph(ctx, victory.message, cx, PANEL_Y + 228, PANEL_W - 80, { size: 30 });
   }
 
   private drawWindow(
     ctx: CanvasRenderingContext2D, cx: number, color: string, icon: string, title: string,
   ): void {
     const x = cx - PANEL_W / 2;
-    panel(ctx, x, PANEL_Y, PANEL_W, 300, color, 'rgba(30,31,34,0.97)');
+    panel(ctx, x, PANEL_Y, PANEL_W, PANEL_H, color, 'rgba(30,31,34,0.97)');
     ctx.fillStyle = '#3c3f41';
     ctx.fillRect(x + 6, PANEL_Y + 6, PANEL_W - 12, 52);
     ctx.fillStyle = color;

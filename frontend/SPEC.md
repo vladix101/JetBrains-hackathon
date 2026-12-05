@@ -65,7 +65,7 @@ Section numbers are shared across all spec files, so "Section 3" or "9.1" mean t
 
 **Result**
 - Winner side: `Build successful` (green). Loser side: `Build failed` (red).
-- Play the loser's character-specific defeat animation, then show two IDE-style panels, each under its own fighter. Loser: `defeat.error` (e.g. `NullPointerException`) with "Why you lost": `traits` and `message`. Winner: the winning character's `victory.title` and `victory.message` under "Why you won" (read from `/api/characters`). Keep on screen at least `resultMinMs`.
+- Play the loser's character-specific defeat animation, then show two IDE-style panels, each under its own fighter. Loser: `defeat.error` (e.g. `NullPointerException`) with "Why you lost": `traits` and `message`. Winner: the winning character's `victory.title` and `victory.message` under "Why you won" (read from `/api/characters`). The panels are big enough for a message that wraps onto two lines. Keep on screen at least `resultMinMs`.
 - Show a countdown "Next fight in N" until `untilMs`.
 
 ### 7.3 Join URL construction (important)
