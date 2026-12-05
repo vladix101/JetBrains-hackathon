@@ -1,4 +1,4 @@
-// WebStorm, async / await (design: temp-assets/artifacts/webstorm-ult.html): the sky
+// WebStorm, async / await (design: artifacts/webstorm-ult.html): the sky
 // darkens, an orb is thrown at the target spot, a spinner fills while the marker
 // arms, then lightning strikes. The marker and strike follow the server's entity.
 

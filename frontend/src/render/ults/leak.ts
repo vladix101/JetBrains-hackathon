@@ -1,4 +1,4 @@
-// CLion, Memory Leak (design: temp-assets/artifacts/clion-ult.html): memory blocks are
+// CLion, Memory Leak (design: artifacts/clion-ult.html): memory blocks are
 // pulled in, a claw slash throws a chrome drop, and it leaks as it flies. The drop and
 // the puddle of a miss are server entities; this adds everything around them.
 // The design's forward lunge is left out: CLion stays put.

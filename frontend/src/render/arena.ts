@@ -1,5 +1,5 @@
 // Terminal Arena: the animated pixel-art background, ported from the design
-// (temp-assets/artifacts/terminal-arena.html). Internal resolution 640x360, drawn
+// (artifacts/terminal-arena.html). Internal resolution 640x360, drawn
 // at 3x with hard pixels, which puts the floor under the fighters' feet (y = 900).
 
 const CONFIG = {

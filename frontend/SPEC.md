@@ -39,7 +39,7 @@ Section numbers are shared across all spec files, so "Section 3" or "9.1" mean t
 - The prototype's body font was not delivered; JetBrains Mono is used.
 
 **Fight**
-- Arena: **Terminal Arena** (design: `temp-assets/artifacts/terminal-arena.html`), drawn procedurally in `src/render/arena.ts`: code rain with near and far columns, CRT monitors and a command-line floor. 640×360 scaled 3×, so the floor surface lies under the fighters' feet. It has no image files; the camera never moves, so there is no parallax. The design's `topCalmRows` (5) and `centerDim` (0.4) are on, for readability. On it: the two fighters, entities, VFX.
+- Arena: **Terminal Arena** (design: `artifacts/terminal-arena.html`), drawn procedurally in `src/render/arena.ts`: code rain with near and far columns, CRT monitors and a command-line floor. 640×360 scaled 3×, so the floor surface lies under the fighters' feet. It has no image files; the camera never moves, so there is no parallax. The design's `topCalmRows` (5) and `centerDim` (0.4) are on, for readability. On it: the two fighters, entities, VFX.
 - **HUD** (IDE-themed):
   - Health bars are styled as **indexing progress bars**. A small label above each bar reads `Indexing…` normally; when `hp/max ≤ 0.25` it switches to `Low memory` with a yellow warning icon and the bar turns yellow/red.
   - Below the HP bar: ult meter; a drop icon when `LEAK` is active; `Warming up…` tag when `WARMUP` is active; a "hypnotized" swirl when `REVERSED`.
@@ -47,7 +47,7 @@ Section numbers are shared across all spec files, so "Section 3" or "9.1" mean t
   - Names: `P1` / `P2` plus character name.
 - Round banners: `Round N`, `FIGHT!`, `K.O.`, `Time out`.
 - VFX driven by `ev`: hit spark, block spark, screen shake on hits and ults, flash on hitstop (`freeze > 0`), ult-start cut-in text of the ult name.
-- IntelliJ ult (design: `temp-assets/artifacts/intellij-ult.html`): during startup the screen dims, speed lines and a glowing bulb appear; the boilerplate wall then grows in, shedding code glyphs. The design plays this as a 6 s cut-scene; in the game it follows the real timing of the ult, and the wall is drawn as large as its hitbox (three panels of the art side by side).
+- IntelliJ ult (design: `artifacts/intellij-ult.html`): during startup the screen dims, speed lines and a glowing bulb appear; the boilerplate wall then grows in, shedding code glyphs. The design plays this as a 6 s cut-scene; in the game it follows the real timing of the ult, and the wall is drawn as large as its hitbox (three panels of the art side by side).
 - PyCharm ult (design: `pycharm-ult.html`): screen dim and hypnotic spiral behind the snake, whose neck sways and eyes glow; when the cone turns active, sound waves and notes cross its whole reach. Whoever is `REVERSED` gets the design's spiral icon over the head.
 - WebStorm ult (design: `webstorm-ult.html`): storm clouds, crackling spirit, an orb thrown at the target spot, a ground ring as wide as the strike with a spinner that fills until it arms, then lightning, shockwave, debris and a scorch mark. The orbiting browser tabs of the design are left out, because the character's frames already carry them.
 - CLion ult (design: `clion-ult.html`): rings and memory blocks pulled in, a claw slash, the chrome drop flying with leaking drops falling off it, a burst where it ends. The design's forward lunge is left out, because CLion stays put. Bleeding fighters drip drops in CLion's colors. A **puddle** is drawn as a pixel pool as wide as its entity, under the fighters, with glow and bubbles, fading in its last second. TBD (design): the delivered page shows one variant only; a second one (hit versus miss) and the puddle art are still to come.
@@ -115,7 +115,7 @@ A state takes its frames either from a `row` of the sheet or from its own strip 
 - `fps: 0` means "stretch frames over the state's duration" using the snapshot's `sf/sd`. `segments` ties frames to the attack's startup, active and recovery times from `characters.json`.
 - A `left` sheet (or `fileLeft`) is used when `face = -1`. Without one the renderer mirrors the right-facing art, **which also mirrors logos**, so characters with a logo need both. P2 gets a hue shift in mirror matches.
 - **Fallbacks are mandatory:** missing state → a still `IDLE` frame; missing everything → a hurtbox-sized colored block with the character name. The game must be fully playable with zero art.
-- Delivered: all four (designs: `temp-assets/artifacts/<name>-character.html`). None has jump art, so `IDLE` shows. Each `portrait.png` is the first idle frame, cropped with the same box. Some design layers are stored in `fx/` but not drawn (`ult_snake`, `ult_body`, `ult_bolt`, `ult_tab*`, `ult_seal`, `target_marker`, `strike_left`).
+- Delivered: all four (designs: `artifacts/<name>-character.html`). None has jump art, so `IDLE` shows. Each `portrait.png` is the first idle frame, cropped with the same box. Some design layers are stored in `fx/` but not drawn (`ult_snake`, `ult_body`, `ult_bolt`, `ult_tab*`, `ult_seal`, `target_marker`, `strike_left`).
 - Logos and branding must come from the official JetBrains brand assets, not redrawn.
 
 ### 7.5 Audio

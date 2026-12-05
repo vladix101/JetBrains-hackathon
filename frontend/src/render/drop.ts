@@ -1,4 +1,4 @@
-// CLion's leak: the chrome drop shape (design: temp-assets/artifacts/clion-ult.html),
+// CLion's leak: the chrome drop shape (design: artifacts/clion-ult.html),
 // and the puddle a missed throw leaves behind.
 
 import type { EntitySnapshot } from '@merge-conflict/shared/protocol';

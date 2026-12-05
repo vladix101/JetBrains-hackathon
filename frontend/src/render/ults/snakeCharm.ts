@@ -1,4 +1,4 @@
-// PyCharm, Snake Charm (design: temp-assets/artifacts/pycharm-ult.html): a hypnotic
+// PyCharm, Snake Charm (design: artifacts/pycharm-ult.html): a hypnotic
 // spiral behind the swaying snake, then sound waves and notes out of the flute.
 // The design is a 6 s cut-scene; here it follows the ult's real timing, and the
 // waves cross the cone's whole reach while it is dangerous.
