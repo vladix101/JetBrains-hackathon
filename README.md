@@ -36,3 +36,7 @@ The final design goes in [phone/src/theme.css](phone/src/theme.css); its header 
 | `protocol-fixtures/` | Example protocol messages for contract tests | |
 
 Start with the [main specification](docs/SPEC.md): overview, protocol, game rules, data files, milestones.
+
+## Credits
+
+Title font: ["Hyper Street Fighter 2 (Color)"](https://fontstruct.com/fontstructions/show/1957929) by Patrick H. Lauke, licensed under [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/).

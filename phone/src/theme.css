@@ -1,7 +1,7 @@
 /*
  * Character select follows temp-assets/CharacterSelectScene.ts.
  * TBD (design): every other screen still has a PLACEHOLDER LOOK. So does the art
- * the design refers to but has not delivered: fonts, arena background, sprites.
+ * the design refers to but has not delivered: body font, arena background, sprites.
  *
  * Nothing in the TypeScript depends on anything here. Layout that the controls
  * need lives in style.css. Hooks available to the design:
@@ -22,6 +22,17 @@
  *              --stick-radius --stick-x --stick-y --knob-x --knob-y
  */
 
+/*
+ * "Hyper Street Fighter 2 (Color)" by Patrick H. Lauke, CC BY 3.0. license.txt and
+ * readme.txt in public/fonts/ must stay next to the file. It is a color font:
+ * the glyph colors are built in, so `color` has no effect on it.
+ */
+@font-face {
+  font-family: 'ArcadeTitle';
+  src: url('/fonts/hyper-street-fighter-2-color.colr.ttf');
+  font-display: swap;
+}
+
 :root {
   --bg: #16161a;
   --surface: #26262d;
@@ -36,7 +47,7 @@
   --bad: #ff5a5f;
   --warn: #ffd23e;
   --font: 'JetBrains Mono', ui-monospace, monospace;
-  /* The font files are not delivered yet; add their @font-face rules here. */
+  /* ArcadeBody (the one-color variant) is not delivered yet; add its @font-face above. */
   --font-title: 'ArcadeTitle', monospace;
   --font-body: 'ArcadeBody', monospace;
 }
@@ -88,7 +99,10 @@ body { background: var(--bg); color: var(--text); font-family: var(--font); }
 .select__title {
   font-family: var(--font-title);
   font-size: clamp(16px, 5.5vmin, 30px);
+  font-weight: 400;
+  /* Used only if the color font fails to load. */
   color: #ffb000;
+  text-shadow: none;
   white-space: nowrap;
 }
 .select__badge {

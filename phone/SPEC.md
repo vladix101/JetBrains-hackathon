@@ -45,9 +45,10 @@ Design source: `temp-assets/CharacterSelectScene.ts`, a 1920×1080 Phaser protot
 - Center: the chosen character in a spotlight, its two neighbours smaller and greyed. Arrows rotate the carousel and send `select`. The character shown on entry is sent too, so a select timeout does not replace it with a random one.
 - Left: stat bars of five blocks. Right: tagline and ultimate name. Bottom: `READY!`, which sends `select` then `lock{locked:true}`. Then `WAITING FOR P2...` and `LET'S FIGHT!`.
 - The choice is final after `READY!`; the phone offers no unlock (the server still accepts one, 6.5).
+- Title font: "Hyper Street Fighter 2 (Color)" by Patrick H. Lauke (CC BY 3.0), in `phone/public/fonts/` with its `license.txt` and `readme.txt`, which must stay with it. The README carries the credit.
 - Landscape: stats, spotlight and details side by side. Portrait: spotlight on top, the two panels below.
 - Player colors everywhere on the phone: 1P red, 2P blue.
-- **TBD (design):** the prototype refers to files that have not been delivered: fighter data (per-character colors, strengths, weaknesses, ultimate descriptions, HP and CHARGE stats), pixel fonts, arena background, sprites and mockups. Until then the phone uses `ui` and `tagline` from `characters.json` (speed, power, defense, range), the player color as accent, a monospace font, a plain background and the portrait or its initial letter.
+- **TBD (design):** the prototype refers to files that have not been delivered: fighter data (per-character colors, strengths, weaknesses, ultimate descriptions, HP and CHARGE stats), the one-color body font, arena background, sprites and mockups. Until then the phone uses `ui` and `tagline` from `characters.json` (speed, power, defense, range), the player color as accent, a monospace body font, a plain background and the portrait or its initial letter.
 
 ### 8.3 Fight controller
 
