@@ -293,17 +293,17 @@ class UltTest {
         val marker = m.entities.single()
         assertEquals("strike_marker", marker.kind)
         assertEquals(1400.0, marker.x)
-        assertEquals(54, marker.armedIn)
+        assertEquals(45, marker.armedIn)
         assertNull(marker.activeBox())
         m.setInput(2, DOWN)
 
         m.run(20)
         assertEquals(FighterState.IDLE, m.p1.state, "caster is free while the marker runs")
-        assertEquals(34, m.entities.single().armedIn)
+        assertEquals(25, m.entities.single().armedIn)
         assertEquals(600, m.p2.hp)
 
         val events = m.run(60)
-        assertEquals(140, events.of(EventType.hit).single().dmg)
+        assertEquals(180, events.of(EventType.hit).single().dmg)
         assertTrue(m.entities.isEmpty())
     }
 

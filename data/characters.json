@@ -96,9 +96,9 @@
           "hitstun": 24, "blockstun": 12, "pushbackHit": 140, "pushbackBlock": 60 }
       ],
       "ult": { "id": "async_await", "name": "async / await", "kind": "delayed_strike",
-               "startup": 14, "recovery": 20, "markerFrames": 54, "strikeActiveFrames": 10,
+               "startup": 14, "recovery": 20, "markerFrames": 45, "strikeActiveFrames": 10,
                "strike": { "width": 260, "height": 1000, "bottom": 0 },
-               "damage": 140, "blockable": false,
+               "damage": 180, "blockable": false,
                "hitstun": 22, "blockstun": 0, "pushbackHit": 40, "pushbackBlock": 0 },
       "passive": null,
       "defeat": { "error": "undefined is not a function", "traits": "fast, weak defense", "message": "Hit and run." },

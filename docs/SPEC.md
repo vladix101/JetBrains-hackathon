@@ -474,9 +474,9 @@ Every character has a combo of three hits: `punch`, then the two entries of `com
           "hitstun": 24, "blockstun": 12, "pushbackHit": 140, "pushbackBlock": 60 }
       ],
       "ult": { "id": "async_await", "name": "async / await", "kind": "delayed_strike",
-               "startup": 14, "recovery": 20, "markerFrames": 54, "strikeActiveFrames": 10,
+               "startup": 14, "recovery": 20, "markerFrames": 45, "strikeActiveFrames": 10,
                "strike": { "width": 260, "height": 1000, "bottom": 0 },
-               "damage": 140, "blockable": false,
+               "damage": 180, "blockable": false,
                "hitstun": 22, "blockstun": 0, "pushbackHit": 40, "pushbackBlock": 0 },
       "passive": null,
       "defeat": { "error": "undefined is not a function", "traits": "fast, weak defense", "message": "Hit and run." },
@@ -620,3 +620,4 @@ Fallback (LAN mode): laptop hotspot or a travel router, open `http://<laptop-ip>
 | 14 | Boilerplate projectile | 420 tall, above the jump height of about 350, so it can only be blocked | Intended? |
 | 15 | Memory Leak | Decided: a thrown drop; a miss leaves a puddle for 6 s that starts the bleed. Assumed: a blocked drop leaves none, one puddle per player, no new bleed while already bleeding; startup 14, range about 800 | Do those hold up in playtesting? |
 | 16 | Combos | Decided: three hits per character; the third hits of IntelliJ and PyCharm are long-reach melee; a landed combo disables block for 5 s. Assumed: PUNCH chains also on a miss or block; "three hits in a row" means one whole combo, so ults and single punches do not count; the tube splash is visual only; WebStorm's third hit deals damage once (its design shows two flashes); damage, reach and frames are first values | Do those hold up in playtesting? |
+| 17 | WebStorm balance | Decided: WebStorm was weaker than CLion in everything, so async / await was buffed (damage 140 → 180, warning 54 → 45 frames); its stats are unchanged. At 45 frames the slowest fighters can barely walk out of it from the center | Is it now too strong against IntelliJ and PyCharm? |
