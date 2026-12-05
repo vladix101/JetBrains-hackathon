@@ -1,3 +1,335 @@
 package com.mergeconflict.data
 
-// TODO: CharacterDef, Globals, TipDef + loader/validator (Section 5)
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonClassDiscriminator
+import java.io.IOException
+import java.nio.file.Path
+import kotlin.io.path.readText
+
+@Serializable
+enum class CharacterId {
+    @SerialName("intellij") INTELLIJ,
+    @SerialName("pycharm") PYCHARM,
+    @SerialName("webstorm") WEBSTORM,
+    @SerialName("clion") CLION;
+
+    /** The name used on the wire and in JSON. */
+    val wire: String get() = name.lowercase()
+}
+
+@Serializable
+enum class StatusName { REVERSED, LEAK, WARMUP }
+
+// ---- globals.json ----
+
+@Serializable
+data class ArenaDef(
+    val width: Double, val height: Double, val floorY: Double,
+    val minX: Double, val maxX: Double, val spawnX: List<Double>,
+)
+
+@Serializable
+data class SizeDef(val width: Double, val height: Double)
+
+@Serializable
+data class PhysicsDef(
+    val jumpVelocity: Double, val gravity: Double, val airPassHeight: Double,
+    val hurtbox: SizeDef, val pushbox: SizeDef,
+)
+
+@Serializable
+data class CombatDef(
+    val blockChipRatio: Double, val hitstopHit: Int, val hitstopBlock: Int, val stunLockGraceFrames: Int,
+    val ultMeterMax: Double, val meterPerDamageDealt: Double, val meterPerDamageTaken: Double,
+    val lowHpRatio: Double, val inputBufferFrames: Int, val backWalkMultiplier: Double,
+)
+
+@Serializable
+data class MatchDef(val roundsToWin: Int, val roundSeconds: Int, val introFrames: Int, val koFrames: Int)
+
+@Serializable
+data class TimingDef(
+    val lobbyBannerMs: Long, val selectTimeoutMs: Long, val afterLockMs: Long,
+    val loadingMinMs: Long, val resultMinMs: Long, val idleKickMs: Long,
+    val reconnectGraceMs: Long, val queueConfirmMs: Long,
+)
+
+@Serializable
+data class FunnelDef(val url: String, val label: String)
+
+@Serializable
+data class Globals(
+    val tickHz: Int, val arena: ArenaDef, val physics: PhysicsDef, val combat: CombatDef,
+    val match: MatchDef, val timing: TimingDef, val funnel: FunnelDef,
+)
+
+// ---- characters.json ----
+
+@Serializable
+data class UiDef(val speed: Int, val power: Int, val defense: Int, val range: Int)
+
+@Serializable
+data class StatsDef(val hp: Int, val walkSpeed: Double, val damageTakenMultiplier: Double)
+
+/** Facing right: offsetX = center to near edge, offsetY = box bottom above the feet. */
+@Serializable
+data class HitboxDef(val offsetX: Double, val offsetY: Double, val width: Double, val height: Double)
+
+@Serializable
+data class PunchDef(
+    val damage: Int, val startup: Int, val active: Int, val recovery: Int, val whiffExtraRecovery: Int,
+    val hitbox: HitboxDef, val hitstun: Int, val blockstun: Int,
+    val pushbackHit: Double, val pushbackBlock: Double,
+)
+
+@Serializable
+data class StatusDef(
+    val name: StatusName, val durationFrames: Int,
+    val tickDamage: Int = 0, val tickEvery: Int = 0,
+)
+
+@Serializable
+data class ProjectileDef(
+    val entityKind: String, val spawnOffsetX: Double, val speed: Double, val width: Double, val height: Double,
+    val bottom: Double, val lifetimeFrames: Int, val pierces: Boolean,
+)
+
+@Serializable
+data class StrikeDef(val width: Double, val height: Double, val bottom: Double)
+
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+@JsonClassDiscriminator("kind")
+sealed class UltDef {
+    abstract val id: String
+    abstract val name: String
+    abstract val startup: Int
+    abstract val recovery: Int
+    abstract val damage: Int
+    abstract val blockable: Boolean
+    abstract val hitstun: Int
+    abstract val blockstun: Int
+    abstract val pushbackHit: Double
+    abstract val pushbackBlock: Double
+    abstract val status: StatusDef?
+
+    /** Frames the caster is locked in the ULT state. */
+    abstract val totalFrames: Int
+
+    @Serializable
+    @SerialName("dash")
+    data class Dash(
+        override val id: String, override val name: String, override val startup: Int,
+        val dashFrames: Int, val dashSpeed: Double, override val recovery: Int, val hitbox: HitboxDef,
+        override val damage: Int, override val blockable: Boolean, override val status: StatusDef? = null,
+        override val hitstun: Int, override val blockstun: Int,
+        override val pushbackHit: Double, override val pushbackBlock: Double,
+    ) : UltDef() {
+        override val totalFrames get() = startup + dashFrames + recovery
+    }
+
+    @Serializable
+    @SerialName("projectile")
+    data class Projectile(
+        override val id: String, override val name: String, override val startup: Int,
+        override val recovery: Int, val projectile: ProjectileDef,
+        override val damage: Int, override val blockable: Boolean, override val status: StatusDef? = null,
+        override val hitstun: Int, override val blockstun: Int,
+        override val pushbackHit: Double, override val pushbackBlock: Double,
+    ) : UltDef() {
+        override val totalFrames get() = startup + recovery
+    }
+
+    @Serializable
+    @SerialName("cone")
+    data class Cone(
+        override val id: String, override val name: String, override val startup: Int,
+        val active: Int, override val recovery: Int, val hitbox: HitboxDef,
+        override val damage: Int, override val blockable: Boolean, override val status: StatusDef? = null,
+        override val hitstun: Int, override val blockstun: Int,
+        override val pushbackHit: Double, override val pushbackBlock: Double,
+    ) : UltDef() {
+        override val totalFrames get() = startup + active + recovery
+    }
+
+    @Serializable
+    @SerialName("delayed_strike")
+    data class DelayedStrike(
+        override val id: String, override val name: String, override val startup: Int,
+        override val recovery: Int, val markerFrames: Int, val strikeActiveFrames: Int, val strike: StrikeDef,
+        override val damage: Int, override val blockable: Boolean, override val status: StatusDef? = null,
+        override val hitstun: Int, override val blockstun: Int,
+        override val pushbackHit: Double, override val pushbackBlock: Double,
+    ) : UltDef() {
+        override val totalFrames get() = startup + recovery
+    }
+}
+
+@Serializable
+data class PassiveDef(
+    val id: String, val name: String, val status: StatusName, val durationFrames: Int,
+    val startFactorSpeed: Double, val startFactorDamage: Double,
+)
+
+@Serializable
+data class DefeatDef(val error: String, val traits: String, val message: String)
+
+@Serializable
+data class CharacterDef(
+    val id: CharacterId, val name: String, val title: String, val language: String, val tagline: String,
+    val ui: UiDef, val stats: StatsDef, val punch: PunchDef, val ult: UltDef,
+    val passive: PassiveDef?, val defeat: DefeatDef,
+)
+
+@Serializable
+data class CharactersFile(val characters: List<CharacterDef>)
+
+// ---- tips.json ----
+
+@Serializable
+enum class TipKind {
+    @SerialName("game") GAME,
+    @SerialName("ide") IDE,
+}
+
+@Serializable
+data class TipDef(val id: String, val kind: TipKind, val text: String)
+
+@Serializable
+data class TipsFile(val tips: List<TipDef>)
+
+// ---- loader / validator ----
+
+data class GameData(
+    val globals: Globals,
+    val characters: Map<CharacterId, CharacterDef>,
+    val tips: List<TipDef>,
+    /** Raw file contents, served as-is over REST. */
+    val charactersJson: String,
+    val tipsJson: String,
+) {
+    fun character(id: CharacterId): CharacterDef = characters.getValue(id)
+}
+
+class DataException(message: String, cause: Throwable? = null) : RuntimeException(message, cause)
+
+object DataLoader {
+    // Strict on purpose: a typo in a data file must fail loudly.
+    private val json = Json { ignoreUnknownKeys = false }
+
+    fun load(dir: Path): GameData {
+        val (_, globals) = read<Globals>(dir, "globals.json")
+        val (charactersJson, characters) = read<CharactersFile>(dir, "characters.json")
+        val (tipsJson, tips) = read<TipsFile>(dir, "tips.json")
+        validate(globals)
+        validate(characters)
+        validate(tips)
+        return GameData(globals, characters.characters.associateBy { it.id }, tips.tips, charactersJson, tipsJson)
+    }
+
+    private inline fun <reified T> read(dir: Path, file: String): Pair<String, T> {
+        val path = dir.resolve(file)
+        val text = try {
+            path.readText()
+        } catch (e: IOException) {
+            throw DataException("Cannot read data file ${path.toAbsolutePath()}: ${e.message}", e)
+        }
+        return try {
+            text to json.decodeFromString<T>(text)
+        } catch (e: SerializationException) {
+            throw DataException("Invalid data file ${path.toAbsolutePath()}: ${e.message}", e)
+        } catch (e: IllegalArgumentException) {
+            throw DataException("Invalid data file ${path.toAbsolutePath()}: ${e.message}", e)
+        }
+    }
+
+    private fun check(ok: Boolean, file: String, message: () -> String) {
+        if (!ok) throw DataException("Invalid data file $file: ${message()}")
+    }
+
+    private fun validate(g: Globals) {
+        val f = "globals.json"
+        check(g.tickHz in 1..240, f) { "tickHz must be 1..240" }
+        check(g.arena.minX < g.arena.maxX, f) { "arena.minX must be below arena.maxX" }
+        check(g.arena.spawnX.size == 2, f) { "arena.spawnX must have two entries" }
+        check(g.arena.spawnX.all { it in g.arena.minX..g.arena.maxX }, f) { "arena.spawnX must be inside the arena" }
+        check(g.physics.gravity > 0 && g.physics.jumpVelocity >= 0, f) { "gravity must be positive" }
+        check(g.physics.hurtbox.width > 0 && g.physics.hurtbox.height > 0, f) { "hurtbox must have a size" }
+        check(g.physics.pushbox.width in 0.0..(g.arena.maxX - g.arena.minX), f) { "pushbox.width must fit the arena" }
+        check(g.combat.ultMeterMax > 0, f) { "ultMeterMax must be positive" }
+        check(g.combat.blockChipRatio in 0.0..1.0, f) { "blockChipRatio must be 0..1" }
+        check(
+            listOf(g.combat.hitstopHit, g.combat.hitstopBlock, g.combat.stunLockGraceFrames, g.combat.inputBufferFrames)
+                .all { it >= 0 },
+            f,
+        ) { "combat frame counts must not be negative" }
+        check(g.match.roundsToWin >= 1 && g.match.roundSeconds >= 1, f) { "match needs at least one round of one second" }
+        check(g.match.introFrames >= 0 && g.match.koFrames >= 0, f) { "match frame counts must not be negative" }
+        val t = g.timing
+        check(
+            listOf(
+                t.lobbyBannerMs, t.selectTimeoutMs, t.afterLockMs, t.loadingMinMs, t.resultMinMs,
+                t.idleKickMs, t.reconnectGraceMs, t.queueConfirmMs,
+            ).all { it >= 0 },
+            f,
+        ) { "timings must not be negative" }
+    }
+
+    private fun validate(file: CharactersFile) {
+        val f = "characters.json"
+        val ids = file.characters.map { it.id }
+        check(ids.size == ids.toSet().size, f) { "duplicate character id" }
+        check(ids.toSet() == CharacterId.entries.toSet(), f) {
+            "expected exactly these characters: ${CharacterId.entries.joinToString { it.wire }}"
+        }
+        for (c in file.characters) {
+            val who = c.id.wire
+            check(c.stats.hp > 0, f) { "$who: hp must be positive" }
+            check(c.stats.walkSpeed >= 0 && c.stats.damageTakenMultiplier >= 0, f) { "$who: negative stats" }
+            val p = c.punch
+            check(p.damage >= 0 && p.active > 0, f) { "$who: punch needs damage >= 0 and active > 0" }
+            check(
+                listOf(p.startup, p.recovery, p.whiffExtraRecovery, p.hitstun, p.blockstun).all { it >= 0 },
+                f,
+            ) { "$who: punch frame counts must not be negative" }
+            check(p.hitbox.width > 0 && p.hitbox.height > 0, f) { "$who: punch hitbox needs a size" }
+            val u = c.ult
+            check(listOf(u.startup, u.recovery, u.hitstun, u.blockstun, u.damage).all { it >= 0 }, f) {
+                "$who: ult numbers must not be negative"
+            }
+            when (u) {
+                is UltDef.Dash -> check(u.dashFrames > 0, f) { "$who: dashFrames must be positive" }
+                is UltDef.Cone -> check(u.active > 0, f) { "$who: cone active must be positive" }
+                is UltDef.Projectile -> check(u.projectile.lifetimeFrames > 0, f) { "$who: lifetimeFrames must be positive" }
+                is UltDef.DelayedStrike -> check(u.markerFrames >= 0 && u.strikeActiveFrames > 0, f) {
+                    "$who: strike frames invalid"
+                }
+            }
+            // The entity spawns at frame `startup`, so the ULT state must still be running then.
+            check(u !is UltDef.Projectile && u !is UltDef.DelayedStrike || u.recovery > 0, f) {
+                "$who: recovery must be positive for ults that spawn something"
+            }
+            u.status?.let { s ->
+                check(s.durationFrames > 0, f) { "$who: status durationFrames must be positive" }
+                check(s.name != StatusName.LEAK || (s.tickEvery > 0 && s.tickDamage >= 0), f) {
+                    "$who: LEAK needs tickEvery > 0 and tickDamage >= 0"
+                }
+                check(s.name != StatusName.WARMUP, f) { "$who: WARMUP is a passive, not an ult status" }
+            }
+            c.passive?.let {
+                check(it.status == StatusName.WARMUP, f) { "$who: only the WARMUP passive is supported" }
+                check(it.durationFrames > 0, f) { "$who: passive durationFrames must be positive" }
+            }
+        }
+    }
+
+    private fun validate(file: TipsFile) {
+        val f = "tips.json"
+        check(file.tips.isNotEmpty(), f) { "at least one tip is required" }
+        check(file.tips.map { it.id }.toSet().size == file.tips.size, f) { "duplicate tip id" }
+    }
+}

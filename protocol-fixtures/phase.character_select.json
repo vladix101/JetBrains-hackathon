@@ -1,0 +1,1 @@
+{ "t": "phase", "phase": "CHARACTER_SELECT", "deadlineMs": 1765000025000, "slots": [ { "slot": 1, "characterId": "clion", "locked": true }, { "slot": 2, "characterId": null, "locked": false } ] }

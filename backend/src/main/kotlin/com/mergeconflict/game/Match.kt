@@ -1,3 +1,250 @@
 package com.mergeconflict.game
 
-// TODO: rounds and match, pure Kotlin (4.6)
+import com.mergeconflict.data.CharacterDef
+import com.mergeconflict.data.Globals
+import com.mergeconflict.data.StatusName
+import com.mergeconflict.data.UltDef
+import kotlin.math.roundToInt
+import kotlin.random.Random
+
+/** A whole best-of-N between slots 1 and 2. Deterministic apart from the coin flip. */
+class Match(
+    val globals: Globals,
+    p1: CharacterDef,
+    p2: CharacterDef,
+    private val random: Random = Random.Default,
+) {
+    val fighters = listOf(Fighter(1, p1, globals), Fighter(2, p2, globals))
+    val inputs = listOf(InputState(), InputState())
+    private val entityList = mutableListOf<Entity>()
+    val entities: List<Entity> get() = entityList
+
+    var tick = 0
+        private set
+    var roundNumber = 1
+        private set
+    var phase = RoundPhase.INTRO
+        private set
+
+    /** Frames left on the round clock. */
+    var roundFramesLeft = 0
+        private set
+    private var phaseFramesLeft = 0
+    private var replayUsed = false
+    private var replaying = false
+    var hitstop = 0
+        private set
+
+    private val wins = intArrayOf(0, 0)
+    val roundWins: List<Int> get() = wins.toList()
+
+    var winnerSlot: Int? = null
+        private set
+    val isOver get() = winnerSlot != null
+
+    private val events = mutableListOf<GameEvent>()
+    private var nextEntityId = 1
+
+    init {
+        startRound()
+    }
+
+    fun fighter(slot: Int) = fighters[slot - 1]
+
+    fun setInput(slot: Int, bits: Int) = inputs[slot - 1].set(bits)
+
+    private val roundLength get() = globals.match.roundSeconds * globals.tickHz
+
+    private fun startRound() {
+        fighters.forEachIndexed { i, f -> f.reset(globals.arena.spawnX[i], if (i == 0) 1 else -1) }
+        inputs.forEach { it.clearBuffer() }
+        entityList.clear()
+        hitstop = 0
+        roundFramesLeft = roundLength
+        phase = RoundPhase.INTRO
+        phaseFramesLeft = globals.match.introFrames
+        events += GameEvent(EventType.round_start, n = roundNumber)
+    }
+
+    private fun startFighting() {
+        phase = RoundPhase.FIGHT
+        for (f in fighters) {
+            f.def.passive?.let {
+                f.statuses.apply(it)
+                events += GameEvent(EventType.status_on, slot = f.slot, status = it.status)
+            }
+        }
+    }
+
+    /** Advance one tick (Section 4.4). The returned events also appear in the next [snapshot]. */
+    fun step(): List<GameEvent> {
+        // The round_start of the very first round is raised before the first step.
+        if (tick > 0) events.clear()
+        tick++
+        if (isOver) return events
+
+        // 1. Inputs.
+        fighters.forEachIndexed { i, f ->
+            inputs[i].beginTick(f.statuses.has(StatusName.REVERSED), globals.combat.inputBufferFrames)
+        }
+
+        when (phase) {
+            RoundPhase.INTRO -> {
+                inputs.forEach { it.age() }
+                if (--phaseFramesLeft <= 0) startFighting()
+            }
+
+            RoundPhase.FIGHT -> fightTick()
+            RoundPhase.KO -> koTick()
+        }
+        return events.toList()
+    }
+
+    private fun fightTick() {
+        // 2. Hitstop freezes movement, entities and hits.
+        if (hitstop > 0) {
+            hitstop--
+        } else {
+            advanceAndResolve()
+        }
+
+        // 7. Statuses.
+        for (f in fighters) {
+            val result = f.statuses.tick()
+            if (result.damage > 0) f.hp = (f.hp - result.damage).coerceAtLeast(0)
+            for (name in result.expired) {
+                val type = if (name == StatusName.WARMUP) EventType.warmup_done else EventType.status_off
+                events += GameEvent(type, slot = f.slot, status = name)
+            }
+        }
+
+        // 8. Pushboxes, arena, facing.
+        val (a, b) = fighters
+        Physics.separate(a, b, globals)
+        Physics.updateFacing(a, b)
+        Physics.updateFacing(b, a)
+
+        // 9. KO and timer.
+        checkRoundEnd()
+    }
+
+    private fun advanceAndResolve() {
+        inputs.forEach { it.age() }
+
+        // 3. Fighters. Positions are captured first so neither slot gets to see the other's move.
+        val startX = fighters.map { it.x }
+        val spawns = mutableListOf<Pair<Fighter, UltDef>>()
+        fighters.forEachIndexed { i, f ->
+            val actions = mutableListOf<FighterAction>()
+            f.advance(inputs[i], actions)
+            for (action in actions) {
+                when (action) {
+                    is FighterAction.UltStarted ->
+                        events += GameEvent(EventType.ult_start, slot = f.slot, char = f.def.id)
+
+                    is FighterAction.SpawnEntity -> spawns += f to action.ult
+                }
+            }
+        }
+        // Walls apply before hits, so a dash cannot connect from outside the arena.
+        fighters.forEach { Physics.clampToArena(it, globals) }
+
+        // 4. Entities.
+        entityList.forEach { it.advance() }
+        entityList.removeAll { it.expired }
+        for ((caster, ult) in spawns) {
+            val target = startX[2 - caster.slot]
+            entityList += when (ult) {
+                is UltDef.Projectile -> Entity.Projectile(nextEntityId++, caster.slot, ult, caster.x, caster.facing)
+                is UltDef.DelayedStrike -> Entity.Strike(nextEntityId++, caster.slot, ult, target, caster.facing)
+                else -> error("ult ${ult.id} does not spawn entities")
+            }
+        }
+
+        // 5 + 6. Decide all hits first, then apply them.
+        for (hit in Combat.resolve(fighters, entityList, globals)) {
+            val statusBefore = hit.defender.statuses.names
+            hitstop = maxOf(hitstop, Combat.apply(hit, globals))
+            events += GameEvent(
+                if (hit.blocked) EventType.block else EventType.hit,
+                slot = hit.defender.slot, x = round1(hit.contactX), y = round1(hit.contactY),
+                dmg = hit.damage, blocked = hit.blocked,
+            )
+            val status = hit.spec.status
+            if (!hit.blocked && status != null && status.name !in statusBefore) {
+                events += GameEvent(EventType.status_on, slot = hit.defender.slot, status = status.name)
+            }
+        }
+        entityList.removeAll { it.expired }
+    }
+
+    private fun checkRoundEnd() {
+        val (a, b) = fighters
+        val aDown = a.hp <= 0
+        val bDown = b.hp <= 0
+        if (aDown || bDown) {
+            for (f in fighters.filter { it.hp <= 0 }) events += GameEvent(EventType.ko, slot = f.slot)
+            endRound(if (aDown && bDown) null else if (aDown) 2 else 1)
+            return
+        }
+        if (--roundFramesLeft > 0) return
+        roundFramesLeft = 0
+        endRound(if (a.hp == b.hp) null else if (a.hp > b.hp) 1 else 2)
+    }
+
+    /** [winner] is null for a tie: the round is replayed once, then decided by a coin flip. */
+    private fun endRound(winner: Int?) {
+        val decided = winner ?: if (replayUsed) random.nextInt(1, 3) else null
+        replaying = decided == null
+        if (decided != null) wins[decided - 1]++
+        for (f in fighters) {
+            when {
+                f.hp <= 0 -> f.enter(FighterState.KO)
+                f.slot == decided -> f.enter(FighterState.WIN)
+                else -> f.enter(FighterState.IDLE)
+            }
+            f.vx = 0.0
+        }
+        entityList.clear()
+        hitstop = 0
+        phase = RoundPhase.KO
+        phaseFramesLeft = globals.match.koFrames
+        events += GameEvent(EventType.round_end, slot = decided, n = roundNumber)
+    }
+
+    private fun koTick() {
+        fighters.forEach { it.fall() }
+        fighters.forEach { Physics.clampToArena(it, globals) }
+        if (--phaseFramesLeft > 0) return
+
+        val champion = wins.indexOfFirst { it >= globals.match.roundsToWin }
+        if (champion >= 0) {
+            winnerSlot = champion + 1
+            return
+        }
+        if (replaying) {
+            replayUsed = true
+        } else {
+            replayUsed = false
+            roundNumber++
+        }
+        startRound()
+    }
+
+    fun snapshot() = Snapshot(
+        tick = tick,
+        round = RoundInfo(roundNumber, phase, roundFramesLeft, roundWins),
+        f = fighters.map {
+            FighterSnapshot(
+                it.slot, it.def.id, round1(it.x), round1(it.y), it.facing, it.state, it.stateFrame, it.stateDuration,
+                it.hp, it.def.stats.hp, round1(it.meter), it.statuses.names, hitstop,
+            )
+        },
+        ent = entityList.map {
+            EntitySnapshot(it.id, it.kind, it.owner, round1(it.x), round1(it.bottom), it.width, it.height, it.age, it.armedIn)
+        },
+        ev = events.toList(),
+    )
+
+    private fun round1(v: Double) = (v * 10).roundToInt() / 10.0
+}

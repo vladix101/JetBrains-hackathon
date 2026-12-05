@@ -1,0 +1,25 @@
+{
+  "t": "snap", "tick": 1234,
+  "round": { "n": 1, "phase": "FIGHT", "framesLeft": 1800, "wins": [0, 0] },
+  "f": [
+    { "slot": 1, "char": "clion", "x": 640, "y": 0, "face": 1, "st": "PUNCH", "sf": 3, "sd": 16,
+      "hp": 512, "max": 600, "meter": 43.5, "fx": ["LEAK"], "freeze": 0 },
+    { "slot": 2, "char": "intellij", "x": 1100, "y": 0, "face": -1, "st": "IDLE", "sf": 0, "sd": 0,
+      "hp": 900, "max": 900, "meter": 12, "fx": ["WARMUP"], "freeze": 0 }
+  ],
+  "ent": [
+    { "id": 7, "kind": "boilerplate", "owner": 1, "x": 800, "y": 0, "w": 700, "h": 420, "age": 12 },
+    { "id": 8, "kind": "strike_marker", "owner": 2, "x": 700, "y": 0, "w": 260, "h": 1000, "age": 20, "armedIn": 34 }
+  ],
+  "ev": [
+    { "e": "hit", "slot": 2, "x": 1050, "y": 160, "dmg": 25, "blocked": false },
+    { "e": "ult_start", "slot": 1, "char": "clion" },
+    { "e": "block", "slot": 1, "x": 700, "y": 160, "dmg": 4, "blocked": true },
+    { "e": "status_on", "slot": 1, "status": "LEAK" },
+    { "e": "status_off", "slot": 1, "status": "REVERSED" },
+    { "e": "warmup_done", "slot": 2, "status": "WARMUP" },
+    { "e": "ko", "slot": 2 },
+    { "e": "round_start", "n": 2 },
+    { "e": "round_end", "slot": 1, "n": 1 }
+  ]
+}

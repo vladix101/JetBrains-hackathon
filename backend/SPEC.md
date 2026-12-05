@@ -13,15 +13,21 @@ Section numbers are shared across all spec files, so "Section 3" or "9.1" mean t
 com.mergeconflict
   Application.kt        // main(), config parsing, module wiring
   config/AppConfig.kt   // CLI args + env
+  config/Lan.kt         // LAN IPv4 detection, join base URL
   net/Routes.kt         // static, REST, WS endpoints
   net/Messages.kt       // sealed @Serializable message classes (match Section 3 exactly)
   net/Connection.kt     // wrapper around a WS session: outbound Channel, rate limiting
-  app/GameActor.kt      // the single coroutine that owns everything below
+  app/GameActor.kt      // the single coroutine that owns everything below; runs the game loop
+  app/GameState.kt      // all mutable state and message routing, synchronous and testable without sockets
+  app/Ports.kt          // ClientPort and Clock, so app/ can be tested with fakes
+  app/Rewards.kt  app/Stats.kt
   app/Lobby.kt          // slots, queue, idle/reconnect timers
   app/Flow.kt           // phase machine: LOBBY → SELECT → LOADING → FIGHT → RESULT
   game/                 // PURE KOTLIN, no ktor imports
     Match.kt  Fighter.kt  Combat.kt  Physics.kt  Entities.kt  Statuses.kt  Input.kt
+    Snapshot.kt         // the wire shape of `snap` and its events
   data/Defs.kt          // CharacterDef, Globals, TipDef + loader/validator
+  data/DataStore.kt     // holds the loaded data; reloads it in dev
 ```
 
 ### 6.2 Configuration (CLI args and/or env, args win)
@@ -38,11 +44,18 @@ com.mergeconflict
 
 On startup log: the bound port, detected LAN IPv4 addresses, and the three URLs a human needs (`/display/`, `/play/?slot=1`, `/api/config`). Fail fast with a clear message if a data file is invalid.
 
+- Arguments are the lower-case names with dashes: `--port 9000` or `--port=9000`, `--public-base-url`, `--reward-codes-file`, and so on. `--dev` and `--winner-stays` need no value. An unknown option or a bad value aborts startup.
+- LAN detection lists private addresses first and puts virtual interfaces (Docker, VM bridges) last.
+- Hot reload (dev only): the files are re-read on REST requests and when a match moves into character select or back to the lobby, so a running match never changes. A broken edit is logged and the last good data stays.
+- While a web app has no build output, `/display/` or `/play/` serves a placeholder page.
+
 ### 6.3 Concurrency and game loop
 
 - One `GameActor` coroutine on a dedicated single-thread dispatcher. WS handlers translate frames into `ActorMsg` objects and send them via `Channel`. Outbound per-connection channels are `CONFLATED` for `snap`/`hud` and buffered for the rest, so a slow phone can never stall the loop.
 - Fixed timestep with an accumulator: `acc += now - last; while (acc >= tickNs && steps < 5) { step(); acc -= tickNs }`. Sleep ≤ 1 ms between iterations. The loop must tolerate jittery wakeups (Windows timer granularity). If it falls more than 5 ticks behind, drop the backlog and log a warning.
 - Simulation runs only in `FIGHT`. In other phases the actor idles on its channel with timers (`delay`) for phase timeouts.
+- Events of a replaced (conflated) snapshot are carried into the newer one, so no VFX or sound event is lost.
+- A phase change away from `FIGHT` discards pending `snap`/`hud`. A client that lets 64 other messages pile up is disconnected.
 
 ### 6.4 Lobby, slots, queue (precise rules)
 
@@ -56,10 +69,22 @@ On startup log: the bound port, detected LAN IPv4 addresses, and the three URLs 
 - Queue promotion happens whenever a slot frees in LOBBY or when a match ends. Promoted phones receive `you{SLOT, slot}` and a short vibration (`haptic`).
 - After `RESULT` (≥ `resultMinMs`) both slots are released (unless `WINNER_STAYS`), queue head → P1, next → P2, others keep their order. Players from the finished match who want to play again send `queue` (the result screen has a button) and go to the back.
 
+How the rules above are applied:
+
+- In `LOBBY` nobody waits in line while a slot is free: the first connected person in the queue takes it, also right after saying hello (for example from the queue-only QR). Someone seated the moment they join gets no confirm timer and no haptic.
+- The idle kick only runs in `LOBBY`: from character select on, the select timeout takes over. It restarts when the match returns to the lobby. As written, it also kicks a lone player who is waiting for a challenger (main spec, Section 11).
+- Losing a player in `CHARACTER_SELECT` or `LOADING` (leave, or grace expired) returns to `LOBBY`; the other player keeps the slot.
+- Queued phones have the same reconnect grace. A disconnected one keeps its place but is skipped for promotion.
+- Sending `leave` during `FIGHT` forfeits immediately. Both players then get `you.reason = "forfeit"`.
+- `queue` during `RESULT` gives up the slot at once and joins the back of the line (ignored for the winner with `WINNER_STAYS`).
+- Players released after a match get `you{IDLE, reason:"match_over"}`.
+- A second connection with the same `clientId` replaces the first, which gets `error{code:"replaced"}` and is closed. The client should not reconnect after that.
+
 ### 6.5 Character select
 
 - Each player sends `select` freely (changes allowed until locked) and `lock{locked:true}`. Unlock allowed until both are locked.
 - Both locked → wait `afterLockMs` (1500) → `LOADING`. If `selectTimeoutMs` (25 s) elapses, auto-lock a random character for anyone undecided and proceed.
+- At the timeout, a player who chose but did not lock keeps that choice; `afterLockMs` still applies.
 - ASSUMPTION: both players may pick the same character (mirror match). The display tints P2's sprite (hue shift) so the fighters are distinguishable.
 
 ### 6.6 Loading and result
@@ -67,6 +92,8 @@ On startup log: the bound port, detected LAN IPv4 addresses, and the three URLs 
 - `LOADING`: choose a random tip (alternate `game`/`ide` kinds), send `phase LOADING` with `minMs`; transition to `FIGHT` after `minMs` and after the display reports readiness (display sends nothing; just wait `minMs`).
 - `RESULT`: build the payload from the loser's `defeat`; attach `funnel`. If `REWARD_CODES_FILE` is set, pop the next unused code, include it only in the winner's controller message, and append it to `issued-codes.log` (timestamp, clientId, code). If codes run out, omit `code` silently.
 - Update in-memory stats (`matches`, `picks`, `wins`) for `GET /api/stats`.
+- Forfeited matches count in the stats and earn the winner a code.
+- Codes already listed in `issued-codes.log` are never issued again, also after a restart. If the log cannot be written, no code is issued.
 
 ### 6.7 Validation and robustness
 
@@ -74,6 +101,8 @@ On startup log: the bound port, detected LAN IPv4 addresses, and the three URLs 
 - Input bits are masked to the 5 defined bits.
 - WebSocket ping/pong every 15 s, timeout 30 s.
 - Never throw out of the actor loop: catch per-message, log, continue.
+- Controller messages before `hello` are ignored. A wrong protocol version gets `error{code:"protocol_version"}`, an invalid `hello` (blank or over-long `clientId`, bad slot) gets `error{code:"bad_message"}`; both close the socket.
+- The 120 msgs/s limit applies to every connection, display included.
 
 ### 6.8 Server tests (must exist)
 

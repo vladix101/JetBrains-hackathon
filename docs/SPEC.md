@@ -92,7 +92,7 @@ merge-conflict/
 | Server framework | Ktor 3.x (latest stable), Netty engine |
 | Ktor plugins | WebSockets, ContentNegotiation (kotlinx.serialization JSON), StatusPages, CallLogging, static content; CORS only in dev |
 | JSON | kotlinx.serialization with `classDiscriminator = "t"`, `ignoreUnknownKeys = true` |
-| Build | Gradle (Kotlin DSL, version catalog). A Gradle task `buildWeb` runs `npm ci && npm run build` and copies output into `backend/src/main/resources/static` |
+| Build | Gradle (Kotlin DSL, version catalog). A Gradle task `buildWeb` runs `npm ci && npm run build`; the Vite apps write their output into `backend/src/main/resources/static` |
 | Web | TypeScript (strict), Vite (one app each in `frontend/` and `phone/`), no UI framework, canvas 2D for the display |
 | QR | `qrcode` npm package, bundled locally, generated in the browser |
 | Font | JetBrains Mono (OFL), bundled locally (`@fontsource/jetbrains-mono`) — TBD (design) may override |
@@ -145,6 +145,7 @@ type C2S =
 
 - `clientId`: random UUID stored in the phone's `localStorage` (fallbacks: `sessionStorage`, memory). It identifies a person across reconnects.
 - `input` is **level-triggered**: the server keeps the last `bits` per slot and applies them every tick. Send on change, plus a keepalive every 2 s. Ignore a message whose `seq` is lower than the last seen. Rate limit: drop silently above 120 msgs/s per client.
+- A press and release that both arrive between two ticks still counts as a press. `seq` is tracked per connection.
 
 ### 3.4 Server → Controller
 
@@ -159,6 +160,9 @@ type S2C_Controller =
   | { t: "pong"; ts: number }
   | { t: "error"; code: string; message: string }
 ```
+
+- `you.reason` values: `"slot_taken"`, `"idle_timeout"`, `"forfeit"`, `"match_over"`.
+- `error.code` values: `"queue_full"`, `"replaced"`, `"protocol_version"`, `"bad_message"`. See [`backend/SPEC.md`](../backend/SPEC.md), 6.4 and 6.7.
 
 ### 3.5 Display ⇄ Server
 
@@ -236,10 +240,13 @@ Coordinates are in **virtual arena units** (1920×1080). `x` = horizontal center
 - `round.phase`: `INTRO` | `FIGHT` | `KO`. `wins` are round wins for slots 1 and 2.
 - `ev` is a list of one-shot events for VFX/audio. Event types: `hit`, `block`, `ult_start`, `status_on`, `status_off`, `ko`, `round_start`, `round_end`, `warmup_done`.
 - `freeze` > 0 means hitstop is active (display may add shake/flash).
+- For entities, `x` is the horizontal center and `y` the height of the box bottom.
+- Event `slot`: for `hit` and `block` the fighter that was hit (`x`, `y` = contact point); for `ult_start`, `status_on`, `status_off`, `warmup_done` and `ko` the fighter concerned; for `round_end` the round winner, absent on a tie. `round_start` and `round_end` carry the round number `n`.
+- `status_on`/`status_off` carry `status`. The end of `WARMUP` is reported only as `warmup_done`.
 
 ### 3.8 Contract tests
 
-`protocol-fixtures/<type>.json` holds at least one valid example per message type. Kotlin tests must deserialize every fixture and re-serialize it to an equal JSON tree; Vitest must type-check/parse the same fixtures against `shared/src/protocol.ts`. This is the guard against the three codebases drifting.
+`protocol-fixtures/<type>[.<variant>].json` holds at least one valid example per message type (naming: `protocol-fixtures/README.md`). Kotlin tests must deserialize every fixture and re-serialize it to an equal JSON tree (numbers compare by value, so `640` equals `640.0`); Vitest must type-check/parse the same fixtures against `shared/src/protocol.ts`. This is the guard against the three codebases drifting.
 
 ---
 
@@ -260,6 +267,7 @@ All durations are in **ticks (frames) at 60 Hz** unless suffixed `Ms`. All lengt
 - **Block = holding the direction away from the opponent while grounded and not attacking** (state `BACK`). No block button. (ASSUMPTION: the team doc lists "block" per character but the controller has only a joystick + 2 buttons.)
 - In `BACK` the fighter walks away at `backWalkMultiplier` (0.6) of walk speed and blocks everything blockable from the front.
 - Input buffer: a `PUNCH`/`ULT` press arriving up to 4 frames before the fighter becomes actionable fires on the first actionable frame.
+- The buffer does not age during hitstop. Inputs have no effect during the round `INTRO`. `LEFT` and `RIGHT` together cancel out.
 
 ### 4.3 State machine
 
@@ -294,13 +302,16 @@ Jump physics: `vy = +jumpVelocity` at takeoff, `vy -= gravity` per tick, land wh
 - Unblocked hit: `damage * defender.damageTakenMultiplier * attacker warm-up factor`, rounded.
 - Blocked hit on a blockable attack: `damage * blockChipRatio` (0.15) and `blockstun`. Attacks flagged `unblockable` / `ignoresBlock` ignore the block state.
 - Ult meter 0–100. Gain: `+meterPerDamageDealt * damage` for the attacker, `+meterPerDamageTaken * damage` for the defender (applies to blocked chip too, using chip damage). Meter is **not** gained from DoT.
+- Chip damage is taken from the damage after both multipliers, then rounded once.
+- A fighter in `BLOCKSTUN` keeps blocking. "From the front" is judged by the attacker's position for body attacks and by the direction of travel for entities.
+- A fighter hit in the air falls while in `HITSTUN`. Pushback is applied at once.
 - HUD "low memory" threshold: `hp / maxHp <= lowHpRatio` (0.25).
 
 ### 4.6 Rounds and match
 
 - ASSUMPTION: best of 3 (`roundsToWin = 2`), 45 s per round.
 - Round: `INTRO` (120 frames, "Round N" then "FIGHT!") → `FIGHT` → `KO` (150 frames, banner "K.O." / "Time out").
-- Timeout: higher HP wins the round. Equal HP, or both fighters KO'd on the same tick: the round is replayed once; if that also ties, P1 wins the round on a coin flip server-side. Between rounds HP is restored to full and the ult meter resets to 0, so rounds are independent (ASSUMPTION, see Section 11).
+- Timeout: higher HP wins the round. Equal HP, or both fighters KO'd on the same tick: the round is replayed once; if that also ties, a server-side coin flip picks the round winner (either slot). Between rounds HP is restored to full and the ult meter resets to 0, so rounds are independent (ASSUMPTION, see Section 11).
 - Match ends when a slot reaches `roundsToWin`. Then phase `RESULT`.
 
 ### 4.7 Statuses
@@ -308,6 +319,7 @@ Jump physics: `vy = +jumpVelocity` at takeoff, `vy -= gravity` per tick, land wh
 - **REVERSED** (PyCharm ult): the server swaps LEFT/RIGHT of the victim's inputs for `durationFrames`. The controller is informed only to mirror the joystick graphic and show a banner; **the client must never invert input itself** (double inversion).
 - **LEAK** (CLion ult): `tickDamage` HP every 60 frames for `durationFrames`, not blockable, can KO. Display: drip trail on the fighter and a drop icon next to the HP bar.
 - **WARMUP** (IntelliJ passive): at round start walk speed and damage dealt start at `startFactor` and ramp linearly to 1.0 over `durationFrames`. Emits `warmup_done`.
+- "Round start" for `WARMUP` is the start of the round's `FIGHT` phase, after `INTRO`. Applying a status that is already active restarts it. No status carries over to the next round.
 
 ---
 
@@ -323,7 +335,7 @@ Jump physics: `vy = +jumpVelocity` at takeoff, `vy -= gravity` per tick, land wh
                "hurtbox": { "width": 120, "height": 300 }, "pushbox": { "width": 100, "height": 300 } },
   "combat": { "blockChipRatio": 0.15, "hitstopHit": 5, "hitstopBlock": 3, "stunLockGraceFrames": 8,
               "ultMeterMax": 100, "meterPerDamageDealt": 0.15, "meterPerDamageTaken": 0.25,
-              "lowHpRatio": 0.25, "inputBufferFrames": 4 },
+              "lowHpRatio": 0.25, "inputBufferFrames": 4, "backWalkMultiplier": 0.6 },
   "match": { "roundsToWin": 2, "roundSeconds": 45, "introFrames": 120, "koFrames": 150 },
   "timing": { "lobbyBannerMs": 2000, "selectTimeoutMs": 25000, "afterLockMs": 1500,
               "loadingMinMs": 3500, "resultMinMs": 12000, "idleKickMs": 45000,
@@ -334,7 +346,7 @@ Jump physics: `vy = +jumpVelocity` at takeoff, `vy -= gravity` per tick, land wh
 
 ### 5.2 `data/characters.json`
 
-Hitbox convention (facing right, mirrored when facing left): `offsetX` = distance from fighter center to the box's near edge, `offsetY` = height of the box bottom above the feet. `ui` values (1–5) only drive the stat bars on the select screen.
+Hitbox convention (facing right, mirrored when facing left): `offsetX` = distance from fighter center to the box's near edge, `offsetY` = height of the box bottom above the feet. A projectile's `spawnOffsetX` is measured the same way, and its `entityKind` is the `kind` sent in `snap`. Projectile and delayed-strike ults need `recovery` > 0. `ui` values (1–5) only drive the stat bars on the select screen.
 
 ```json
 {
@@ -366,7 +378,7 @@ Hitbox convention (facing right, mirrored when facing left): `offsetX` = distanc
                  "hitstun": 14, "blockstun": 9, "pushbackHit": 70, "pushbackBlock": 45 },
       "ult": { "id": "generate_boilerplate", "name": "Generate Boilerplate", "kind": "projectile",
                "startup": 30, "recovery": 20,
-               "projectile": { "spawnOffsetX": 100, "speed": 9, "width": 700, "height": 420, "bottom": 0, "lifetimeFrames": 150, "pierces": false },
+               "projectile": { "entityKind": "boilerplate", "spawnOffsetX": 100, "speed": 9, "width": 700, "height": 420, "bottom": 0, "lifetimeFrames": 150, "pierces": false },
                "damage": 120, "blockable": true,
                "hitstun": 24, "blockstun": 14, "pushbackHit": 120, "pushbackBlock": 70 },
       "passive": { "id": "warmup", "name": "JIT warm-up", "status": "WARMUP",
@@ -478,6 +490,8 @@ npm run dev                          # Vite dev servers with proxy to :8080 for 
 cloudflared tunnel --url http://localhost:8080   # public HTTPS URL for phones (primary mode)
 ```
 
+`buildWeb` is skipped while there is no `package-lock.json`. To start only the server (no suitable Node), use `./gradlew run -x buildWeb`.
+
 Workflow at the venue (tunnel mode): start the server → start the tunnel → open the **tunnel URL + `/display/`** in Chrome on the laptop (fullscreen, or `--kiosk` on the HDMI display) → the QR codes automatically point at the tunnel.
 Fallback (LAN mode): laptop hotspot or a travel router, open `http://<laptop-ip>:8080/display/`, QR codes point at that IP. Allow the port in the OS firewall.
 
@@ -536,3 +550,7 @@ Fallback (LAN mode): laptop hotspot or a travel router, open `http://<laptop-ip>
 | 8 | Meter between rounds | Resets to 0 each round | Carry over instead? |
 | 9 | HUD/timer visual design | Placeholder | TBD design |
 | 10 | Tip wording | Seed list in `tips.json` | Replace with the team's own and verify shortcuts |
+| 11 | Idle kick | A lone player waiting in the lobby loses the slot after `idleKickMs`, since nothing can be locked yet | Stop the timer while there is no challenger? |
+| 12 | Second tie | A random slot wins the round | Or should P1 always win it? |
+| 13 | Solo testing | `devInput` only moves fighters in a running match; two controllers are needed to start one | Should dev mode be able to start a match from the keyboard? |
+| 14 | Boilerplate projectile | 420 tall, above the jump height of about 350, so it can only be blocked | Intended? |

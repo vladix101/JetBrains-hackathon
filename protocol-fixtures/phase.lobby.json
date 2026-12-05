@@ -1,0 +1,1 @@
+{ "t": "phase", "phase": "LOBBY", "slots": [ { "slot": 1, "status": "READY" }, { "slot": 2, "status": "EMPTY" } ], "queueLength": 0, "banner": null }

@@ -5,7 +5,7 @@
                "hurtbox": { "width": 120, "height": 300 }, "pushbox": { "width": 100, "height": 300 } },
   "combat": { "blockChipRatio": 0.15, "hitstopHit": 5, "hitstopBlock": 3, "stunLockGraceFrames": 8,
               "ultMeterMax": 100, "meterPerDamageDealt": 0.15, "meterPerDamageTaken": 0.25,
-              "lowHpRatio": 0.25, "inputBufferFrames": 4 },
+              "lowHpRatio": 0.25, "inputBufferFrames": 4, "backWalkMultiplier": 0.6 },
   "match": { "roundsToWin": 2, "roundSeconds": 45, "introFrames": 120, "koFrames": 150 },
   "timing": { "lobbyBannerMs": 2000, "selectTimeoutMs": 25000, "afterLockMs": 1500,
               "loadingMinMs": 3500, "resultMinMs": 12000, "idleKickMs": 45000,

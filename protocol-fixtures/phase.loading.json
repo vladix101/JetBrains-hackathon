@@ -1,0 +1,1 @@
+{ "t": "phase", "phase": "LOADING", "tip": { "id": "g1", "text": "Hold the stick away from your opponent to block." }, "minMs": 3500, "matchup": { "p1": "clion", "p2": "intellij" } }

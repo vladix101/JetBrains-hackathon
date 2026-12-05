@@ -27,7 +27,7 @@
                  "hitstun": 14, "blockstun": 9, "pushbackHit": 70, "pushbackBlock": 45 },
       "ult": { "id": "generate_boilerplate", "name": "Generate Boilerplate", "kind": "projectile",
                "startup": 30, "recovery": 20,
-               "projectile": { "spawnOffsetX": 100, "speed": 9, "width": 700, "height": 420, "bottom": 0, "lifetimeFrames": 150, "pierces": false },
+               "projectile": { "entityKind": "boilerplate", "spawnOffsetX": 100, "speed": 9, "width": 700, "height": 420, "bottom": 0, "lifetimeFrames": 150, "pierces": false },
                "damage": 120, "blockable": true,
                "hitstun": 24, "blockstun": 14, "pushbackHit": 120, "pushbackBlock": 70 },
       "passive": { "id": "warmup", "name": "JIT warm-up", "status": "WARMUP",

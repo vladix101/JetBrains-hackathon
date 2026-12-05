@@ -1,0 +1,191 @@
+package com.mergeconflict.game
+
+import com.mergeconflict.data.CharacterId.CLION
+import com.mergeconflict.data.CharacterId.INTELLIJ
+import com.mergeconflict.data.CharacterId.PYCHARM
+import com.mergeconflict.data.CharacterId.WEBSTORM
+import com.mergeconflict.data.StatusName
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class UltTest {
+    @Test
+    fun `ult needs a full meter and empties it`() {
+        val m = fight()
+        m.p1.meter = 99.0
+        m.tap(1, ULT)
+        assertEquals(FighterState.IDLE, m.p1.state)
+        m.run(10)
+        m.chargeUlt(1)
+        val events = m.tap(1, ULT)
+        assertEquals(FighterState.ULT, m.p1.state)
+        assertEquals(0.0, m.p1.meter)
+        assertEquals(CLION, events.of(EventType.ult_start).single().char)
+    }
+
+    @Test
+    fun `dash travels, hits once and leaves a leak`() {
+        val m = fight(CLION, PYCHARM)
+        m.place(500.0, 900.0)
+        m.chargeUlt(1)
+        val events = m.tap(1, ULT) + m.run(60)
+        assertEquals(1, events.of(EventType.hit).size)
+        assertEquals(StatusName.LEAK, events.of(EventType.status_on).single().status)
+        assertTrue(m.p1.x > 700, "the dash should have moved the user")
+    }
+
+    @Test
+    fun `a blocked dash only chips`() {
+        val m = fight(CLION, PYCHARM)
+        m.place(700.0, 900.0)
+        m.setInput(2, RIGHT)
+        m.step()
+        m.chargeUlt(1)
+        val events = m.tap(1, ULT) + m.run(20)
+        assertEquals(5, events.of(EventType.block).single().dmg)
+        assertTrue(m.p2.statuses.names.isEmpty())
+    }
+
+    @Test
+    fun `a whiffed dash keeps its full recovery`() {
+        val m = fight(CLION, PYCHARM)
+        m.place(1500.0, 200.0)
+        m.p1.facing = 1
+        m.chargeUlt(1)
+        m.tap(1, ULT)
+        m.run(6 + 14 + 22 - 1)
+        assertEquals(FighterState.ULT, m.p1.state)
+        m.run(1)
+        assertTrue(m.p1.state != FighterState.ULT)
+    }
+
+    @Test
+    fun `leak deals damage over time without meter`() {
+        val m = fight(CLION, PYCHARM)
+        m.place(700.0, 900.0)
+        m.chargeUlt(1)
+        m.tap(1, ULT)
+        m.run(20)
+        val hp = m.p2.hp
+        val meter = m.p2.meter
+        val events = m.run(500)
+        assertEquals(hp - 80, m.p2.hp)
+        assertEquals(meter, m.p2.meter)
+        assertEquals(StatusName.LEAK, events.of(EventType.status_off).single().status)
+    }
+
+    @Test
+    fun `leak can knock out`() {
+        val m = fight(CLION, PYCHARM)
+        m.place(700.0, 900.0)
+        m.p2.hp = 60
+        m.chargeUlt(1)
+        m.tap(1, ULT)
+        val events = m.run(200)
+        assertEquals(2, events.of(EventType.ko).single().slot)
+        assertEquals(listOf(1, 0), m.roundWins)
+    }
+
+    @Test
+    fun `projectile spawns after startup, flies and is consumed on hit`() {
+        val m = fight(INTELLIJ, CLION)
+        m.p1.statuses.clear()
+        m.place(300.0, 1500.0)
+        m.chargeUlt(1)
+        m.tap(1, ULT)
+        m.run(29)
+        assertTrue(m.entities.isEmpty())
+        m.step()
+        val entity = m.entities.single()
+        assertEquals("boilerplate", entity.kind)
+        assertEquals(300.0 + 100 + 350, entity.x)
+        m.step()
+        assertEquals(759.0, entity.x)
+        val events = m.run(100)
+        assertEquals(120, events.of(EventType.hit).single().dmg)
+        assertTrue(m.entities.isEmpty())
+    }
+
+    @Test
+    fun `projectile can be blocked`() {
+        val m = fight(INTELLIJ, CLION)
+        m.p1.statuses.clear()
+        m.place(300.0, 1200.0)
+        m.chargeUlt(1)
+        m.tap(1, ULT)
+        m.setInput(2, RIGHT)
+        val events = m.run(120)
+        assertEquals(18, events.of(EventType.block).single().dmg)
+        assertTrue(events.of(EventType.hit).isEmpty())
+    }
+
+    @Test
+    fun `cone cannot be blocked and reverses the victim`() {
+        val m = fight(PYCHARM, CLION)
+        m.place(500.0, 1000.0)
+        m.chargeUlt(1)
+        m.setInput(2, RIGHT)
+        val events = m.tap(1, ULT) + m.run(35)
+        assertEquals(15, events.of(EventType.hit).single().dmg)
+        assertTrue(m.p2.statuses.has(StatusName.REVERSED))
+    }
+
+    @Test
+    fun `reversed swaps left and right`() {
+        val m = fight(PYCHARM, CLION)
+        m.place(500.0, 1000.0)
+        m.chargeUlt(1)
+        m.tap(1, ULT)
+        m.run(70)
+        assertEquals(FighterState.IDLE, m.p2.state)
+        val before = m.p2.x
+        m.setInput(2, LEFT)
+        m.step()
+        assertTrue(m.p2.x > before, "LEFT should move right while reversed")
+        m.setInput(2, 0)
+        val events = m.run(240)
+        assertEquals(1, events.of(EventType.status_off).size)
+        val after = m.p2.x
+        m.setInput(2, LEFT)
+        m.step()
+        assertTrue(m.p2.x < after)
+    }
+
+    @Test
+    fun `delayed strike marks the opponent, warns, then hits through block`() {
+        val m = fight(WEBSTORM, CLION)
+        m.place(300.0, 1400.0)
+        m.chargeUlt(1)
+        m.tap(1, ULT)
+        m.run(14)
+        val marker = m.entities.single()
+        assertEquals("strike_marker", marker.kind)
+        assertEquals(1400.0, marker.x)
+        assertEquals(54, marker.armedIn)
+        assertNull(marker.activeBox())
+
+        m.run(20)
+        assertEquals(FighterState.IDLE, m.p1.state, "caster is free while the marker runs")
+        assertEquals(34, m.entities.single().armedIn)
+        assertEquals(600, m.p2.hp)
+
+        val events = m.run(60)
+        assertEquals(140, events.of(EventType.hit).single().dmg)
+        assertTrue(m.entities.isEmpty())
+    }
+
+    @Test
+    fun `delayed strike is dodged by moving away`() {
+        val m = fight(WEBSTORM, CLION)
+        m.place(300.0, 1400.0)
+        m.chargeUlt(1)
+        m.tap(1, ULT)
+        m.run(15)
+        m.setInput(2, LEFT)
+        val events = m.run(90)
+        assertTrue(events.of(EventType.hit).isEmpty())
+        assertEquals(600, m.p2.hp)
+    }
+}

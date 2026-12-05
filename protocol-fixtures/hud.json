@@ -1,0 +1,1 @@
+{ "t": "hud", "hp": 512, "maxHp": 600, "meter": 43.5, "ultReady": false, "effects": [ { "name": "LEAK", "msLeft": 4000 } ] }
