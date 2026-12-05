@@ -50,7 +50,8 @@ Section numbers are shared across all spec files, so "Section 3" or "9.1" mean t
 - IntelliJ ult (design: `temp-assets/artifacts/intellij-ult.html`): during startup the screen dims, speed lines and a glowing bulb appear; the boilerplate wall then grows in, shedding code glyphs. The design plays this as a 6 s cut-scene; in the game it follows the real timing of the ult, and the wall is drawn as large as its hitbox (three panels of the art side by side).
 - PyCharm ult (design: `pycharm-ult.html`): screen dim and hypnotic spiral behind the snake, whose neck sways and eyes glow; when the cone turns active, sound waves and notes cross its whole reach. Whoever is `REVERSED` gets the design's spiral icon over the head.
 - WebStorm ult (design: `webstorm-ult.html`): storm clouds, crackling spirit, an orb thrown at the target spot, a ground ring as wide as the strike with a spinner that fills until it arms, then lightning, shockwave, debris and a scorch mark. The orbiting browser tabs of the design are left out, because the character's frames already carry them.
-- These two follow the real timing of the ult, not the designs' 6 s cut-scenes. The code is in `src/render/ults/`; it needs the character's `ultFx` in the manifest and otherwise the generic cone and strike shapes are drawn.
+- CLion ult (design: `clion-ult.html`): rings and memory blocks pulled in, a claw slash, the chrome drop flying with leaking drops falling off it, a burst where it ends. The design's forward lunge is left out, because CLion stays put. Bleeding fighters drip drops in CLion's colors. A **puddle** is drawn as a pixel pool as wide as its entity, under the fighters, with glow and bubbles, fading in its last second. TBD (design): the delivered page shows one variant only; a second one (hit versus miss) and the puddle art are still to come.
+- These ults follow the real timing of the ult, not the designs' 6 s cut-scenes. The code is in `src/render/ults/`; it needs the character's `ultFx` in the manifest and otherwise the generic cone and strike shapes are drawn.
 - A projectile stays visible for about half a second after the server removes it. One that hits on its spawn tick is never in a `snap`, so it is shown from the character data.
 - `HURTBOX`, `lowHpRatio`, the meter maximum and `roundsToWin` are copied into the display code, because the API does not expose `data/globals.json`. Change both together.
 
@@ -99,6 +100,7 @@ A state takes its frames either from a `row` of the sheet or from its own strip 
               "frameWidth": 56, "frameHeight": 92, "frames": 3, "frameMs": 110,
               "glow": "#087cfa", "glyphs": ["{ }", ";"], "glyphColors": ["#fe2857"] } },
   "ultCharge": { "color": "#ffe46b", "x": 0, "y": 109 },
+  "shine": { "x": 64, "y": 26, "width": 64, "height": 99 },
   "sway": { "top": 25, "neck": 101, "amplitude": 3.5 },
   "ultFx": { "kind": "storm", "right": "fx/strike_right.png", "frameWidth": 36, "frameHeight": 180, "frames": 3,
              "glow": { "file": "fx/ult_glow.png", "x": -30, "y": 86 }, "hand": { "x": 27, "y": 46 } },
@@ -107,13 +109,13 @@ A state takes its frames either from a `row` of the sheet or from its own strip 
 }
 ```
 
-- `sway` bends the frames above row `neck` during the ult. `ultFx.kind` picks the choreography (`snake_charm` or `storm`) and names its strip. `statusIcons` is shown over whoever has that status.
+- `sway` bends the frames above row `neck` during the ult. `ultFx.kind` picks the choreography (`snake_charm`, `storm` or `leak`) and names its strip. `shine` is the part of the frame a chrome reflection sweeps over. `statusIcons` is shown over whoever has that status.
 - States: `IDLE WALK BACK BLOCK JUMP PUNCH ULT HITSTUN BLOCKSTUN KO WIN`, and optionally `DEFEAT` for the result screen (otherwise `KO` is used there).
 - `anchor` is the pixel inside a frame that sits at the fighter's feet center. `scale` should be a whole number (3 matches the arena's pixel size and the 300 high hurtbox). Offsets of `shield`, `ultCharge` and `defeatPopup` are in sprite pixels from the feet.
 - `fps: 0` means "stretch frames over the state's duration" using the snapshot's `sf/sd`. `segments` ties frames to the attack's startup, active and recovery times from `characters.json`.
 - A `left` sheet (or `fileLeft`) is used when `face = -1`. Without one the renderer mirrors the right-facing art, **which also mirrors logos**, so characters with a logo need both. P2 gets a hue shift in mirror matches.
 - **Fallbacks are mandatory:** missing state → a still `IDLE` frame; missing everything → a hurtbox-sized colored block with the character name. The game must be fully playable with zero art.
-- Delivered so far: IntelliJ, PyCharm and WebStorm (designs: `temp-assets/artifacts/<name>-character.html`); CLion is still missing. None has jump art, so `IDLE` shows. Each `portrait.png` is the first idle frame, cropped with the same box. Some design layers are stored in `fx/` but not drawn (`ult_snake`, `ult_body`, `ult_bolt`, `ult_tab*`, `target_marker`, `strike_left`).
+- Delivered: all four (designs: `temp-assets/artifacts/<name>-character.html`). None has jump art, so `IDLE` shows. Each `portrait.png` is the first idle frame, cropped with the same box. Some design layers are stored in `fx/` but not drawn (`ult_snake`, `ult_body`, `ult_bolt`, `ult_tab*`, `ult_seal`, `target_marker`, `strike_left`).
 - Logos and branding must come from the official JetBrains brand assets, not redrawn.
 
 ### 7.5 Audio

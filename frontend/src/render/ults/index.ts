@@ -6,6 +6,7 @@ import type { FighterSnapshot, SnapMessage } from '@merge-conflict/shared/protoc
 import type { SceneContext } from '../../scenes/scene';
 import type { Pose } from '../fighters';
 import type { Vfx } from '../vfx';
+import { Leak } from './leak';
 import { SnakeCharm } from './snakeCharm';
 import { Storm } from './storm';
 
@@ -26,9 +27,14 @@ export function createUltEffect(context: SceneContext, f: FighterSnapshot, now: 
   const fx = art?.manifest.ultFx;
   if (!art || !fx) return null;
   const def = context.characters()[f.char];
-  return fx.kind === 'snake_charm'
-    ? new SnakeCharm(art, fx, def, f.slot, now)
-    : new Storm(art, fx, f.slot, now);
+  switch (fx.kind) {
+    case 'snake_charm':
+      return new SnakeCharm(art, fx, def, f.slot, now);
+    case 'storm':
+      return new Storm(art, fx, f.slot, now);
+    case 'leak':
+      return new Leak(art, def, f.slot, now);
+  }
 }
 
 export const clamp = (v: number, min = 0, max = 1) => Math.max(min, Math.min(max, v));

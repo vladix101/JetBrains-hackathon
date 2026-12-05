@@ -241,6 +241,7 @@ Coordinates are in **virtual arena units** (1920×1080). `x` = horizontal center
 - `ev` is a list of one-shot events for VFX/audio. Event types: `hit`, `block`, `ult_start`, `status_on`, `status_off`, `ko`, `round_start`, `round_end`, `warmup_done`.
 - `freeze` > 0 means hitstop is active (display may add shake/flash).
 - For entities, `x` is the horizontal center and `y` the height of the box bottom.
+- `kind` is the projectile's or puddle's `entityKind` from `characters.json`, or `strike_marker`.
 - Event `slot`: for `hit` and `block` the fighter that was hit (`x`, `y` = contact point); for `ult_start`, `status_on`, `status_off`, `warmup_done` and `ko` the fighter concerned; for `round_end` the round winner, absent on a tie. `round_start` and `round_end` carry the round number `n`.
 - `status_on`/`status_off` carry `status`. The end of `WARMUP` is reported only as `warmup_done`.
 
@@ -317,7 +318,7 @@ Jump physics: `vy = +jumpVelocity` at takeoff, `vy -= gravity` per tick, land wh
 ### 4.7 Statuses
 
 - **REVERSED** (PyCharm ult): the server swaps LEFT/RIGHT of the victim's inputs for `durationFrames`. The controller is informed only to mirror the joystick graphic and show a banner; **the client must never invert input itself** (double inversion).
-- **LEAK** (CLion ult): `tickDamage` HP every 60 frames for `durationFrames`, not blockable, can KO. Display: drip trail on the fighter and a drop icon next to the HP bar.
+- **LEAK** (CLion ult): `tickDamage` HP every 60 frames for `durationFrames`, not blockable, can KO. Display: drip trail on the fighter and a drop icon next to the HP bar. It is applied by a drop that hits, and by the **puddle** a missed drop leaves (see the ult kinds in 5.2).
 - **WARMUP** (IntelliJ passive): at round start walk speed and damage dealt start at `startFactor` and ramp linearly to 1.0 over `durationFrames`. Emits `warmup_done`.
 - "Round start" for `WARMUP` is the start of the round's `FIGHT` phase, after `INTRO`. Applying a status that is already active restarts it. No status carries over to the next round.
 
@@ -359,9 +360,10 @@ Hitbox convention (facing right, mirrored when facing left): `offsetX` = distanc
       "punch": { "damage": 25, "startup": 4, "active": 3, "recovery": 9, "whiffExtraRecovery": 10,
                  "hitbox": { "offsetX": 60, "offsetY": 130, "width": 150, "height": 80 },
                  "hitstun": 12, "blockstun": 8, "pushbackHit": 60, "pushbackBlock": 40 },
-      "ult": { "id": "memory_leak", "name": "Memory Leak", "kind": "dash",
-               "startup": 6, "dashFrames": 14, "dashSpeed": 34, "recovery": 22,
-               "hitbox": { "offsetX": 0, "offsetY": 0, "width": 180, "height": 140 },
+      "ult": { "id": "memory_leak", "name": "Memory Leak", "kind": "projectile",
+               "startup": 14, "recovery": 22,
+               "projectile": { "entityKind": "leak_drop", "spawnOffsetX": 80, "speed": 24, "width": 110, "height": 90, "bottom": 120, "lifetimeFrames": 34, "pierces": false,
+                               "puddle": { "entityKind": "leak_puddle", "width": 220, "height": 20, "durationFrames": 360 } },
                "damage": 35, "blockable": true,
                "status": { "name": "LEAK", "durationFrames": 480, "tickDamage": 10, "tickEvery": 60 },
                "hitstun": 16, "blockstun": 10, "pushbackHit": 80, "pushbackBlock": 50 },
@@ -427,9 +429,13 @@ Ult kinds (all four must be implemented as data-driven kinds, not per-character 
 | kind | behavior |
 |---|---|
 | `dash` | After `startup`, the user moves forward `dashSpeed`/tick for `dashFrames`; the hitbox travels with them; one hit max; on hit apply damage + status; on block only chip; whiff leaves the full `recovery` |
-| `projectile` | After `startup`, spawn an entity moving forward at `speed` for `lifetimeFrames`; hits once; blockable flag decides block interaction |
+| `projectile` | After `startup`, spawn an entity moving forward at `speed` for `lifetimeFrames`; hits once; blockable flag decides block interaction. With a `puddle`, a miss leaves one behind (below) |
 | `cone` | After `startup`, a static hitbox is active for `active` frames in front of the user; `blockable:false` means block does not help; applies status on hit |
 | `delayed_strike` | At the end of `startup`, record the opponent's current `x`; spawn a `strike_marker` entity there that is harmless for `markerFrames` (warning visual), then a hitbox of `strike` size is active for `strikeActiveFrames`. The caster is actionable after `recovery` while the marker keeps running. Counterplay is movement |
+
+**Puddle** (CLion). A projectile with a `puddle` that reaches the end of its `lifetimeFrames`, or the arena's `minX`/`maxX`, without having touched the opponent lands there as an entity on the floor, `width` wide, for `durationFrames`. It deals no hit. The opponent (never the caster) gets the ult's `status` when their center is in it while they are on the floor, unless they already have that status; it is not blockable, and jumping over it is safe. A player has at most one puddle: a new miss replaces it. A drop that is blocked is used up and leaves nothing. Puddles are removed at the end of a round.
+
+No character uses `dash` at the moment; the kind stays implemented and tested.
 
 ### 5.3 `data/tips.json`
 
@@ -550,3 +556,4 @@ Fallback (LAN mode): laptop hotspot or a travel router, open `http://<laptop-ip>
 | 12 | Second tie | A random slot wins the round | Or should P1 always win it? |
 | 13 | Solo testing | `devInput` only moves fighters in a running match; two controllers are needed to start one | Should dev mode be able to start a match from the keyboard? |
 | 14 | Boilerplate projectile | 420 tall, above the jump height of about 350, so it can only be blocked | Intended? |
+| 15 | Memory Leak | Decided: a thrown drop; a miss leaves a puddle for 6 s that starts the bleed. Assumed: a blocked drop leaves none, one puddle per player, no new bleed while already bleeding; startup 14, range about 800 | Do those hold up in playtesting? |

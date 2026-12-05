@@ -5,6 +5,7 @@ import type { EntitySnapshot } from '@merge-conflict/shared/protocol';
 import { strip, type Art, type CharacterArt } from '../assets';
 import type { Characters } from '../data';
 import { frameIndex, type StateDef } from './anim';
+import { drawPuddle } from './drop';
 import { swayOffset } from './sway';
 import { COLOR, FLOOR_Y, HEIGHT, text, WIDTH } from './ui';
 
@@ -44,6 +45,7 @@ const noise = (n: number) => {
 export class Sprites {
   art: Art = {};
   private tinted = new Map<HTMLImageElement, HTMLCanvasElement>();
+  private shineCanvas = document.createElement('canvas');
 
   constructor(private characters: () => Characters) {}
 
@@ -112,24 +114,57 @@ export class Sprites {
     ctx.translate(Math.round(pose.x), Math.round(pose.y));
     // Only art without a left version is mirrored, since that mirrors logos too.
     if (pose.face < 0 && !useLeft) ctx.scale(-1, 1);
-    const sx = found.index * w;
-    const sy = (found.def.row ?? 0) * h;
+    let sx = found.index * w;
+    let sy = (found.def.row ?? 0) * h;
+    let drawn: CanvasImageSource = image;
+    const shine = art.manifest.shine && this.shine(image, sx, sy, w, h, art.manifest.shine, pose);
+    if (shine) {
+      drawn = shine;
+      sx = sy = 0;
+    }
     const sway = pose.st === 'ULT' ? art.manifest.sway : undefined;
     if (sway) {
       // Row by row, so a wave can run down the neck.
       for (let row = 0; row < h; row++) {
         const shift = swayOffset(sway, row, pose.elapsed);
         ctx.drawImage(
-          image, sx, sy + row, w, 1,
+          drawn, sx, sy + row, w, 1,
           (-anchor.x + shift) * scale, (row - anchor.y) * scale, w * scale, scale,
         );
       }
     } else {
-      ctx.drawImage(image, sx, sy, w, h, -anchor.x * scale, -anchor.y * scale, w * scale, h * scale);
+      ctx.drawImage(drawn, sx, sy, w, h, -anchor.x * scale, -anchor.y * scale, w * scale, h * scale);
     }
     ctx.restore();
 
     this.drawShield(ctx, art, pose);
+  }
+
+  /** The frame with a chrome reflection on it, or null when none is passing right now. */
+  private shine(
+    image: CanvasImageSource, sx: number, sy: number, w: number, h: number,
+    area: NonNullable<CharacterArt['manifest']['shine']>, pose: Pose,
+  ): HTMLCanvasElement | null {
+    if (pose.st !== 'IDLE' && pose.st !== 'ULT') return null;
+    const ms = (pose.elapsed * 1000) / 60;
+    const progress = pose.st === 'ULT' ? (ms % 450) / 450 : (ms % 2400) / 700;
+    if (progress > 1) return null;
+    const canvas = this.shineCanvas;
+    canvas.width = w;
+    canvas.height = h;
+    const g = canvas.getContext('2d')!;
+    g.drawImage(image, sx, sy, w, h, 0, 0, w, h);
+    g.globalCompositeOperation = 'source-atop';
+    const from = area.x + progress * (area.width + area.height) - area.height;
+    const sweep = g.createLinearGradient(from, area.y, from + 44, area.y + 44);
+    sweep.addColorStop(0, 'rgba(33,215,137,0)');
+    sweep.addColorStop(0.25, 'rgba(33,215,137,0.6)');
+    sweep.addColorStop(0.5, 'rgba(0,154,229,0.65)');
+    sweep.addColorStop(0.75, 'rgba(237,53,140,0.6)');
+    sweep.addColorStop(1, 'rgba(237,53,140,0)');
+    g.fillStyle = sweep;
+    g.fillRect(0, 0, w, h);
+    return canvas;
   }
 
   private drawShield(ctx: CanvasRenderingContext2D, art: CharacterArt, pose: Pose): void {
@@ -294,6 +329,15 @@ export class Sprites {
       return;
     }
     const art = this.art[owner];
+    const projectile = this.characters()[owner].ult.projectile;
+    if (e.kind === projectile?.puddle?.entityKind) {
+      drawPuddle(ctx, e, projectile.puddle.durationFrames, now);
+      return;
+    }
+    if (art?.manifest.ultFx?.kind === 'leak' && e.kind === projectile?.entityKind) {
+      this.drawFlyingDrop(ctx, art, e, bottom - e.h / 2, direction);
+      return;
+    }
     const def = art?.manifest.entities?.[e.kind];
     const images = art && def && strip(art, def);
     if (!def || !images) {
@@ -357,6 +401,30 @@ export class Sprites {
     }
     ctx.fillStyle = 'rgba(255,255,255,0.7)';
     ctx.fillRect(e.x + (direction * e.w) / 2 - 8, top + ((now / 1.5) % Math.max(1, height)), 8, 40);
+    ctx.restore();
+  }
+
+  /** The thrown chrome drop with its motion lines, at the art's own proportions. */
+  private drawFlyingDrop(
+    ctx: CanvasRenderingContext2D, art: CharacterArt, e: EntitySnapshot, y: number, direction: 1 | -1,
+  ): void {
+    const fx = art.manifest.ultFx!;
+    const images = strip(art, fx);
+    if (!images) return;
+    const { scale } = art.manifest;
+    const w = fx.frameWidth * scale;
+    const h = fx.frameHeight * scale;
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = 'rgba(232,246,255,0.5)';
+    for (let i = 1; i < 6; i++) {
+      ctx.fillRect(e.x - direction * (w / 2 + i * 24) - 8, y + (((i * 3) % 7) - 3) * scale, 16, scale);
+    }
+    ctx.drawImage(
+      direction < 0 && images.left ? images.left : images.right,
+      (Math.floor(e.age / 4) % fx.frames) * fx.frameWidth, 0, fx.frameWidth, fx.frameHeight,
+      e.x - w / 2, y - h / 2, w, h,
+    );
     ctx.restore();
   }
 

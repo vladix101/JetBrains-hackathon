@@ -123,6 +123,7 @@ class Match(
         Physics.separate(a, b, globals)
         Physics.updateFacing(a, b)
         Physics.updateFacing(b, a)
+        stepIntoPuddles()
 
         // 9. KO and timer.
         checkRoundEnd()
@@ -151,6 +152,7 @@ class Match(
 
         // 4. Entities.
         entityList.forEach { it.advance() }
+        landLeakingProjectiles()
         entityList.removeAll { it.expired }
         for ((caster, ult) in spawns) {
             val target = startX[2 - caster.slot]
@@ -176,6 +178,33 @@ class Match(
             }
         }
         entityList.removeAll { it.expired }
+    }
+
+    /** A leaking projectile that missed lands at the end of its range, or against a wall. */
+    private fun landLeakingProjectiles() {
+        val missed = entityList.filterIsInstance<Entity.Projectile>().filter {
+            it.ult.projectile.puddle != null && !it.hasHit &&
+                (it.expired || it.x <= globals.arena.minX || it.x >= globals.arena.maxX)
+        }
+        for (drop in missed) {
+            val x = drop.x.coerceIn(globals.arena.minX, globals.arena.maxX)
+            // One puddle per player: a new miss replaces the old one.
+            entityList.removeAll { it === drop || it is Entity.Puddle && it.owner == drop.owner }
+            entityList += Entity.Puddle(
+                nextEntityId++, drop.owner, drop.ult, drop.ult.projectile.puddle!!, x, drop.direction,
+            )
+        }
+    }
+
+    /** Whoever stands in the opponent's puddle starts bleeding, unless they already are. */
+    private fun stepIntoPuddles() {
+        for (puddle in entityList.filterIsInstance<Entity.Puddle>()) {
+            val victim = fighter(3 - puddle.owner)
+            val status = puddle.ult.status ?: continue
+            if (victim.hp <= 0 || !puddle.covers(victim) || victim.statuses.has(status.name)) continue
+            victim.statuses.apply(status)
+            events += GameEvent(EventType.status_on, slot = victim.slot, status = status.name)
+        }
     }
 
     private fun checkRoundEnd() {

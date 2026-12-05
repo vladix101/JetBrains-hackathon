@@ -31,6 +31,8 @@ export interface CharacterDef {
       width: number;
       height: number;
       bottom: number;
+      /** Left on the floor by a miss. */
+      puddle?: { entityKind: string; durationFrames: number };
     };
   };
 }

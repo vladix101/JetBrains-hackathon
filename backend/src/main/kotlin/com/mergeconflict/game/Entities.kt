@@ -1,8 +1,10 @@
 package com.mergeconflict.game
 
+import com.mergeconflict.data.PuddleDef
 import com.mergeconflict.data.UltDef
+import kotlin.math.abs
 
-/** A projectile or a delayed strike. It lives on even if its caster is interrupted. */
+/** A projectile, a puddle or a delayed strike. It lives on even if its caster is interrupted. */
 sealed class Entity(val id: Int, val owner: Int) {
     var age = 0
     var x = 0.0
@@ -49,6 +51,26 @@ sealed class Entity(val id: Int, val owner: Int) {
             super.advance()
             x += direction * def.speed
         }
+    }
+
+    /** Left where a leaking projectile missed. It never hits; stepping into it applies the ult status. */
+    class Puddle(
+        id: Int, owner: Int, override val ult: UltDef.Projectile, private val def: PuddleDef,
+        atX: Double, override val direction: Int,
+    ) : Entity(id, owner) {
+        init {
+            x = atX
+        }
+
+        override val kind get() = def.entityKind
+        override val bottom get() = 0.0
+        override val width get() = def.width
+        override val height get() = def.height
+        override val expired get() = age >= def.durationFrames
+        override val dangerous get() = false
+
+        /** Whether the fighter stands in it; jumping over it is safe. */
+        fun covers(f: Fighter) = f.grounded && abs(f.x - x) <= width / 2
     }
 
     class Strike(id: Int, owner: Int, override val ult: UltDef.DelayedStrike, targetX: Double, override val direction: Int) :

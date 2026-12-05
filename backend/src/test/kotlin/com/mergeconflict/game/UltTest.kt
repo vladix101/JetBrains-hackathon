@@ -4,13 +4,41 @@ import com.mergeconflict.data.CharacterId.CLION
 import com.mergeconflict.data.CharacterId.INTELLIJ
 import com.mergeconflict.data.CharacterId.PYCHARM
 import com.mergeconflict.data.CharacterId.WEBSTORM
+import com.mergeconflict.data.HitboxDef
 import com.mergeconflict.data.StatusName
+import com.mergeconflict.data.UltDef
+import com.mergeconflict.testData
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class UltTest {
+    /** No character in the data dashes, so the kind is tested with this one. */
+    private fun dashFight(): Match {
+        val clion = testData.character(CLION)
+        val leak = clion.ult
+        val dash = UltDef.Dash(
+            id = "dash", name = "Dash", startup = 6, dashFrames = 14, dashSpeed = 34.0, recovery = 22,
+            hitbox = HitboxDef(0.0, 0.0, 180.0, 140.0), damage = 35, blockable = true, status = leak.status,
+            hitstun = 16, blockstun = 10, pushbackHit = 80.0, pushbackBlock = 50.0,
+        )
+        val match = Match(testData.globals, clion.copy(ult = dash), testData.character(PYCHARM))
+        match.skipIntro()
+        return match
+    }
+
+    /** CLion throws a drop at PyCharm from the given positions. */
+    private fun throwDrop(x1: Double, x2: Double): Match {
+        val m = fight(CLION, PYCHARM)
+        m.place(x1, x2)
+        m.chargeUlt(1)
+        m.tap(1, ULT)
+        return m
+    }
+
+    private val Match.puddle get() = entities.single { it.kind == "leak_puddle" }
+
     @Test
     fun `ult needs a full meter and empties it`() {
         val m = fight()
@@ -27,7 +55,7 @@ class UltTest {
 
     @Test
     fun `dash travels, hits once and leaves a leak`() {
-        val m = fight(CLION, PYCHARM)
+        val m = dashFight()
         m.place(500.0, 900.0)
         m.chargeUlt(1)
         val events = m.tap(1, ULT) + m.run(60)
@@ -38,7 +66,7 @@ class UltTest {
 
     @Test
     fun `a blocked dash only chips`() {
-        val m = fight(CLION, PYCHARM)
+        val m = dashFight()
         m.place(700.0, 900.0)
         m.setInput(2, DOWN)
         m.step()
@@ -50,7 +78,7 @@ class UltTest {
 
     @Test
     fun `a whiffed dash keeps its full recovery`() {
-        val m = fight(CLION, PYCHARM)
+        val m = dashFight()
         m.place(1500.0, 200.0)
         m.p1.facing = 1
         m.chargeUlt(1)
@@ -86,6 +114,95 @@ class UltTest {
         val events = m.run(200)
         assertEquals(2, events.of(EventType.ko).single().slot)
         assertEquals(listOf(1, 0), m.roundWins)
+    }
+
+    @Test
+    fun `memory leak drop hits at range and the target bleeds`() {
+        val m = throwDrop(500.0, 1100.0)
+        m.run(14)
+        assertEquals("leak_drop", m.entities.single().kind)
+        val events = m.run(30)
+        assertEquals(35, events.of(EventType.hit).single().dmg)
+        assertEquals(StatusName.LEAK, events.of(EventType.status_on).single().status)
+        assertTrue(m.entities.isEmpty(), "a drop that hit leaves no puddle")
+        assertEquals(500.0, m.p1.x, "the caster stays put")
+    }
+
+    @Test
+    fun `a blocked drop leaves no puddle`() {
+        val m = throwDrop(500.0, 900.0)
+        m.setInput(2, DOWN)
+        val events = m.run(60)
+        assertEquals(5, events.of(EventType.block).single().dmg)
+        assertTrue(m.p2.statuses.names.isEmpty())
+        assertTrue(m.entities.isEmpty())
+    }
+
+    @Test
+    fun `a drop that runs out of range leaves a puddle`() {
+        val m = throwDrop(200.0, 1700.0)
+        m.run(60)
+        assertEquals(200.0 + 80 + 55 + 34 * 24, m.puddle.x)
+        assertEquals(750, m.p2.hp)
+    }
+
+    @Test
+    fun `a drop that reaches the wall lands there`() {
+        val m = throwDrop(1500.0, 200.0)
+        m.p1.facing = 1
+        m.run(60)
+        assertEquals(testData.globals.arena.maxX, m.puddle.x)
+    }
+
+    @Test
+    fun `walking into the puddle starts the bleed once`() {
+        val m = throwDrop(200.0, 1500.0)
+        m.run(60)
+        assertTrue(m.p2.statuses.names.isEmpty())
+        m.setInput(2, LEFT)
+        val events = m.run(60)
+        m.setInput(2, 0)
+        assertTrue(m.p2.x < m.puddle.x + 110)
+        assertEquals(StatusName.LEAK, events.of(EventType.status_on).single().status)
+        val after = m.run(500)
+        assertEquals(750 - 80, m.p2.hp)
+        assertTrue(after.of(EventType.status_on).isEmpty())
+    }
+
+    @Test
+    fun `jumping over the puddle and the caster standing in it are safe`() {
+        val m = throwDrop(200.0, 1500.0)
+        m.run(60)
+        val at = m.puddle.x
+        m.p1.x = at
+        m.p2.x = at + 130
+        m.setInput(2, UP or LEFT)
+        m.step()
+        m.setInput(2, 0)
+        val events = m.run(80)
+        assertTrue(m.p2.x < at - 110, "the jump should have crossed the puddle")
+        assertTrue(events.of(EventType.status_on).isEmpty())
+        assertTrue(m.p1.statuses.names.isEmpty())
+    }
+
+    @Test
+    fun `the puddle dries up`() {
+        val m = throwDrop(200.0, 1700.0)
+        m.run(60)
+        assertEquals("leak_puddle", m.entities.single().kind)
+        m.run(360)
+        assertTrue(m.entities.isEmpty())
+    }
+
+    @Test
+    fun `a second miss replaces the first puddle`() {
+        val m = throwDrop(200.0, 1700.0)
+        m.run(60)
+        val first = m.puddle.id
+        m.chargeUlt(1)
+        m.tap(1, ULT)
+        m.run(60)
+        assertTrue(m.puddle.id != first)
     }
 
     @Test

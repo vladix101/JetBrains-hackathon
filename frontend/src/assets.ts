@@ -28,6 +28,8 @@ export interface Manifest {
   defeatPopup?: { file: string; frame: number; offsetY: number };
   /** The neck sways during the ult. `top` and `neck` are rows of the frame. */
   sway?: { top: number; neck: number; amplitude: number };
+  /** A chrome reflection sweeps this part of the frame while idle and during the ult. */
+  shine?: { x: number; y: number; width: number; height: number };
   /** Choreographed ult effects, in render/ults/. */
   ultFx?: UltFx;
   /** Shown over whoever suffers the status this character inflicts. */
@@ -37,6 +39,7 @@ export interface Manifest {
 export type UltFx = Omit<FxStrip, 'frameMs'> &
   (
     | { kind: 'snake_charm' }
+    | { kind: 'leak' }
     | { kind: 'storm'; glow?: { file: string; x: number; y: number }; hand: { x: number; y: number } }
   );
 

@@ -2,6 +2,7 @@
 
 import type { CharacterId, FighterState, Slot } from '@merge-conflict/shared/constants';
 import type { EntitySnapshot, FighterSnapshot, SnapMessage } from '@merge-conflict/shared/protocol';
+import { dripColor, drawDrop } from '../render/drop';
 import { HURTBOX, isMirrorTint, type Pose } from '../render/fighters';
 import { drawHud, swirl } from '../render/hud';
 import { createUltEffect, type UltEffect } from '../render/ults';
@@ -81,7 +82,9 @@ export class FightScene implements Scene {
       if (ids.has(id)) continue;
       this.entities.delete(id);
       // Strikes announce themselves long before; projectiles vanish the moment they hit.
-      if (seen.e.armedIn === undefined) this.ghosts.push({ ...seen, at: now });
+      // Leaking drops and their puddles have their own ending.
+      const { projectile } = this.context.characters()[seen.owner].ult;
+      if (seen.e.armedIn === undefined && !projectile?.puddle) this.ghosts.push({ ...seen, at: now });
     }
     for (const f of snap.f) this.trackSpawn(f, snap, now);
 
@@ -140,7 +143,7 @@ export class FightScene implements Scene {
       return;
     }
     const { startup, projectile } = this.context.characters()[f.char].ult;
-    if (!projectile || f.sf < startup || this.spawned.has(f.slot)) return;
+    if (!projectile || projectile.puddle || f.sf < startup || this.spawned.has(f.slot)) return;
     this.spawned.add(f.slot);
     if (snap.ent.some((e) => e.owner === f.slot)) return;
     this.ghosts.push({
@@ -190,6 +193,15 @@ export class FightScene implements Scene {
 
     ctx.save();
     ctx.translate(...this.vfx.offset(now));
+    // Whatever lies on the floor goes under the fighters, the rest over them.
+    const onFloor = (e: EntitySnapshot) => {
+      const owner = snap.f.find((f) => f.slot === e.owner)!.char;
+      return e.kind === characters()[owner].ult.projectile?.puddle?.entityKind;
+    };
+    const entities = [...this.entities.values()];
+    for (const { e, owner, direction } of entities.filter((x) => onFloor(x.e))) {
+      sprites.drawEntity(ctx, e, owner, direction, now);
+    }
     for (const { f, pose } of poses) {
       this.drawShadow(ctx, f);
       sprites.draw(ctx, f.char, pose);
@@ -197,7 +209,7 @@ export class FightScene implements Scene {
       sprites.drawUltGlow(ctx, f.char, pose, now);
       this.drawStatuses(ctx, f, now);
     }
-    for (const { e, owner, direction } of this.entities.values()) {
+    for (const { e, owner, direction } of entities.filter((x) => !onFloor(x.e))) {
       if (this.effects.some((effect) => effect.claims(e.id))) continue;
       sprites.drawEntity(ctx, e, owner, direction, now);
     }
@@ -244,10 +256,9 @@ export class FightScene implements Scene {
       swirl(ctx, f.x, head - 20, 34, now);
     }
     if (f.fx.includes('LEAK')) {
-      ctx.fillStyle = '#7fd4ff';
       for (let i = 0; i < 6; i++) {
         const t = (now / 700 + i / 6) % 1;
-        ctx.fillRect(f.x - f.face * (30 + i * 12), head + 90 + t * (HURTBOX.height - 90), 9, 15);
+        drawDrop(ctx, f.x + (i - 2.5) * 22, head + 90 + t * (HURTBOX.height - 120), dripColor(i), 3);
       }
     }
   }

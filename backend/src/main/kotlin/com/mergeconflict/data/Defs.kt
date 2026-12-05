@@ -92,10 +92,14 @@ data class StatusDef(
     val tickDamage: Int = 0, val tickEvery: Int = 0,
 )
 
+/** What a projectile leaves on the floor when it misses. */
+@Serializable
+data class PuddleDef(val entityKind: String, val width: Double, val height: Double, val durationFrames: Int)
+
 @Serializable
 data class ProjectileDef(
     val entityKind: String, val spawnOffsetX: Double, val speed: Double, val width: Double, val height: Double,
-    val bottom: Double, val lifetimeFrames: Int, val pierces: Boolean,
+    val bottom: Double, val lifetimeFrames: Int, val pierces: Boolean, val puddle: PuddleDef? = null,
 )
 
 @Serializable
@@ -312,6 +316,12 @@ object DataLoader {
             // The entity spawns at frame `startup`, so the ULT state must still be running then.
             check(u !is UltDef.Projectile && u !is UltDef.DelayedStrike || u.recovery > 0, f) {
                 "$who: recovery must be positive for ults that spawn something"
+            }
+            (u as? UltDef.Projectile)?.projectile?.puddle?.let { puddle ->
+                check(puddle.width > 0 && puddle.height > 0 && puddle.durationFrames > 0, f) {
+                    "$who: puddle needs a size and durationFrames > 0"
+                }
+                check(u.status != null, f) { "$who: a puddle applies the ult status, so the ult needs one" }
             }
             u.status?.let { s ->
                 check(s.durationFrames > 0, f) { "$who: status durationFrames must be positive" }

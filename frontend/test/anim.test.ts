@@ -6,7 +6,7 @@ import { frameIndex } from '../src/render/anim';
 const read = (path: string) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
 const manifestOf = (id: string) => read(`../public/assets/characters/${id}/manifest.json`) as Manifest;
 const characters = read('../../data/characters.json').characters as any[];
-const withArt = ['intellij', 'pycharm', 'webstorm'];
+const withArt = ['intellij', 'pycharm', 'webstorm', 'clion'];
 
 const at = (sf: number, sd: number) => ({ sf, sd, elapsed: 0 });
 
