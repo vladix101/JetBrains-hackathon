@@ -52,6 +52,8 @@ export type UltFx = Omit<FxStrip, 'frameMs'> &
   (
     | { kind: 'snake_charm' }
     | { kind: 'leak' }
+    /** `hand` is where the kunai leave from, in sprite pixels from the feet. */
+    | { kind: 'kunai'; hand: { x: number; y: number } }
     | { kind: 'storm'; glow?: { file: string; x: number; y: number }; hand: { x: number; y: number } }
   );
 

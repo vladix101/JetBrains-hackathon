@@ -103,6 +103,32 @@
       "passive": null,
       "defeat": { "error": "undefined is not a function", "traits": "fast, weak defense", "message": "Hit and run." },
       "victory": { "title": "Promise fulfilled", "message": "You never stood still long enough to get hit." }
+    },
+    {
+      "id": "goland", "name": "GoLand", "title": "Kunoichi", "language": "Go",
+      "tagline": "Quick ninja. Throws kunai.",
+      "ui": { "speed": 4, "power": 2, "defense": 2, "range": 3 },
+      "stats": { "hp": 700, "walkSpeed": 7.5, "damageTakenMultiplier": 1.0 },
+      "punch": { "damage": 24, "startup": 5, "active": 3, "recovery": 11, "whiffExtraRecovery": 0,
+                 "hitbox": { "offsetX": 60, "offsetY": 120, "width": 170, "height": 90 },
+                 "hitstun": 12, "blockstun": 8, "pushbackHit": 20, "pushbackBlock": 40 },
+      "combo": [
+        { "damage": 22, "startup": 6, "active": 4, "recovery": 12, "whiffExtraRecovery": 0,
+          "hitbox": { "offsetX": 60, "offsetY": 110, "width": 190, "height": 90 },
+          "hitstun": 15, "blockstun": 8, "pushbackHit": 20, "pushbackBlock": 40 },
+        { "damage": 38, "startup": 9, "active": 5, "recovery": 20, "whiffExtraRecovery": 0,
+          "hitbox": { "offsetX": 60, "offsetY": 90, "width": 380, "height": 120 },
+          "hitstun": 24, "blockstun": 12, "pushbackHit": 140, "pushbackBlock": 60 }
+      ],
+      "ult": { "id": "kunai_barrage", "name": "Kunai Barrage", "kind": "projectile",
+               "startup": 24, "recovery": 35,
+               "projectile": { "entityKind": "kunai", "spawnOffsetX": 40, "speed": 24, "width": 120, "height": 50, "bottom": 200, "lifetimeFrames": 60, "pierces": false,
+                               "volley": [ { "delayFrames": 0, "rise": 2.4 }, { "delayFrames": 7, "rise": -0.5 }, { "delayFrames": 14, "rise": -3.4 } ] },
+               "damage": 45, "blockable": true,
+               "hitstun": 16, "blockstun": 10, "pushbackHit": 30, "pushbackBlock": 30 },
+      "passive": null,
+      "defeat": { "error": "all goroutines are asleep - deadlock!", "traits": "nimble, light hits", "message": "Stay mobile and finish the combo." },
+      "victory": { "title": "go build ✓ 0.3s", "message": "In and out before they could react." }
     }
   ]
 }

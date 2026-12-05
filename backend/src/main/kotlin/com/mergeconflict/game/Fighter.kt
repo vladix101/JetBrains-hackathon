@@ -3,6 +3,7 @@ package com.mergeconflict.game
 import com.mergeconflict.data.CharacterDef
 import com.mergeconflict.data.Globals
 import com.mergeconflict.data.PunchDef
+import com.mergeconflict.data.ShotDef
 import com.mergeconflict.data.StatusName
 import com.mergeconflict.data.UltDef
 import kotlinx.serialization.Serializable
@@ -12,7 +13,7 @@ enum class FighterState { IDLE, WALK, BACK, BLOCK, JUMP, PUNCH, ULT, HITSTUN, BL
 
 /** Something a fighter's state machine wants the match to do. */
 sealed interface FighterAction {
-    data class SpawnEntity(val ult: UltDef) : FighterAction
+    data class SpawnEntity(val ult: UltDef, val shot: ShotDef? = null, val volley: Volley? = null) : FighterAction
     data object UltStarted : FighterAction
 }
 
@@ -54,6 +55,9 @@ class Fighter(val slot: Int, val def: CharacterDef, private val globals: Globals
     /** Whether the current punch hit without being blocked. */
     private var stepLanded = false
     private var punchQueued = false
+
+    /** The volley of the ult being cast, if it throws one. */
+    private var volley = Volley()
 
     val currentPunch: PunchDef get() = punches[comboStep]
 
@@ -213,6 +217,7 @@ class Fighter(val slot: Int, val def: CharacterDef, private val globals: Globals
             input.consumeUlt()
             meter = 0.0
             enter(FighterState.ULT, def.ult.totalFrames)
+            volley = Volley()
             actions += FighterAction.UltStarted
             ultFrame(actions)
             return
@@ -286,7 +291,17 @@ class Fighter(val slot: Int, val def: CharacterDef, private val globals: Globals
                 x += facing * ult.dashSpeed
             }
 
-            is UltDef.Projectile -> if (stateFrame == ult.startup) actions += FighterAction.SpawnEntity(ult)
+            is UltDef.Projectile -> {
+                val shots = ult.projectile.volley
+                if (shots == null) {
+                    if (stateFrame == ult.startup) actions += FighterAction.SpawnEntity(ult)
+                } else {
+                    // Whoever is interrupted never throws the rest.
+                    for (shot in shots.filter { stateFrame == ult.startup + it.delayFrames }) {
+                        actions += FighterAction.SpawnEntity(ult, shot, volley)
+                    }
+                }
+            }
             is UltDef.DelayedStrike -> if (stateFrame == ult.startup) actions += FighterAction.SpawnEntity(ult)
             is UltDef.Cone -> Unit
         }

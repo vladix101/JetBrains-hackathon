@@ -6,6 +6,7 @@ import type { FighterSnapshot, SnapMessage } from '@merge-conflict/shared/protoc
 import type { SceneContext } from '../../scenes/scene';
 import type { Pose } from '../fighters';
 import type { Vfx } from '../vfx';
+import { KunaiBarrage } from './kunai';
 import { Leak } from './leak';
 import { SnakeCharm } from './snakeCharm';
 import { Storm } from './storm';
@@ -34,6 +35,8 @@ export function createUltEffect(context: SceneContext, f: FighterSnapshot, now: 
       return new Storm(art, fx, f.slot, now);
     case 'leak':
       return new Leak(art, def, f.slot, now);
+    case 'kunai':
+      return new KunaiBarrage(art, fx, def, f.slot, now);
   }
 }
 

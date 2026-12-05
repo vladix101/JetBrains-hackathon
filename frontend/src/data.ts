@@ -43,6 +43,8 @@ export interface CharacterDef {
       bottom: number;
       /** Left on the floor by a miss. */
       puddle?: { entityKind: string; durationFrames: number };
+      /** Several projectiles from one cast. */
+      volley?: { delayFrames: number; rise: number }[];
     };
   };
 }

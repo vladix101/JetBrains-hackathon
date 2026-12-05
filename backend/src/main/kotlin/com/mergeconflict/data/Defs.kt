@@ -15,7 +15,8 @@ enum class CharacterId {
     @SerialName("intellij") INTELLIJ,
     @SerialName("pycharm") PYCHARM,
     @SerialName("webstorm") WEBSTORM,
-    @SerialName("clion") CLION;
+    @SerialName("clion") CLION,
+    @SerialName("goland") GOLAND;
 
     /** The name used on the wire and in JSON. */
     val wire: String get() = name.lowercase()
@@ -120,10 +121,16 @@ data class StatusDef(
 @Serializable
 data class PuddleDef(val entityKind: String, val width: Double, val height: Double, val durationFrames: Int)
 
+/** One throw of a volley: when it leaves, counted from `startup`, and how far it climbs each tick. */
+@Serializable
+data class ShotDef(val delayFrames: Int, val rise: Double = 0.0)
+
 @Serializable
 data class ProjectileDef(
     val entityKind: String, val spawnOffsetX: Double, val speed: Double, val width: Double, val height: Double,
     val bottom: Double, val lifetimeFrames: Int, val pierces: Boolean, val puddle: PuddleDef? = null,
+    /** Several projectiles from one cast, each hitting on its own; null for the usual single one. */
+    val volley: List<ShotDef>? = null,
 )
 
 @Serializable
@@ -353,6 +360,13 @@ object DataLoader {
             // The entity spawns at frame `startup`, so the ULT state must still be running then.
             check(u !is UltDef.Projectile && u !is UltDef.DelayedStrike || u.recovery > 0, f) {
                 "$who: recovery must be positive for ults that spawn something"
+            }
+            (u as? UltDef.Projectile)?.projectile?.volley?.let { shots ->
+                // Each shot spawns during the ULT state, which ends `recovery` frames after `startup`.
+                check(shots.isNotEmpty() && shots.all { it.delayFrames in 0 until u.recovery }, f) {
+                    "$who: a volley needs shots with delayFrames from 0 to below recovery"
+                }
+                check(u.projectile.puddle == null, f) { "$who: a volley cannot leave puddles" }
             }
             (u as? UltDef.Projectile)?.projectile?.puddle?.let { puddle ->
                 check(puddle.width > 0 && puddle.height > 0 && puddle.durationFrames > 0, f) {

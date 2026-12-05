@@ -6,7 +6,7 @@ import { frameIndex } from '../src/render/anim';
 const read = (path: string) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
 const manifestOf = (id: string) => read(`../public/assets/characters/${id}/manifest.json`) as Manifest;
 const characters = read('../../data/characters.json').characters as any[];
-const withArt = ['intellij', 'pycharm', 'webstorm', 'clion'];
+const withArt = ['intellij', 'pycharm', 'webstorm', 'clion', 'goland'];
 
 const at = (sf: number, sd: number) => ({ sf, sd, elapsed: 0 });
 
@@ -53,6 +53,6 @@ describe.each(withArt)('%s manifest', (id) => {
     const ult = (sf: number) => frameIndex(manifest.states.ULT!, { ...at(sf, sd), startup, active });
     expect(ult(startup - 1)).toBeLessThan(cast);
     expect(ult(startup)).toBe(cast);
-    expect(ult(sd - 1)).toBe(5);
+    expect(ult(sd - 1)).toBe(id === 'goland' ? 7 : 5);
   });
 });

@@ -1,8 +1,14 @@
 package com.mergeconflict.game
 
 import com.mergeconflict.data.PuddleDef
+import com.mergeconflict.data.ShotDef
 import com.mergeconflict.data.UltDef
 import kotlin.math.abs
+
+/** Shared by the shots of one volley, so that the later ones know an earlier one got through. */
+class Volley {
+    var landed = false
+}
 
 /** A projectile, a puddle or a delayed strike. It lives on even if its caster is interrupted. */
 sealed class Entity(val id: Int, val owner: Int) {
@@ -32,8 +38,10 @@ sealed class Entity(val id: Int, val owner: Int) {
 
     fun activeBox(): Box? = if (!hasHit && !expired && dangerous) box else null
 
-    class Projectile(id: Int, owner: Int, override val ult: UltDef.Projectile, casterX: Double, override val direction: Int) :
-        Entity(id, owner) {
+    class Projectile(
+        id: Int, owner: Int, override val ult: UltDef.Projectile, casterX: Double, override val direction: Int,
+        private val shot: ShotDef? = null, val volley: Volley? = null,
+    ) : Entity(id, owner) {
         private val def = ult.projectile
 
         init {
@@ -42,7 +50,7 @@ sealed class Entity(val id: Int, val owner: Int) {
         }
 
         override val kind get() = def.entityKind
-        override val bottom get() = def.bottom
+        override val bottom get() = def.bottom + (shot?.rise ?: 0.0) * age
         override val width get() = def.width
         override val height get() = def.height
         override val expired get() = age >= def.lifetimeFrames || (hasHit && !def.pierces)

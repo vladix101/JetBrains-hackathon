@@ -24,6 +24,8 @@ interface Seen {
   e: EntitySnapshot;
   owner: CharacterId;
   direction: 1 | -1;
+  /** Downwards angle of its flight, for projectiles that climb or fall. */
+  tilt?: number;
 }
 
 /** An entity the server no longer has, still fading out. */
@@ -103,9 +105,10 @@ export class FightScene implements Scene {
       if (ids.has(id)) continue;
       this.entities.delete(id);
       // Strikes announce themselves long before; projectiles vanish the moment they hit.
-      // Leaking drops and their puddles have their own ending.
+      // Leaking drops and their puddles have their own ending, and a volley's kunai just vanish.
       const { projectile } = this.context.characters()[seen.owner].ult;
-      if (seen.e.armedIn === undefined && !projectile?.puddle) this.ghosts.push({ ...seen, at: now });
+      const lingers = seen.e.armedIn === undefined && !projectile?.puddle && !projectile?.volley;
+      if (lingers) this.ghosts.push({ ...seen, at: now });
     }
     for (const f of snap.f) this.trackSpawn(f, snap, now);
 
@@ -155,8 +158,12 @@ export class FightScene implements Scene {
     const seen = this.entities.get(e.id);
     const owner = snap.f.find((f) => f.slot === e.owner)!;
     let direction = seen?.direction ?? owner.face;
-    if (seen && e.x !== seen.e.x) direction = e.x > seen.e.x ? 1 : -1;
-    this.entities.set(e.id, { e, owner: owner.char, direction });
+    let tilt = seen?.tilt;
+    if (seen && e.x !== seen.e.x) {
+      direction = e.x > seen.e.x ? 1 : -1;
+      tilt = Math.atan2(seen.e.y - e.y, Math.abs(e.x - seen.e.x));
+    }
+    this.entities.set(e.id, { e, owner: owner.char, direction, tilt });
   }
 
   /**
@@ -169,7 +176,7 @@ export class FightScene implements Scene {
       return;
     }
     const { startup, projectile } = this.context.characters()[f.char].ult;
-    if (!projectile || projectile.puddle || f.sf < startup || this.spawned.has(f.slot)) return;
+    if (!projectile || projectile.puddle || projectile.volley || f.sf < startup || this.spawned.has(f.slot)) return;
     this.spawned.add(f.slot);
     if (snap.ent.some((e) => e.owner === f.slot)) return;
     this.ghosts.push({
@@ -236,9 +243,9 @@ export class FightScene implements Scene {
       sprites.drawUltGlow(ctx, f.char, pose, now);
       this.drawStatuses(ctx, f, now);
     }
-    for (const { e, owner, direction } of entities.filter((x) => !onFloor(x.e))) {
+    for (const { e, owner, direction, tilt } of entities.filter((x) => !onFloor(x.e))) {
       if (this.effects.some((effect) => effect.claims(e.id))) continue;
-      sprites.drawEntity(ctx, e, owner, direction, now);
+      sprites.drawEntity(ctx, e, owner, direction, now, 1, tilt);
     }
     this.drawGhosts(ctx, now);
     this.comboEffects = this.comboEffects.filter((e) => !e.done(now));

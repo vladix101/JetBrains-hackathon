@@ -11,7 +11,7 @@ export const INPUT = {
   DOWN: 32,
 } as const;
 
-export const CHARACTER_IDS = ['intellij', 'pycharm', 'webstorm', 'clion'] as const;
+export const CHARACTER_IDS = ['intellij', 'pycharm', 'webstorm', 'clion', 'goland'] as const;
 export type CharacterId = (typeof CHARACTER_IDS)[number];
 
 export const ARENA_IDS = ['city', 'terminal', 'japan', 'mountains', 'motherboard', 'sakura'] as const;

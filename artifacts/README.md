@@ -25,6 +25,9 @@ is removed, nothing else is changed.
 | `webstorm-ult.html` | async / await | https://claude.ai/artifact/1bREYYTP4zpowMbVobB9iR |
 | `clion-character.html` | CLion sprites and combo | https://claude.ai/artifact/42RSmLs1DUoHNFMLaVnUqx |
 | `clion-ult.html` | Memory Leak, one variant; the second is still to come | https://claude.ai/artifact/HGZZGF1qsaWUF7GNQPaCmT |
+| `goland-character.html` | GoLand sprite and poses | https://claude.ai/artifact/FUgh2UwuD2yC27r27hvdwj |
+| `goland-combo.html` | GoLand combo | https://claude.ai/artifact/8ucKZcs5r7jPrCiaXAiDKm |
+| `goland-ult.html` | Kunai Barrage | https://claude.ai/artifact/YPL2JZJCAmYFB52THMw1FP |
 
 When a design changes, compare the new page with the copy here before replacing it, so the
 difference shows what to change in the game. Where the art goes is described in
@@ -35,3 +38,7 @@ into the display's assets; run it again after replacing one of those pages.
 
 The IntelliJ and PyCharm combo pages animate their sprites in code. `bake_combos.py` turns those
 poses into rows of the two sprite sheets; run it again after replacing either sheet.
+
+The GoLand pages hold one still sprite that they pose in code. `bake_goland.py` makes her sheets, guard,
+kunai, pop-up and portraits from `goland-character.html`, with the poses of all three pages copied into the
+script: after a page changes, carry the new numbers over and run it again. Her `manifest.json` is written by hand.

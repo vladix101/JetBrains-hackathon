@@ -30,7 +30,7 @@ Section numbers are shared across all spec files, so "Section 3" or "9.1" mean t
 | `you.status = QUEUED` | "You're #N in line" with live position; promoted → vibration + "You're up! You are Player N" and an `I'm here` button (see below) |
 | `you.status = IDLE` (kicked) | "Timed out. Scan the QR code again." |
 | LOBBY (slot held) | "You are P1 — waiting for challenger…" |
-| CHARACTER_SELECT | Carousel of the four characters with a `READY!` button (see 8.2.1). Shows the opponent's pick/lock state |
+| CHARACTER_SELECT | Carousel of the five characters with a `READY!` button (see 8.2.1). Shows the opponent's pick/lock state |
 | ARENA_SELECT | One card per arena and a `READY!` button (see 8.2.3). Shows the opponent's pick/lock state |
 | LOADING | `LOADING...`, the tip of the day and a progress bar (see 8.2.2), for `minMs` (7 s) |
 | FIGHT | The controller (8.3) |

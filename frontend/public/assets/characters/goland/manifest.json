@@ -1,0 +1,25 @@
+{
+  "frameWidth": 336,
+  "frameHeight": 160,
+  "anchor": {"x": 168, "y": 156},
+  "scale": 3,
+  "hudHead": "hud.png",
+  "sheet": {"right": "goland_sheet_right.png", "left": "goland_sheet_left.png"},
+  "states": {
+    "IDLE": {"row": 0, "frames": 8, "fps": 8, "loop": true},
+    "WALK": {"row": 1, "frames": 6, "fps": 10, "loop": true},
+    "BACK": {"row": 1, "frames": 6, "fps": 8, "loop": true, "reverse": true},
+    "BLOCK": {"row": 2, "frames": 2, "fps": 8, "loop": true},
+    "BLOCKSTUN": {"row": 2, "frames": 2, "fps": 0, "loop": false},
+    "PUNCH": {"row": 3, "frames": 6, "fps": 0, "loop": false, "segments": {"startup": [0, 1], "active": [2, 3], "recovery": [4, 5]}},
+    "PUNCH2": {"row": 4, "frames": 6, "fps": 0, "loop": false, "segments": {"startup": [0, 1], "active": [2, 3], "recovery": [4, 5]}},
+    "PUNCH3": {"row": 5, "frames": 8, "fps": 0, "loop": false, "segments": {"startup": [0, 1, 2], "active": [3, 4], "recovery": [5, 6, 7]}},
+    "ULT": {"row": 6, "frames": 8, "fps": 0, "loop": false, "segments": {"startup": [0, 1, 1, 2], "recovery": [3, 4, 3, 4, 3, 4, 5, 5, 6, 7]}},
+    "HITSTUN": {"row": 7, "frames": 3, "fps": 0, "loop": false},
+    "KO": {"row": 8, "frames": 6, "fps": 8, "loop": false},
+    "WIN": {"row": 9, "frames": 8, "fps": 6, "loop": true}
+  },
+  "shield": {"right": "fx/shield_right.png", "left": "fx/shield_left.png", "frameWidth": 20, "frameHeight": 82, "frames": 2, "frameMs": 120, "offsetX": 24, "offsetY": 95},
+  "defeatPopup": {"file": "fx/error_popup.png", "frame": 4, "offsetY": 90},
+  "ultFx": {"kind": "kunai", "right": "fx/kunai_right.png", "left": "fx/kunai_left.png", "frameWidth": 48, "frameHeight": 28, "frames": 2, "hand": {"x": 33, "y": 75}}
+}

@@ -136,7 +136,7 @@ class Match(
         // 3. Fighters. Positions are captured first so neither slot gets to see the other's move.
         val startX = fighters.map { it.x }
         val startY = fighters.map { it.y }
-        val spawns = mutableListOf<Pair<Fighter, UltDef>>()
+        val spawns = mutableListOf<Pair<Fighter, FighterAction.SpawnEntity>>()
         fighters.forEachIndexed { i, f ->
             val actions = mutableListOf<FighterAction>()
             f.advance(inputs[i], actions)
@@ -145,7 +145,7 @@ class Match(
                     is FighterAction.UltStarted ->
                         events += GameEvent(EventType.ult_start, slot = f.slot, char = f.def.id)
 
-                    is FighterAction.SpawnEntity -> spawns += f to action.ult
+                    is FighterAction.SpawnEntity -> spawns += f to action
                 }
             }
         }
@@ -157,10 +157,13 @@ class Match(
         entityList.forEach { it.advance() }
         landLeakingProjectiles()
         entityList.removeAll { it.expired }
-        for ((caster, ult) in spawns) {
+        for ((caster, spawn) in spawns) {
+            val ult = spawn.ult
             val target = startX[2 - caster.slot]
             entityList += when (ult) {
-                is UltDef.Projectile -> Entity.Projectile(nextEntityId++, caster.slot, ult, caster.x, caster.facing)
+                is UltDef.Projectile -> Entity.Projectile(
+                    nextEntityId++, caster.slot, ult, caster.x, caster.facing, spawn.shot, spawn.volley,
+                )
                 is UltDef.DelayedStrike -> Entity.Strike(nextEntityId++, caster.slot, ult, target, caster.facing)
                 else -> error("ult ${ult.id} does not spawn entities")
             }

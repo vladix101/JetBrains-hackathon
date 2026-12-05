@@ -7,6 +7,7 @@ import { comboHit, type Characters } from '../data';
 import { frameIndex, type StateDef } from './anim';
 import { drawPuddle } from './drop';
 import { swayOffset } from './sway';
+import { KUNAI_TINT } from './ults/kunai';
 import { COLOR, FLOOR_Y, HEIGHT, text, WIDTH } from './ui';
 
 /** `physics.hurtbox` of data/globals.json, which the API does not expose. */
@@ -17,6 +18,7 @@ export const CHARACTER_COLOR: Record<CharacterId, string> = {
   pycharm: '#21d789',
   webstorm: '#07c3f2',
   clion: '#af1df5',
+  goland: '#8f4fe6',
 };
 
 export interface Pose {
@@ -329,6 +331,8 @@ export class Sprites {
   drawEntity(
     ctx: CanvasRenderingContext2D, e: EntitySnapshot, owner: CharacterId, direction: 1 | -1, now: number,
     alpha = 1,
+    /** How far a climbing or falling projectile points down, in radians. */
+    tilt = 0,
   ): void {
     const bottom = FLOOR_Y - e.y;
     if (e.armedIn !== undefined) {
@@ -343,6 +347,10 @@ export class Sprites {
     }
     if (art?.manifest.ultFx?.kind === 'leak' && e.kind === projectile?.entityKind) {
       this.drawFlyingDrop(ctx, art, e, bottom - e.h / 2, direction);
+      return;
+    }
+    if (art?.manifest.ultFx?.kind === 'kunai' && e.kind === projectile?.entityKind) {
+      this.drawKunai(ctx, art, e, bottom - e.h / 2, direction, tilt, now);
       return;
     }
     const def = art?.manifest.entities?.[e.kind];
@@ -435,6 +443,36 @@ export class Sprites {
     ctx.restore();
   }
 
+  /** A thrown kunai along its flight, blinking, with a trail in one of her three colors. */
+  private drawKunai(
+    ctx: CanvasRenderingContext2D, art: CharacterArt, e: EntitySnapshot, y: number, direction: 1 | -1,
+    tilt: number, now: number,
+  ): void {
+    const fx = art.manifest.ultFx!;
+    const images = strip(art, fx);
+    if (!images) return;
+    const { scale } = art.manifest;
+    const w = fx.frameWidth * scale;
+    const h = fx.frameHeight * scale;
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.translate(Math.round(e.x), Math.round(y));
+    ctx.rotate(direction * tilt);
+    ctx.fillStyle = KUNAI_TINT[e.id % KUNAI_TINT.length]!;
+    // The trail is no longer than the way flown so far.
+    for (let i = 1; i <= Math.min(6, e.age); i++) {
+      ctx.globalAlpha = 0.5 - i * 0.07;
+      ctx.fillRect(-direction * (w / 4 + i * 19) - 2 * scale, -scale, 4 * scale, 3 * scale);
+    }
+    ctx.globalAlpha = 1;
+    ctx.drawImage(
+      direction < 0 && images.left ? images.left : images.right,
+      (Math.floor(now / 80) % fx.frames) * fx.frameWidth, 0, fx.frameWidth, fx.frameHeight,
+      -w / 2, -h / 2, w, h,
+    );
+    ctx.restore();
+  }
+
   /** Warning column while the marker arms, then the strike. */
   private drawStrike(
     ctx: CanvasRenderingContext2D, e: EntitySnapshot, bottom: number, owner: CharacterId, now: number,
@@ -499,9 +537,11 @@ export class Sprites {
     const bob = Math.sin(now / 250) * 1.5;
     ctx.save();
     ctx.imageSmoothingEnabled = false;
+    // Kept on the screen when the fighter lies against a wall.
+    const left = Math.max(8, Math.min(WIDTH - 8 - image.width * scale, pose.x - (image.width * scale) / 2));
     ctx.drawImage(
       image,
-      Math.round(pose.x - (image.width * scale) / 2),
+      Math.round(left),
       Math.round(pose.y - (popup.offsetY - 24 + rise * 24 - bob) * scale),
       image.width * scale, image.height * scale,
     );

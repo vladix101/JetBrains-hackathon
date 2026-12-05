@@ -2,7 +2,7 @@
 // From temp-assets/LoadingScene.ts. No DOM or canvas here.
 
 export const LOADING_PHASES = [
-  { label: 'INDEXING FIGHTERS', color: '#21d789', files: ['src/fighters/pycharm.py', 'src/fighters/intellij.kt', 'src/fighters/webstorm.ts', 'src/fighters/clion.cpp'] },
+  { label: 'INDEXING FIGHTERS', color: '#21d789', files: ['src/fighters/pycharm.py', 'src/fighters/intellij.kt', 'src/fighters/webstorm.ts', 'src/fighters/clion.cpp', 'src/fighters/goland.go'] },
   { label: 'WARMING UP THE JVM', color: '#fe315d', files: ['jvm/heap.bin', 'jvm/jit-cache', 'build/gradle.lock', 'jvm/coffee.class'] },
   { label: 'RESOLVING MERGE CONFLICTS', color: '#ffd23f', files: ['<<<<<<< HEAD', '=======', '>>>>>>> main', 'arena.ts (both modified)'] },
   { label: 'INSTALLING NODE_MODULES', color: '#07c3f2', files: ['node_modules/left-pad', 'node_modules/is-even', 'node_modules/is-odd', 'node_modules/.cache'] },

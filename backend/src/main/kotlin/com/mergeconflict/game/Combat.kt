@@ -70,7 +70,9 @@ object Combat {
             val attacker = fighters.first { it.slot == entity.owner }
             val defender = fighters.first { it.slot != entity.owner }
             val hurt = hurtbox(defender, g)
-            if (!defender.hittable || !box.overlaps(hurt)) continue
+            // A later shot of a volley also reaches whoever is still reeling from an earlier one.
+            val followUp = (entity as? Entity.Projectile)?.volley?.landed == true && defender.state != FighterState.KO
+            if (!(defender.hittable || followUp) || !box.overlaps(hurt)) continue
             val fromFront = entity.direction == -defender.facing
             hits += decide(
                 attacker, defender, entity.ult.attackSpec(), fromFront, entity.direction,
@@ -126,6 +128,7 @@ object Combat {
         } else {
             defender.enter(FighterState.HITSTUN, spec.hitstun)
             defender.vx = 0.0
+            (hit.entity as? Entity.Projectile)?.volley?.landed = true
             spec.status?.let { defender.statuses.apply(it) }
             hit.comboHits?.let { attacker.comboLanded(it) }
             if (hit.breaksGuard) {

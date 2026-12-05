@@ -62,14 +62,14 @@ export class ResultScene implements Scene {
       size: 28, color, align: 'right', maxWidth: 360,
     });
 
-    bevel(ctx, cx - 360, PANEL.y + 96, 720, 64, won ? COLOR.good : COLOR.bad);
-    text(ctx, won ? 'BUILD SUCCESSFUL' : 'BUILD FAILED', cx, PANEL.y + 129, { size: 42 });
-
     const pose: Pose = {
       x: cx, y: FEET_Y, face: slot === 1 ? 1 : -1, st: won ? 'WIN' : 'DEFEAT', sf: 0, sd: 0,
       elapsed: msToTicks(elapsedMs), tint: isMirrorTint(slot, p1, p2),
     };
     sprites.draw(ctx, id, pose);
+    // Over the fighter, so that a tall one passes behind it.
+    bevel(ctx, cx - 360, PANEL.y + 96, 720, 64, won ? COLOR.good : COLOR.bad);
+    text(ctx, won ? 'BUILD SUCCESSFUL' : 'BUILD FAILED', cx, PANEL.y + 129, { size: 42 });
     const from = sprites.popupFrame(id);
     if (!won && from !== null && sprites.frameOf(id, pose) >= from) {
       this.popupAt ??= now;

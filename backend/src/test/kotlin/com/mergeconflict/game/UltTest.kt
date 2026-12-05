@@ -1,6 +1,7 @@
 package com.mergeconflict.game
 
 import com.mergeconflict.data.CharacterId.CLION
+import com.mergeconflict.data.CharacterId.GOLAND
 import com.mergeconflict.data.CharacterId.INTELLIJ
 import com.mergeconflict.data.CharacterId.PYCHARM
 import com.mergeconflict.data.CharacterId.WEBSTORM
@@ -31,6 +32,15 @@ class UltTest {
     /** CLion throws a drop at PyCharm from the given positions. */
     private fun throwDrop(x1: Double, x2: Double): Match {
         val m = fight(CLION, PYCHARM)
+        m.place(x1, x2)
+        m.chargeUlt(1)
+        m.tap(1, ULT)
+        return m
+    }
+
+    /** GoLand starts her barrage at IntelliJ from the given positions. */
+    private fun throwKunai(x1: Double, x2: Double): Match {
+        val m = fight(GOLAND, INTELLIJ)
         m.place(x1, x2)
         m.chargeUlt(1)
         m.tap(1, ULT)
@@ -318,5 +328,49 @@ class UltTest {
         val events = m.run(90)
         assertTrue(events.of(EventType.hit).isEmpty())
         assertEquals(600, m.p2.hp)
+    }
+
+    @Test
+    fun `each kunai of the barrage hits on its own`() {
+        val m = throwKunai(600.0, 1000.0)
+        val events = m.run(120)
+        assertEquals(listOf(45, 45, 45), events.of(EventType.hit).map { it.dmg })
+        assertEquals(900 - 135, m.p2.hp)
+        assertTrue(m.entities.isEmpty())
+    }
+
+    @Test
+    fun `blocking stops every kunai but for chip damage`() {
+        val m = throwKunai(600.0, 1000.0)
+        m.setInput(2, DOWN)
+        val events = m.run(120)
+        assertEquals(3, events.of(EventType.block).size)
+        assertTrue(events.of(EventType.hit).isEmpty())
+    }
+
+    @Test
+    fun `an interrupted barrage throws no further kunai`() {
+        val m = fight(GOLAND, INTELLIJ)
+        m.place(600.0, 800.0)
+        m.chargeUlt(1)
+        m.tap(2, PUNCH)
+        m.tap(1, ULT)
+        val events = m.run(120)
+        assertEquals(listOf(1), events.of(EventType.hit).map { it.slot })
+        assertTrue(m.entities.isEmpty())
+        assertEquals(900, m.p2.hp)
+    }
+
+    @Test
+    fun `the kunai fan out, one climbing and one falling`() {
+        val m = throwKunai(150.0, 1800.0)
+        val bottoms = mutableMapOf<Int, MutableList<Double>>()
+        repeat(60) {
+            m.step()
+            for (e in m.entities) bottoms.getOrPut(e.id) { mutableListOf() } += e.bottom
+        }
+        val climbed = bottoms.values.map { it.last() - it.first() }
+        assertEquals(3, climbed.size)
+        assertTrue(climbed[0] > 0 && climbed[1] < 0 && climbed[2] < climbed[1], "$climbed")
     }
 }

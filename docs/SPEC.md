@@ -24,7 +24,7 @@ Tagline on screen: **MERGE CONFLICT — Resolve it with your fists**
 
 **Context.** JetBrains hackathon. The game must draw people to the JetBrains booth. Pitch: 5 min + 3 min Q&A. The demo is the pitch, so it must be robust and instantly understandable from 10 m away.
 
-**Core loop.** 1v1 fighting game. Four playable characters, one flat arena, 2D side view.
+**Core loop.** 1v1 fighting game. Five playable characters, one flat arena, 2D side view.
 
 **Flow.**
 1. Big screen shows the lobby with two QR codes (left = P1, right = P2).
@@ -34,9 +34,9 @@ Tagline on screen: **MERGE CONFLICT — Resolve it with your fists**
 5. Loading screen with tips (Clash-Royale style), then the fight (best of 3 rounds, ASSUMPTION).
 6. Result screen: `Build successful` / `Build failed`, a character-specific defeat error, a "why you lost" tip for the loser and a "why you won" one for the winner, and on the phones a funnel link to JetBrains (optional reward for the winner).
 
-**Characters (4, final):** IntelliJ IDEA, PyCharm, WebStorm, CLion.
+**Characters (5):** IntelliJ IDEA, PyCharm, WebStorm, CLion, GoLand.
 
-**Non-goals (v1).** Offline operation as a requirement (dropped; LAN mode is a bonus), accounts, persistence beyond a stats counter, native mobile apps, rollback netcode, more than 4 characters, platforms/stairs/multi-level arenas, bots (stretch goal only).
+**Non-goals (v1).** Offline operation as a requirement (dropped; LAN mode is a bonus), accounts, persistence beyond a stats counter, native mobile apps, rollback netcode, more than 5 characters, platforms/stairs/multi-level arenas, bots (stretch goal only).
 
 **Deployment model.** Everything runs on one laptop. The laptop is connected by HDMI to a TV/monitor and runs a browser (kiosk/fullscreen) showing the display page. Phones reach the laptop either through a public HTTPS tunnel (primary: `cloudflared tunnel --url http://localhost:8080`) or through the LAN / laptop hotspot (fallback). The code must not care which; see Section 9.
 
@@ -126,7 +126,7 @@ All messages are JSON objects with a string discriminator field `t`. Unknown fie
 ```
 INPUT BITS:  LEFT=1  RIGHT=2  UP=4  PUNCH=8  ULT=16  DOWN=32
 Phase:       LOBBY | CHARACTER_SELECT | ARENA_SELECT | LOADING | FIGHT | RESULT
-CharacterId: "intellij" | "pycharm" | "webstorm" | "clion"
+CharacterId: "intellij" | "pycharm" | "webstorm" | "clion" | "goland"
 ArenaId:     "city" | "terminal" | "japan" | "mountains" | "motherboard" | "sakura"
 FighterState:IDLE | WALK | BACK (backward walk) | BLOCK | JUMP | PUNCH | ULT | HITSTUN | BLOCKSTUN | KO | WIN
 Status:      REVERSED | LEAK | WARMUP | GUARD_BROKEN
@@ -498,6 +498,10 @@ Ult kinds (all four must be implemented as data-driven kinds, not per-character 
 
 **Puddle** (CLion). A projectile with a `puddle` that reaches the end of its `lifetimeFrames`, or the arena's `minX`/`maxX`, without having touched the opponent lands there as an entity on the floor, `width` wide, for `durationFrames`. It deals no hit. The opponent (never the caster) gets the ult's `status` when their center is in it while they are on the floor, unless they already have that status; it is not blockable, and jumping over it is safe. A player has at most one puddle: a new miss replaces it. A drop that is blocked is used up and leaves nothing. Puddles are removed at the end of a round.
 
+**Volley** (GoLand). A projectile with a `volley` spawns once per entry: `delayFrames` after `startup` (below `recovery`), climbing `rise` units per tick (negative falls). Each shot is its own entity with its own hit, with the ult's `damage`, `hitstun` and the rest. Once a shot of a volley has hit cleanly, the later ones of the same volley also reach the opponent during that hitstun and the grace after it. A caster interrupted before a shot never throws it. A volley cannot have a puddle.
+
+GoLand (first values, to be tuned): 700 HP, walk speed 7.5, no damage modifier; punch and combo 24 / 22 / 38 damage, the third a dash with 380 reach; **Kunai Barrage** is three kunai of 45 damage each, blockable, 7 frames apart in a fan (`rise` 2.4, -0.5, -3.4), so from far away the climbing one can pass overhead. The exact numbers are in `data/characters.json`.
+
 No character uses `dash` at the moment; the kind stays implemented and tested.
 
 ### 5.3 `data/tips.json`
@@ -588,7 +592,7 @@ Fallback (LAN mode): laptop hotspot or a travel router, open `http://<laptop-ip>
 **M4 — Full flow and HUD.** Character select (stat bars, lock-in), loading with tips, round banners, fight HUD (portraits, health and ult bars, `Low memory`), result screen (`Build successful/failed`, defeat panel, funnel button, reward code), phones' screens from 8.2.
 *Accept:* a complete cycle LOBBY → RESULT → LOBBY runs repeatedly without restart; stats endpoint increments.
 
-**M5 — Four characters.** All punches, ults (the four kinds), passive WARMUP, statuses REVERSED/LEAK with their HUD/phone effects, per-character defeat data.
+**M5 — The characters.** All punches, ults (the four kinds), passive WARMUP, statuses REVERSED/LEAK with their HUD/phone effects, per-character defeat data.
 *Accept:* per-ult unit tests pass; each ult is playable and visibly distinct even with placeholders.
 
 **M6 — Art, animation, audio.** Asset contract of 7.4, fallbacks verified, parallax arena, VFX, sound, hue-shifted mirror matches, defeat animations.
