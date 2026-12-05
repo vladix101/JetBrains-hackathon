@@ -122,7 +122,7 @@ class GameStateTest {
         val (a, b) = startSelect()
         a.pick(CharacterId.CLION)
         b.pick(p2)
-        pass(timing.afterLockMs)
+        pass(timing.versusMs)
         assertEquals(Phase.ARENA_SELECT, display.phase.phase)
         return a to b
     }
@@ -252,7 +252,22 @@ class GameStateTest {
         assertNull(select.slots[1].characterId)
 
         b.pick(CharacterId.PYCHARM)
-        pass(timing.afterLockMs)
+        pass(timing.versusMs)
+        assertEquals(Phase.ARENA_SELECT, display.phase.phase)
+    }
+
+    @Test
+    fun `both characters stay revealed before arena select`() {
+        val (a, b) = startSelect()
+        a.pick(CharacterId.CLION)
+        b.pick(CharacterId.PYCHARM)
+        // Locked is final once both are in.
+        a.say(ControllerMessage.Lock(false))
+        pass(timing.versusMs - 1)
+        val select = display.phase as SelectPhase
+        assertEquals(listOf(CharacterId.CLION, CharacterId.PYCHARM), select.slots.map { it.characterId })
+        assertEquals(listOf(true, true), select.slots.map { it.locked })
+        pass(1)
         assertEquals(Phase.ARENA_SELECT, display.phase.phase)
     }
 

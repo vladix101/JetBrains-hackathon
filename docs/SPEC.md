@@ -192,7 +192,8 @@ On connect (and reconnect) the server immediately sends the current `phase` (and
   queueLength: number, banner: null | "LETS_FIGHT" }
 
 // CHARACTER_SELECT
-{ t:"phase", phase:"CHARACTER_SELECT",   // no countdown and no automatic pick
+{ t:"phase", phase:"CHARACTER_SELECT",   // no countdown and no automatic pick; once both are
+                                         // locked it stays for versusMs (the display reveals the picks)
   slots: [{ slot:1, characterId: CharacterId|null, locked: boolean },
           { slot:2, characterId: CharacterId|null, locked: boolean }] }
 
@@ -365,7 +366,7 @@ Every character has a combo of three hits: `punch`, then the two entries of `com
   "match": { "roundsToWin": 2, "roundSeconds": 45, "introFrames": 120, "koFrames": 150 },
   "timing": { "lobbyBannerMs": 2000, "selectIdleKickMs": 300000, "afterLockMs": 1500,
               "loadingMinMs": 7000, "resultMinMs": 12000, "idleKickMs": 300000,
-              "reconnectGraceMs": 8000, "queueConfirmMs": 20000, "arenaShuffleMs": 4500 },
+              "reconnectGraceMs": 8000, "queueConfirmMs": 20000, "arenaShuffleMs": 4500, "versusMs": 5500 },
   "funnel": { "url": "https://www.jetbrains.com/", "label": "Try JetBrains IDEs free" }
 }
 ```

@@ -74,6 +74,8 @@ data class TimingDef(
     val reconnectGraceMs: Long, val queueConfirmMs: Long,
     /** How long the display rolls between two different arena choices. */
     val arenaShuffleMs: Long,
+    /** How long both characters stay revealed before arena select. */
+    val versusMs: Long,
 )
 
 @Serializable
@@ -306,7 +308,7 @@ object DataLoader {
         check(
             listOf(
                 t.lobbyBannerMs, t.selectIdleKickMs, t.afterLockMs, t.loadingMinMs, t.resultMinMs,
-                t.idleKickMs, t.reconnectGraceMs, t.queueConfirmMs, t.arenaShuffleMs,
+                t.idleKickMs, t.reconnectGraceMs, t.queueConfirmMs, t.arenaShuffleMs, t.versusMs,
             ).all { it >= 0 },
             f,
         ) { "timings must not be negative" }

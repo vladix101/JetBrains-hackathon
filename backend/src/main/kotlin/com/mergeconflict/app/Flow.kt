@@ -173,7 +173,7 @@ class Flow(
         else lobby.startIdleTimer(clientId, clock.nowMs(), timing.selectIdleKickMs)
         if (!choosing.allLocked) return
         choosing.proceedAt = clock.nowMs() + when (choosing) {
-            is Stage.Select -> timing.afterLockMs
+            is Stage.Select -> timing.versusMs
             is Stage.ArenaSelect -> decideArena(choosing).ms
         }
     }

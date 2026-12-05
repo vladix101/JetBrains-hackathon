@@ -43,7 +43,7 @@ class IntegrationTest {
     /** The real data with short timings and fighters that go down quickly. */
     private fun quickData(): Path {
         val edits = mapOf(
-            "lobbyBannerMs" to "100", "afterLockMs" to "50", "arenaShuffleMs" to "50", "loadingMinMs" to "50", "resultMinMs" to "700",
+            "lobbyBannerMs" to "100", "afterLockMs" to "50", "arenaShuffleMs" to "50", "versusMs" to "50", "loadingMinMs" to "50", "resultMinMs" to "700",
             "reconnectGraceMs" to "3000", "introFrames" to "3", "koFrames" to "3", "hp" to "60",
         )
         for (file in listOf("globals.json", "characters.json", "tips.json")) {

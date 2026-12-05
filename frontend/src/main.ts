@@ -87,6 +87,8 @@ function onPhase(msg: PhaseMessage): void {
       music = 'result';
       break;
   }
+  // Someone leaving during the versus screen cuts the announcer off.
+  if (msg.phase !== 'CHARACTER_SELECT') audio.stopAnnouncement();
   audio.setMusic(music);
 }
 
