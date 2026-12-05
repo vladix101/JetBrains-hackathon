@@ -1,1 +1,21 @@
-/* TODO */
+/* The whole display is one 1920x1080 canvas, letterboxed into the window (7.1). */
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: #000;
+  overflow: hidden;
+  cursor: none;
+}
+
+body {
+  display: grid;
+  place-items: center;
+}
+
+#stage {
+  width: min(100vw, 177.7778vh);
+  height: min(56.25vw, 100vh);
+  display: block;
+}

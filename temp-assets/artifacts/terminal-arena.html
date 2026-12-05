@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terminal Arena</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  #wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  canvas { display: block; image-rendering: pixelated; image-rendering: crisp-edges; }
+  #hint {
+    position: fixed; right: 12px; top: 10px;
+    font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace;
+    color: #3f9a55; opacity: .85; transition: opacity 1.2s; pointer-events: none;
+  }
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="screen"></canvas></div>
+<div id="hint">F or double-click = fullscreen</div>
+
+<script>
+/* =====================================================================
+   TERMINAL ARENA - animated pixel-art fighting game background
+   Internal resolution 640x360, scaled up with hard pixels.
+   All tweakable values live in CONFIG.
+   ===================================================================== */
+
+const CONFIG = {
+  width: 640,
+  height: 360,
+  floorTopY: 280,          // y of the floor's top edge (fighters stand just below this)
+  colPitch: 16,            // horizontal distance between rain columns
+  rowPitch: 8,             // vertical distance between glyphs in a column
+  farColumnChance: 0.3,    // share of columns drawn dimmer and slower (depth)
+  secondDropChance: 0.9,   // share of columns that carry a second falling drop
+  thirdDropChance: 0.35,   // share of columns that carry a third falling drop
+  nearSpeed: [8, 20],      // rows per second
+  farSpeed: [5, 11],
+  nearTrail: [16, 36],     // trail length in rows
+  farTrail: [12, 26],
+  trailCurve: 0.65,        // < 1 keeps trails bright for longer
+  mutateRate: 0.08,        // how often idle glyphs change (per cell per second)
+  bottomFade: 0.5,         // how much the rain fades toward the floor (0 = none, 1 = full)
+  topCalmRows: 0,          // rows at the top kept dim (set to ~5 later to keep health bars readable)
+  centerDim: 0,            // 0..1, dims rain behind the fighters (set to ~0.4 later if needed)
+  cursorBlinkMs: 530,
+  monitorFlickerPerSec: 0.25
+};
+
+const W = CONFIG.width, H = CONFIG.height;
+const FLOOR_Y = CONFIG.floorTopY;
+const ROWS = Math.floor((FLOOR_Y - 2) / CONFIG.rowPitch);
+
+const cvs = document.getElementById('screen');
+const ctx = cvs.getContext('2d');
+cvs.width = W; cvs.height = H;
+ctx.imageSmoothingEnabled = false;
+
+/* ---------- scaling: fit the screen, keep pixels hard ---------- */
+function resize() {
+  const s = Math.min(innerWidth / W, innerHeight / H);
+  cvs.style.width = Math.floor(W * s) + 'px';
+  cvs.style.height = Math.floor(H * s) + 'px';
+}
+addEventListener('resize', resize);
+resize();
+
+function toggleFullscreen() {
+  try {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.()?.catch(() => {});
+    else document.exitFullscreen?.()?.catch(() => {});
+  } catch (e) {}
+}
+addEventListener('keydown', e => { if (e.key === 'f' || e.key === 'F') toggleFullscreen(); });
+addEventListener('dblclick', toggleFullscreen);
+setTimeout(() => { document.getElementById('hint').style.opacity = 0; }, 4000);
+
+/* ---------- palette ---------- */
+// index 0 = empty, 1..7 = trail shades (dark -> bright), 8 = drop head
+const PAL = ['', '#062a10', '#0a3d17', '#0f5621', '#16722c', '#1f9338', '#2db648', '#52e46e', '#c9ffd4'];
+const LEVELS = PAL.length;
+
+/* ---------- glyphs: 5x7 pixel symbols ---------- */
+const GW = 5, GH = 7;
+let seed = 20261205;
+function srnd() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
+
+const HAND_GLYPHS = [
+  [' ### ', '#   #', '#  ##', '# # #', '##  #', '#   #', ' ### '], // 0
+  ['  #  ', ' ##  ', '  #  ', '  #  ', '  #  ', '  #  ', ' ### '], // 1
+  ['  ## ', ' #   ', ' #   ', '#    ', ' #   ', ' #   ', '  ## '], // {
+  [' ##  ', '   # ', '   # ', '    #', '   # ', '   # ', ' ##  '], // }
+  ['    #', '   # ', '  #  ', ' #   ', '  #  ', '   # ', '    #'], // <
+  ['#    ', ' #   ', '  #  ', '   # ', '  #  ', ' #   ', '#    '], // >
+  ['     ', '     ', '#####', '     ', '#####', '     ', '     '], // =
+  ['     ', '  #  ', '     ', '     ', '  #  ', '  #  ', ' #   '], // ;
+  ['    #', '    #', '   # ', '  #  ', ' #   ', '#    ', '#    '], // /
+  ['     ', '# # #', ' ### ', '#####', ' ### ', '# # #', '     ']  // *
+];
+
+function glyphFromRows(rows) {
+  const b = new Uint8Array(GW * GH);
+  rows.forEach((r, y) => { for (let x = 0; x < GW; x++) b[y * GW + x] = r[x] === '#' ? 1 : 0; });
+  return b;
+}
+
+// random katakana-like symbols built from short strokes
+function randomGlyph() {
+  for (;;) {
+    const b = new Uint8Array(GW * GH);
+    const strokes = 3 + Math.floor(srnd() * 3);
+    for (let s = 0; s < strokes; s++) {
+      const t = srnd();
+      if (t < 0.4) {
+        const y = Math.floor(srnd() * GH);
+        const x0 = Math.floor(srnd() * 3);
+        const x1 = Math.min(GW - 1, x0 + 1 + Math.floor(srnd() * (GW - x0)));
+        for (let x = x0; x <= x1; x++) b[y * GW + x] = 1;
+      } else if (t < 0.8) {
+        const x = Math.floor(srnd() * GW);
+        const y0 = Math.floor(srnd() * 4);
+        const y1 = Math.min(GH - 1, y0 + 2 + Math.floor(srnd() * (GH - y0)));
+        for (let y = y0; y <= y1; y++) b[y * GW + x] = 1;
+      } else {
+        let x = Math.floor(srnd() * GW), y = Math.floor(srnd() * 3);
+        const dx = srnd() < 0.5 ? 1 : -1;
+        for (let i = 0; i < 4; i++) {
+          if (x >= 0 && x < GW && y < GH) b[y * GW + x] = 1;
+          x += dx; y++;
+        }
+      }
+    }
+    if (srnd() < 0.35) { // mirror for a more "alphabet-like" look
+      for (let y = 0; y < GH; y++) for (let x = 0; x < 2; x++) {
+        const v = b[y * GW + x] | b[y * GW + GW - 1 - x];
+        b[y * GW + x] = v; b[y * GW + GW - 1 - x] = v;
+      }
+    }
+    let n = 0; for (const v of b) n += v;
+    if (n >= 8 && n <= 22) return b;
+  }
+}
+
+const GLYPHS = HAND_GLYPHS.map(glyphFromRows);
+while (GLYPHS.length < 72) GLYPHS.push(randomGlyph());
+
+// pre-render every glyph in every shade into one atlas (fast drawing)
+const atlas = document.createElement('canvas');
+atlas.width = GLYPHS.length * 6;
+atlas.height = LEVELS * 8;
+const actx = atlas.getContext('2d');
+for (let l = 1; l < LEVELS; l++) {
+  actx.fillStyle = PAL[l];
+  GLYPHS.forEach((g, i) => {
+    for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) {
+      if (g[y * GW + x]) actx.fillRect(i * 6 + x, l * 8 + y, 1, 1);
+    }
+  });
+}
+function drawGlyph(gi, level, x, y) {
+  ctx.drawImage(atlas, gi * 6, level * 8, GW, GH, x, y, GW, GH);
+}
+const randGlyph = () => Math.floor(Math.random() * GLYPHS.length);
+const rand = (a, b) => a + Math.random() * (b - a);
+
+/* ---------- rain columns ---------- */
+function newDrop(col, initial) {
+  const far = col.far;
+  const sp = far ? CONFIG.farSpeed : CONFIG.nearSpeed;
+  const tr = far ? CONFIG.farTrail : CONFIG.nearTrail;
+  const len = Math.floor(rand(tr[0], tr[1]));
+  return {
+    y: initial ? rand(-ROWS, ROWS + len * 0.5) : rand(-14, -1),
+    speed: rand(sp[0], sp[1]),
+    len,
+    lastRow: -999
+  };
+}
+
+const columns = [];
+const colCount = Math.floor(W / CONFIG.colPitch);
+for (let i = 0; i < colCount; i++) {
+  const col = {
+    x: i * CONFIG.colPitch + Math.floor((CONFIG.colPitch - GW) / 2),
+    far: Math.random() < CONFIG.farColumnChance,
+    chars: new Uint8Array(ROWS).map(randGlyph),
+    drops: []
+  };
+  col.drops.push(newDrop(col, true));
+  if (Math.random() < CONFIG.secondDropChance) {
+    const d = newDrop(col, true); d.y -= ROWS * 0.7; col.drops.push(d);
+  }
+  if (!col.far && Math.random() < CONFIG.thirdDropChance) {
+    const d = newDrop(col, true); d.y -= ROWS * 1.4; col.drops.push(d);
+  }
+  columns.push(col);
+}
+
+// per-row brightness multiplier: fade toward the floor + optional calm top
+const rowFade = new Float32Array(ROWS);
+for (let r = 0; r < ROWS; r++) {
+  let f = 1 - CONFIG.bottomFade * Math.pow(r / ROWS, 1.4);
+  if (r < CONFIG.topCalmRows) f *= 0.25;
+  rowFade[r] = f;
+}
+// per-column multiplier: optional dim zone behind the fighters
+const colFade = columns.map(c => {
+  const d = Math.abs((c.x + 2) - W / 2) / (W / 2);      // 0 at center, 1 at edges
+  return 1 - CONFIG.centerDim * Math.max(0, 1 - d * 2.2);
+});
+
+function updateRain(dt) {
+  for (const c of columns) {
+    for (const d of c.drops) {
+      d.y += d.speed * dt;
+      const head = Math.floor(d.y);
+      if (head !== d.lastRow && head >= 0 && head < ROWS) c.chars[head] = randGlyph(); // new glyph at the head
+      d.lastRow = head;
+      if (d.y - d.len > ROWS) Object.assign(d, newDrop(c, false));
+    }
+    // random flicker of glyphs inside trails
+    const n = Math.floor(ROWS * CONFIG.mutateRate * dt + Math.random());
+    for (let i = 0; i < n; i++) c.chars[Math.floor(Math.random() * ROWS)] = randGlyph();
+  }
+}
+
+function cellLevel(c, ci, r) {
+  let best = 0;
+  for (const d of c.drops) {
+    const k = Math.floor(d.y) - r;
+    if (k < 0 || k >= d.len) continue;
+    let lv;
+    if (k === 0) {
+      lv = c.far ? 6 : 8;
+    } else {
+      let t = 1 - k / d.len;
+      t *= rowFade[r] * colFade[ci];
+      if (c.far) t *= 0.55;
+      lv = Math.ceil(Math.pow(t, CONFIG.trailCurve) * 7);
+    }
+    if (lv > best) best = lv;
+  }
+  return best;
+}
+
+function drawRain() {
+  for (let ci = 0; ci < columns.length; ci++) {
+    const c = columns[ci];
+    for (let r = 0; r < ROWS; r++) {
+      const lv = cellLevel(c, ci, r);
+      if (lv > 0) drawGlyph(c.chars[r], lv, c.x, r * CONFIG.rowPitch + 1);
+    }
+  }
+}
+
+/* ---------- background glow ---------- */
+function drawBackground() {
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, W, H);
+
+  let g = ctx.createRadialGradient(330, -40, 10, 330, -40, 280);
+  g.addColorStop(0, 'rgba(45,200,85,0.42)');
+  g.addColorStop(0.5, 'rgba(20,110,45,0.16)');
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, FLOOR_Y);
+
+  g = ctx.createLinearGradient(0, 0, 70, 0);
+  g.addColorStop(0, 'rgba(45,200,85,0.38)');
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 70, H);
+
+  g = ctx.createLinearGradient(W, 0, W - 70, 0);
+  g.addColorStop(0, 'rgba(45,200,85,0.38)');
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g; ctx.fillRect(W - 70, 0, 70, H);
+}
+
+/* ---------- old CRT monitors in the back ---------- */
+const MONITORS = [
+  { x: 57,  y: 88,  w: 143, h: 166 },
+  { x: 217, y: 229, w: 114, h: 52 },
+  { x: 333, y: 140, w: 168, h: 132 },
+  { x: 510, y: 193, w: 140, h: 90 }
+].map(m => ({ ...m, flickerUntil: 0 }));
+
+function drawMonitor(m, now) {
+  const flick = now < m.flickerUntil;
+  ctx.fillStyle = '#050906'; ctx.fillRect(m.x - 2, m.y - 2, m.w + 4, m.h + 4);   // outer shadow
+  ctx.fillStyle = '#0d1611'; ctx.fillRect(m.x, m.y, m.w, m.h);                    // bezel
+  ctx.fillStyle = '#18261d';                                                      // bevel highlight
+  ctx.fillRect(m.x, m.y, m.w, 1); ctx.fillRect(m.x, m.y, 1, m.h);
+  ctx.fillStyle = '#070c09';                                                      // bevel shadow
+  ctx.fillRect(m.x, m.y + m.h - 1, m.w, 1); ctx.fillRect(m.x + m.w - 1, m.y, 1, m.h);
+
+  const sx = m.x + 9, sy = m.y + 9, sw = m.w - 18, sh = m.h - 18;
+  if (sw <= 0 || sh <= 0) return;
+  ctx.fillStyle = flick ? '#173a23' : '#10261a';
+  ctx.fillRect(sx, sy, sw, sh);
+  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  for (let y = sy + 1; y < sy + sh; y += 2) ctx.fillRect(sx, y, sw, 1);          // screen scanlines
+  ctx.fillStyle = '#060b08';
+  ctx.fillRect(sx, sy, sw, 1); ctx.fillRect(sx, sy, 1, sh);                       // inner shadow
+}
+
+function updateMonitors(now, dt) {
+  for (const m of MONITORS) {
+    if (now > m.flickerUntil && Math.random() < CONFIG.monitorFlickerPerSec * dt) {
+      m.flickerUntil = now + rand(60, 220);
+    }
+  }
+}
+
+/* ---------- floor: command line platform ---------- */
+const SURF = { tl: [36, FLOOR_Y], tr: [606, FLOOR_Y], br: [637, FLOOR_Y + 31], bl: [3, FLOOR_Y + 31] };
+const GREEN = '#57df71';
+
+function pxLine(x0, y0, x1, y1, th, color) {
+  ctx.fillStyle = color;
+  const dx = x1 - x0, dy = y1 - y0;
+  const n = Math.max(Math.abs(dx), Math.abs(dy));
+  for (let i = 0; i <= n; i++) {
+    ctx.fillRect(Math.round(x0 + dx * i / n), Math.round(y0 + dy * i / n), th, th);
+  }
+}
+
+function surfacePath() {
+  ctx.beginPath();
+  ctx.moveTo(...SURF.tl); ctx.lineTo(...SURF.tr); ctx.lineTo(...SURF.br); ctx.lineTo(...SURF.bl);
+  ctx.closePath();
+}
+
+const CHEVRON = [
+  '##     ',
+  ' ##    ',
+  '  ##   ',
+  '   ##  ',
+  '    ## ',
+  '   ##  ',
+  '  ##   ',
+  ' ##    ',
+  '##     '
+];
+
+function drawFloor(now) {
+  // darken the area right behind the platform
+  let g = ctx.createLinearGradient(0, FLOOR_Y - 70, 0, FLOOR_Y);
+  g.addColorStop(0, 'rgba(0,0,0,0)');
+  g.addColorStop(1, 'rgba(0,0,0,0.65)');
+  ctx.fillStyle = g; ctx.fillRect(0, FLOOR_Y - 70, W, 70);
+
+  // top surface
+  g = ctx.createLinearGradient(0, FLOOR_Y, 0, FLOOR_Y + 31);
+  g.addColorStop(0, '#555855');
+  g.addColorStop(1, '#3c3f3c');
+  ctx.fillStyle = g; surfacePath(); ctx.fill();
+
+  // faint reflections of the rain on the glossy surface
+  ctx.save();
+  surfacePath(); ctx.clip();
+  ctx.globalAlpha = 0.32;
+  for (let ci = 0; ci < columns.length; ci++) {
+    const c = columns[ci];
+    const lv = cellLevel(c, ci, ROWS - 1);
+    if (lv > 1) {
+      drawGlyph(c.chars[ROWS - 1], Math.min(7, lv), c.x, FLOOR_Y + 5);
+      const lv2 = cellLevel(c, ci, ROWS - 2);
+      if (lv2 > 2) drawGlyph(c.chars[ROWS - 2], Math.min(6, lv2 - 1), c.x, FLOOR_Y + 14);
+    }
+  }
+  ctx.restore();
+
+  // bright green outline of the surface
+  pxLine(SURF.tl[0], FLOOR_Y - 1, SURF.tr[0], FLOOR_Y - 1, 2, GREEN);
+  pxLine(SURF.tl[0], FLOOR_Y - 1, SURF.bl[0], SURF.bl[1], 2, GREEN);
+  pxLine(SURF.tr[0], FLOOR_Y - 1, SURF.br[0] - 1, SURF.br[1], 2, GREEN);
+  pxLine(2, FLOOR_Y + 31, W - 2, FLOOR_Y + 31, 2, GREEN);
+  ctx.fillStyle = '#6a6e6a'; ctx.fillRect(SURF.tl[0] + 2, FLOOR_Y + 1, SURF.tr[0] - SURF.tl[0] - 2, 1); // gloss line
+
+  // front face (the command line)
+  const fy = FLOOR_Y + 33, fh = H - fy - 2;
+  ctx.fillStyle = '#121413'; ctx.fillRect(3, fy, W - 6, fh);
+  ctx.fillStyle = '#2b7a3d';
+  ctx.fillRect(3, fy, 1, fh); ctx.fillRect(W - 4, fy, 1, fh); ctx.fillRect(3, fy + fh - 1, W - 6, 1);
+  ctx.fillStyle = '#183f22';
+  ctx.fillRect(6, fy + 3, 1, fh - 6); ctx.fillRect(W - 7, fy + 3, 1, fh - 6); ctx.fillRect(6, fy + fh - 4, W - 12, 1);
+
+  // ">" prompt
+  const px = 16, py = fy + 12;
+  ctx.fillStyle = '#4fd868';
+  CHEVRON.forEach((row, y) => {
+    for (let x = 0; x < row.length; x++) if (row[x] === '#') ctx.fillRect(px + x * 2, py + y * 2, 2, 2);
+  });
+
+  // blinking block cursor
+  const on = Math.floor(now / CONFIG.cursorBlinkMs) % 2 === 0;
+  if (on) {
+    const cx = px + 19, cy = fy + 9, cw = 12, ch = 24;
+    ctx.fillStyle = 'rgba(95,226,122,0.25)'; ctx.fillRect(cx - 1, cy - 1, cw + 2, ch + 2);
+    ctx.fillStyle = '#5fe27a'; ctx.fillRect(cx, cy, cw, ch);
+    ctx.fillStyle = '#86f09b'; ctx.fillRect(cx, cy, cw, 1); ctx.fillRect(cx, cy, 1, ch);
+  }
+}
+
+/* ---------- full-screen CRT scanlines ---------- */
+const scan = document.createElement('canvas');
+scan.width = W; scan.height = H;
+{
+  const s = scan.getContext('2d');
+  s.fillStyle = 'rgba(0,0,0,0.13)';
+  for (let y = 1; y < H; y += 2) s.fillRect(0, y, W, 1);
+}
+
+/* ---------- main loop ---------- */
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+
+  updateRain(dt);
+  updateMonitors(now, dt);
+
+  drawBackground();
+  for (const m of MONITORS) drawMonitor(m, now);
+  drawRain();
+
+  // soft extra glow on top of the rain
+  ctx.globalCompositeOperation = 'lighter';
+  const g = ctx.createRadialGradient(330, -30, 0, 330, -30, 220);
+  g.addColorStop(0, 'rgba(40,160,70,0.14)');
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, FLOOR_Y);
+  ctx.globalCompositeOperation = 'source-over';
+
+  drawFloor(now);
+  ctx.drawImage(scan, 0, 0);
+
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

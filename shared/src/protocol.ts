@@ -1,7 +1,6 @@
-// Controller messages (docs/SPEC.md, 3.3, 3.4, 3.6).
-// Display messages (3.5, 3.7) are not typed yet; they belong to the frontend work.
+// Controller messages (docs/SPEC.md, 3.3, 3.4, 3.6) and display messages (3.5, 3.7).
 
-import type { CharacterId, Slot, StatusName } from './constants';
+import type { CharacterId, FighterState, Slot, StatusName } from './constants';
 
 export type C2S =
   | { t: 'hello'; v: 1; clientId: string; slot: Slot | null }
@@ -93,3 +92,73 @@ export type S2CController =
   | { t: 'haptic'; pattern: number[] }
   | { t: 'pong'; ts: number }
   | { t: 'error'; code: string; message: string };
+
+export type D2S =
+  | { t: 'hello'; v: 1; role: 'display' }
+  | { t: 'devInput'; slot: Slot; bits: number }
+  | { t: 'ping'; ts: number };
+
+export interface RoundInfo {
+  n: number;
+  phase: 'INTRO' | 'FIGHT' | 'KO';
+  framesLeft: number;
+  wins: [number, number];
+}
+
+export interface FighterSnapshot {
+  slot: Slot;
+  char: CharacterId;
+  x: number;
+  /** Height above the floor, positive up. */
+  y: number;
+  face: 1 | -1;
+  st: FighterState;
+  /** Frames spent in this state. */
+  sf: number;
+  /** Total frames of a finite state, else 0. */
+  sd: number;
+  hp: number;
+  max: number;
+  meter: number;
+  fx: StatusName[];
+  /** Hitstop frames left. */
+  freeze: number;
+}
+
+export interface EntitySnapshot {
+  id: number;
+  kind: string;
+  owner: Slot;
+  x: number;
+  /** Height of the box bottom above the floor. */
+  y: number;
+  w: number;
+  h: number;
+  age: number;
+  armedIn?: number;
+}
+
+export interface GameEvent {
+  e:
+    | 'hit' | 'block' | 'ult_start' | 'status_on' | 'status_off'
+    | 'ko' | 'round_start' | 'round_end' | 'warmup_done';
+  slot?: Slot;
+  x?: number;
+  y?: number;
+  dmg?: number;
+  blocked?: boolean;
+  char?: CharacterId;
+  status?: StatusName;
+  n?: number;
+}
+
+export interface SnapMessage {
+  t: 'snap';
+  tick: number;
+  round: RoundInfo;
+  f: [FighterSnapshot, FighterSnapshot];
+  ent: EntitySnapshot[];
+  ev: GameEvent[];
+}
+
+export type S2CDisplay = PhaseMessage | SnapMessage | { t: 'pong'; ts: number };

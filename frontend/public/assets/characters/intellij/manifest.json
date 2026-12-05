@@ -1,0 +1,37 @@
+{
+  "frameWidth": 192,
+  "frameHeight": 128,
+  "anchor": { "x": 96, "y": 124 },
+  "scale": 3,
+  "sheet": { "right": "intellij_sheet_right.png", "left": "intellij_sheet_left.png" },
+  "states": {
+    "IDLE":      { "row": 0, "frames": 4, "fps": 6,  "loop": true },
+    "WALK":      { "row": 1, "frames": 4, "fps": 10, "loop": true },
+    "BACK":      { "row": 1, "frames": 4, "fps": 8,  "loop": true, "reverse": true },
+    "BLOCK":     { "row": 3, "frames": 2, "fps": 8,  "loop": true },
+    "BLOCKSTUN": { "row": 3, "frames": 2, "fps": 0,  "loop": false },
+    "PUNCH":     { "row": 2, "frames": 5, "fps": 0,  "loop": false,
+                   "segments": { "startup": [0, 1], "active": [2, 3], "recovery": [4] } },
+    "ULT":       { "row": 4, "frames": 6, "fps": 0,  "loop": false,
+                   "segments": { "startup": [0, 1, 0, 1, 2], "recovery": [3, 4, 3, 4, 5] } },
+    "HITSTUN":   { "row": 5, "frames": 3, "fps": 0,  "loop": false },
+    "KO":        { "row": 6, "frames": 6, "fps": 8,  "loop": false },
+    "WIN":       { "row": 7, "frames": 4, "fps": 8,  "loop": true }
+  },
+  "shield": {
+    "right": "fx/shield_right.png", "left": "fx/shield_left.png",
+    "frameWidth": 20, "frameHeight": 64, "frames": 2, "frameMs": 160,
+    "offsetX": 26, "offsetY": 80
+  },
+  "entities": {
+    "boilerplate": {
+      "right": "fx/boilerplate_right.png", "left": "fx/boilerplate_left.png",
+      "frameWidth": 56, "frameHeight": 92, "frames": 3, "frameMs": 110,
+      "glow": "#087cfa",
+      "glyphs": ["{ }", ";", "get", "set", "()", "@", "new", "this.", "=>"],
+      "glyphColors": ["#fe2857", "#fc801d", "#087cfa", "#ffe46b"]
+    }
+  },
+  "ultCharge": { "color": "#ffe46b", "x": 0, "y": 109 },
+  "defeatPopup": { "file": "fx/npe_popup.png", "frame": 4, "offsetY": 94 }
+}

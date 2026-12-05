@@ -1,2 +1,417 @@
-// TODO: sprites and fallbacks (7.4)
-export {};
+// Fighters and their entities: sprites where the art exists, shapes where it does not (7.4).
+
+import type { CharacterId, FighterState, Slot } from '@merge-conflict/shared/constants';
+import type { EntitySnapshot } from '@merge-conflict/shared/protocol';
+import { strip, type Art, type CharacterArt } from '../assets';
+import type { Characters } from '../data';
+import { frameIndex, type StateDef } from './anim';
+import { COLOR, FLOOR_Y, HEIGHT, text, WIDTH } from './ui';
+
+/** `physics.hurtbox` of data/globals.json, which the API does not expose. */
+export const HURTBOX = { width: 120, height: 300 };
+
+export const CHARACTER_COLOR: Record<CharacterId, string> = {
+  intellij: '#fe315d',
+  pycharm: '#21d789',
+  webstorm: '#07c3f2',
+  clion: '#af1df5',
+};
+
+export interface Pose {
+  /** Feet, in screen coordinates. */
+  x: number;
+  y: number;
+  face: 1 | -1;
+  st: FighterState | 'DEFEAT';
+  sf: number;
+  sd: number;
+  /** Ticks since the display first saw this state. */
+  elapsed: number;
+  /** Mirror match: tells P2 apart. */
+  tint?: boolean;
+  /** Multiplies the manifest scale. */
+  zoom?: number;
+}
+
+const clamp = (v: number, min = 0, max = 1) => Math.max(min, Math.min(max, v));
+const easeOut = (v: number) => 1 - (1 - v) ** 3;
+const noise = (n: number) => {
+  const k = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return k - Math.floor(k);
+};
+
+export class Sprites {
+  art: Art = {};
+  private tinted = new Map<HTMLImageElement, HTMLCanvasElement>();
+
+  constructor(private characters: () => Characters) {}
+
+  private tint(image: HTMLImageElement): HTMLCanvasElement {
+    let canvas = this.tinted.get(image);
+    if (!canvas) {
+      canvas = document.createElement('canvas');
+      canvas.width = image.width;
+      canvas.height = image.height;
+      const ctx = canvas.getContext('2d')!;
+      ctx.filter = 'hue-rotate(140deg)';
+      ctx.drawImage(image, 0, 0);
+      this.tinted.set(image, canvas);
+    }
+    return canvas;
+  }
+
+  private timing(id: CharacterId, st: Pose['st']): { startup?: number; active?: number } {
+    const def = this.characters()[id];
+    if (st === 'PUNCH') return def.punch;
+    if (st === 'ULT') return { startup: def.ult.startup, active: def.ult.active ?? def.ult.dashFrames ?? 0 };
+    return {};
+  }
+
+  /** The state's frames, falling back to a still IDLE frame. Null when there is no art at all. */
+  private resolve(art: CharacterArt, pose: Pose, id: CharacterId) {
+    const states = art.manifest.states;
+    const wanted = states[pose.st] ?? (pose.st === 'DEFEAT' ? states.KO : undefined);
+    const candidates: [StateDef | undefined, boolean][] = [[wanted, false], [states.IDLE, true]];
+    for (const [def, still] of candidates) {
+      if (!def) continue;
+      const files = def.file ? { right: def.file, left: def.fileLeft } : art.manifest.sheet;
+      const images = files && strip(art, files);
+      if (!images) continue;
+      const index = still ? 0 : frameIndex(def, { ...pose, ...this.timing(id, pose.st) });
+      return { def, images, index };
+    }
+    return null;
+  }
+
+  hasArt(id: CharacterId): boolean {
+    return !!this.art[id];
+  }
+
+  /** Which frame of the current state is showing; 0 without art. */
+  frameOf(id: CharacterId, pose: Pose): number {
+    const art = this.art[id];
+    return (art && this.resolve(art, pose, id)?.index) || 0;
+  }
+
+  draw(ctx: CanvasRenderingContext2D, id: CharacterId, pose: Pose): void {
+    const art = this.art[id];
+    const found = art && this.resolve(art, pose, id);
+    if (!art || !found) {
+      this.drawPlaceholder(ctx, id, pose);
+      return;
+    }
+    const { frameWidth: w, frameHeight: h, anchor } = art.manifest;
+    const scale = art.manifest.scale * (pose.zoom ?? 1);
+    const useLeft = pose.face < 0 && !!found.images.left;
+    const source = useLeft ? found.images.left! : found.images.right;
+    const image = pose.tint ? this.tint(source) : source;
+
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.translate(Math.round(pose.x), Math.round(pose.y));
+    // Only art without a left version is mirrored, since that mirrors logos too.
+    if (pose.face < 0 && !useLeft) ctx.scale(-1, 1);
+    ctx.drawImage(
+      image,
+      found.index * w, (found.def.row ?? 0) * h, w, h,
+      -anchor.x * scale, -anchor.y * scale, w * scale, h * scale,
+    );
+    ctx.restore();
+
+    this.drawShield(ctx, art, pose);
+  }
+
+  private drawShield(ctx: CanvasRenderingContext2D, art: CharacterArt, pose: Pose): void {
+    if (pose.st !== 'BLOCK' && pose.st !== 'BLOCKSTUN') return;
+    const shield = art.manifest.shield;
+    const images = shield && strip(art, shield);
+    if (!shield || !images) {
+      this.drawGuardArc(ctx, pose);
+      return;
+    }
+    const scale = art.manifest.scale * (pose.zoom ?? 1);
+    const frame = Math.floor((pose.elapsed * 1000) / 60 / shield.frameMs) % shield.frames;
+    const image = pose.face < 0 && images.left ? images.left : images.right;
+    const near = pose.face > 0 ? shield.offsetX : -shield.offsetX - shield.frameWidth;
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(
+      image,
+      frame * shield.frameWidth, 0, shield.frameWidth, shield.frameHeight,
+      Math.round(pose.x + near * scale), Math.round(pose.y - shield.offsetY * scale),
+      shield.frameWidth * scale, shield.frameHeight * scale,
+    );
+    ctx.restore();
+  }
+
+  private drawGuardArc(ctx: CanvasRenderingContext2D, pose: Pose): void {
+    const zoom = pose.zoom ?? 1;
+    const angle = pose.face > 0 ? 0 : Math.PI;
+    ctx.save();
+    ctx.strokeStyle = '#7fd4ff';
+    ctx.lineWidth = 12 * zoom;
+    ctx.beginPath();
+    ctx.arc(pose.x, pose.y - 150 * zoom, 120 * zoom, angle - 0.9, angle + 0.9);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /** A hurtbox sized block with the name: the game is playable with zero art. */
+  private drawPlaceholder(ctx: CanvasRenderingContext2D, id: CharacterId, pose: Pose): void {
+    const def = this.characters()[id];
+    const zoom = pose.zoom ?? 1;
+    const down = pose.st === 'KO' || pose.st === 'DEFEAT';
+    const w = (down ? HURTBOX.height : HURTBOX.width) * zoom;
+    const h = (down ? HURTBOX.width * 0.6 : HURTBOX.height) * zoom;
+    const x = pose.x - w / 2;
+    const y = pose.y - h - (pose.st === 'WIN' ? Math.abs(Math.sin(pose.elapsed / 8)) * 30 * zoom : 0);
+
+    ctx.save();
+    ctx.fillStyle = '#000';
+    ctx.fillRect(x - 4, y - 4, w + 8, h + 8);
+    ctx.fillStyle = pose.st === 'HITSTUN' ? '#fff' : CHARACTER_COLOR[id];
+    ctx.fillRect(x, y, w, h);
+    if (pose.tint) {
+      ctx.fillStyle = 'rgba(255,255,255,0.35)';
+      ctx.fillRect(x, y, w, h);
+    }
+    if (!down) {
+      // the eye shows the facing
+      ctx.fillStyle = '#000';
+      ctx.fillRect(pose.x + pose.face * 24 * zoom - 10 * zoom, y + 40 * zoom, 20 * zoom, 20 * zoom);
+    }
+    if (pose.st === 'PUNCH' && pose.sf >= def.punch.startup && pose.sf < def.punch.startup + def.punch.active) {
+      const box = def.punch.hitbox;
+      const from = pose.face > 0 ? box.offsetX : -box.offsetX - box.width;
+      ctx.fillStyle = CHARACTER_COLOR[id];
+      ctx.fillRect(pose.x + from, pose.y - box.offsetY - box.height, box.width, box.height);
+    }
+    text(ctx, def.name.toUpperCase(), pose.x, y + h / 2, { size: 24 * zoom });
+    ctx.restore();
+    if (pose.st === 'BLOCK' || pose.st === 'BLOCKSTUN') this.drawGuardArc(ctx, pose);
+  }
+
+  /** Effects of body ults, for the kinds that spawn no entity. */
+  drawBodyUlt(ctx: CanvasRenderingContext2D, id: CharacterId, pose: Pose): void {
+    if (pose.st !== 'ULT') return;
+    const ult = this.characters()[id].ult;
+    const box = ult.hitbox;
+    if (!box) return;
+    const active = ult.active ?? ult.dashFrames ?? 0;
+    if (pose.sf < ult.startup || pose.sf >= ult.startup + active) return;
+    const near = pose.x + pose.face * box.offsetX;
+    const far = near + pose.face * box.width;
+    const bottom = pose.y - box.offsetY;
+    ctx.save();
+    ctx.fillStyle = CHARACTER_COLOR[id];
+    if (ult.kind === 'cone') {
+      ctx.globalAlpha = 0.35;
+      ctx.beginPath();
+      ctx.moveTo(near, bottom - box.height / 2);
+      ctx.lineTo(far, bottom - box.height);
+      ctx.lineTo(far, bottom);
+      ctx.fill();
+      for (let i = 0; i < 5; i++) {
+        const p = ((pose.sf / 12 + i / 5) % 1) * box.width;
+        ctx.globalAlpha = 0.8;
+        ctx.fillRect(near + pose.face * p, bottom - box.height / 2 + Math.sin(p / 40) * 50, 16, 16);
+      }
+    } else if (ult.kind === 'dash') {
+      for (let i = 1; i <= 4; i++) {
+        ctx.globalAlpha = 0.4 / i;
+        ctx.fillRect(pose.x - pose.face * i * 70 - 50, pose.y - 260, 100, 260);
+      }
+    }
+    ctx.restore();
+  }
+
+  /** Screen dim and speed lines while an ult winds up (from the ult design). Drawn behind the fighters. */
+  drawUltCharge(ctx: CanvasRenderingContext2D, id: CharacterId, pose: Pose, now: number): void {
+    const charge = this.art[id]?.manifest.ultCharge;
+    const alpha = this.chargeAlpha(id, pose);
+    if (!charge || alpha <= 0) return;
+    const scale = this.art[id]!.manifest.scale;
+    const cx = pose.x + pose.face * charge.x * scale;
+    const cy = pose.y - charge.y * scale;
+    ctx.save();
+    ctx.fillStyle = `rgba(5,5,15,${0.6 * alpha})`;
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    ctx.globalAlpha = alpha * 0.45;
+    ctx.strokeStyle = charge.color;
+    ctx.lineWidth = scale;
+    for (let i = 0; i < 26; i++) {
+      const angle = (i / 26) * Math.PI * 2 + now / 900;
+      const from = (40 + noise(i) * 20) * scale;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(angle) * from, cy + Math.sin(angle) * from);
+      ctx.lineTo(cx + Math.cos(angle) * 1600, cy + Math.sin(angle) * 1600);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  /** The glowing bulb, drawn over the fighter. */
+  drawUltGlow(ctx: CanvasRenderingContext2D, id: CharacterId, pose: Pose, now: number): void {
+    const charge = this.art[id]?.manifest.ultCharge;
+    const alpha = this.chargeAlpha(id, pose);
+    if (!charge || alpha <= 0) return;
+    const scale = this.art[id]!.manifest.scale;
+    const cx = pose.x + pose.face * charge.x * scale;
+    const cy = pose.y - charge.y * scale;
+    const radius = (10 + alpha * 26 + Math.sin(now / 40) * 2) * scale;
+    const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius);
+    glow.addColorStop(0, `rgba(255,250,200,${alpha})`);
+    glow.addColorStop(0.4, hexAlpha(charge.color, alpha * 0.6));
+    glow.addColorStop(1, hexAlpha(charge.color, 0));
+    ctx.fillStyle = glow;
+    ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
+  }
+
+  private chargeAlpha(id: CharacterId, pose: Pose): number {
+    if (pose.st !== 'ULT') return 0;
+    const { startup } = this.characters()[id].ult;
+    return clamp(pose.sf / 7) * (1 - clamp((pose.sf - startup - 9) / 9));
+  }
+
+  drawEntity(
+    ctx: CanvasRenderingContext2D, e: EntitySnapshot, owner: CharacterId, direction: 1 | -1, now: number,
+    alpha = 1,
+  ): void {
+    const bottom = FLOOR_Y - e.y;
+    if (e.armedIn !== undefined) {
+      this.drawStrike(ctx, e, bottom, owner, now);
+      return;
+    }
+    const art = this.art[owner];
+    const def = art?.manifest.entities?.[e.kind];
+    const images = art && def && strip(art, def);
+    if (!def || !images) {
+      ctx.save();
+      ctx.globalAlpha = 0.7 * alpha;
+      ctx.fillStyle = CHARACTER_COLOR[owner];
+      ctx.fillRect(e.x - e.w / 2, bottom - e.h, e.w, e.h);
+      ctx.restore();
+      text(ctx, e.kind.toUpperCase(), e.x, bottom - e.h / 2, { size: 40, maxWidth: e.w });
+      return;
+    }
+
+    const speed = this.characters()[owner].ult.projectile?.speed ?? 0;
+    const grow = easeOut(clamp(e.age / 11));
+    const height = e.h * grow;
+    const top = bottom - height;
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    // glyphs shed behind the wall, one every 4 ticks, each living 42
+    ctx.font = '700 32px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center';
+    const glyphs = def.glyphs ?? [];
+    const colors = def.glyphColors ?? ['#fff'];
+    for (let born = Math.max(0, Math.ceil((e.age - 42) / 4) * 4); born <= e.age && glyphs.length; born += 4) {
+      const i = born / 4;
+      const age = (e.age - born) / 42;
+      const back = e.x - direction * (speed * (e.age - born) + e.w / 2);
+      ctx.globalAlpha = clamp(1 - age) * alpha;
+      ctx.fillStyle = colors[i % colors.length]!;
+      ctx.fillText(
+        glyphs[i % glyphs.length]!,
+        back - direction * (age * 112 + noise(i) * 40),
+        FLOOR_Y - 56 - noise(i + 9) * e.h * 0.95 - age * 32,
+      );
+    }
+    ctx.globalAlpha = alpha;
+
+    const cy = top + height / 2;
+    const glowColor = def.glow ?? '#ffffff';
+    const glow = ctx.createRadialGradient(e.x, cy, 16, e.x, cy, e.h);
+    glow.addColorStop(0, hexAlpha(glowColor, 0.35));
+    glow.addColorStop(1, hexAlpha(glowColor, 0));
+    ctx.fillStyle = glow;
+    ctx.fillRect(e.x - e.w / 2 - 80, top - 80, e.w + 160, height + 160);
+
+    // Panels side by side cover the whole hitbox with near-square pixels.
+    const natural = (e.h * def.frameWidth) / def.frameHeight;
+    const count = Math.max(1, Math.round(e.w / natural));
+    const width = e.w / count;
+    const image = direction < 0 && images.left ? images.left : images.right;
+    const tick = Math.floor((e.age * 1000) / 60 / def.frameMs);
+    ctx.imageSmoothingEnabled = false;
+    for (let i = 0; i < count; i++) {
+      const frame = (tick + i) % def.frames;
+      ctx.drawImage(
+        image,
+        frame * def.frameWidth, 0, def.frameWidth, def.frameHeight,
+        e.x - e.w / 2 + i * width, top, width, height,
+      );
+    }
+    ctx.fillStyle = 'rgba(255,255,255,0.7)';
+    ctx.fillRect(e.x + (direction * e.w) / 2 - 8, top + ((now / 1.5) % Math.max(1, height)), 8, 40);
+    ctx.restore();
+  }
+
+  /** Warning column while the marker arms, then the strike. */
+  private drawStrike(
+    ctx: CanvasRenderingContext2D, e: EntitySnapshot, bottom: number, owner: CharacterId, now: number,
+  ): void {
+    const left = e.x - e.w / 2;
+    const top = bottom - e.h;
+    ctx.save();
+    if (e.armedIn! > 0) {
+      ctx.fillStyle = `rgba(255,79,94,${0.12 + 0.1 * Math.abs(Math.sin(now / 90))})`;
+      ctx.fillRect(left, top, e.w, e.h);
+      ctx.strokeStyle = COLOR.bad;
+      ctx.lineWidth = 6;
+      ctx.setLineDash([24, 16]);
+      ctx.lineDashOffset = -now / 20;
+      ctx.strokeRect(left, top, e.w, e.h);
+      text(ctx, 'await', e.x, bottom - 40, { size: 40, color: COLOR.warn });
+    } else {
+      ctx.fillStyle = CHARACTER_COLOR[owner];
+      ctx.globalAlpha = 0.6;
+      ctx.fillRect(left, top, e.w, e.h);
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = '#fff';
+      for (let y = Math.max(0, top); y < bottom; y += 40) {
+        ctx.fillRect(e.x - 30 + noise(y + Math.floor(now / 40)) * 60, y, 20, 44);
+      }
+    }
+    ctx.restore();
+  }
+
+  /** The character's error pop-up above the KO'd fighter, if the design has one. */
+  drawDefeatPopup(
+    ctx: CanvasRenderingContext2D, id: CharacterId, pose: Pose, sinceMs: number, now: number,
+  ): void {
+    const art = this.art[id];
+    const popup = art?.manifest.defeatPopup;
+    const image = popup && art.images.get(popup.file);
+    if (!popup || !image) return;
+    const scale = art.manifest.scale * (pose.zoom ?? 1);
+    const rise = clamp(sinceMs / 333);
+    const bob = Math.sin(now / 250) * 1.5;
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(
+      image,
+      Math.round(pose.x - (image.width * scale) / 2),
+      Math.round(pose.y - (popup.offsetY - 24 + rise * 24 - bob) * scale),
+      image.width * scale, image.height * scale,
+    );
+    ctx.restore();
+  }
+
+  /** The frame from which the pop-up shows, or null when there is none. */
+  popupFrame(id: CharacterId): number | null {
+    return this.art[id]?.manifest.defeatPopup?.frame ?? null;
+  }
+}
+
+function hexAlpha(hex: string, alpha: number): string {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${clamp(alpha)})`;
+}
+
+/** Marks which fighters share a character, so P2 gets the hue shift. */
+export function isMirrorTint(slot: Slot, p1: CharacterId, p2: CharacterId): boolean {
+  return slot === 2 && p1 === p2;
+}

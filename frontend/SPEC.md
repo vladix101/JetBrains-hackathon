@@ -14,6 +14,7 @@ Section numbers are shared across all spec files, so "Section 3" or "9.1" mean t
 - `requestAnimationFrame` renders the latest server state every frame; no client simulation, no interpolation needed at 60 Hz snapshots.
 - Hidden cursor, `F` toggles fullscreen, `M` mutes, `?debug=1` shows hit/hurt boxes, tick, snapshot rate, and connection RTT.
 - First screen is a **"Click to start"** overlay (audio autoplay unlock). After it, the scene follows the server.
+- Look: pixel arcade, as in the character select design. Every scene is drawn on the one canvas over the Terminal Arena (darkened outside the fight). Big titles use the design's color font (CC BY 3.0, `assets/fonts/`, license files stay next to it); everything else is JetBrains Mono.
 - Auto-reconnect with backoff (200 ms → 2 s). While disconnected show a "Reconnecting…" overlay; on reconnect the server resends the current phase.
 - `?dev=1` (only if the server reports `dev:true`): keyboard acts as two virtual controllers via `devInput` — P1: `A/D/W` move, `S` block, `J` punch, `K` ult; P2: `←/→/↑` move, `↓` block, `1` punch, `2` ult.
 
@@ -34,14 +35,17 @@ Section numbers are shared across all spec files, so "Section 3" or "9.1" mean t
 - Background art (TBD design), `P1 character vs P2 character`, and the tip in large type. Minimum duration is controlled by the server.
 
 **Fight**
-- Arena background (parallax, ≥ 2 layers; TBD design), floor line, the two fighters, entities, VFX.
+- Arena: **Terminal Arena** (design: `temp-assets/artifacts/terminal-arena.html`), drawn procedurally in `src/render/arena.ts`: code rain with near and far columns, CRT monitors and a command-line floor. 640×360 scaled 3×, so the floor surface lies under the fighters' feet. It has no image files; the camera never moves, so there is no parallax. The design's `topCalmRows` (5) and `centerDim` (0.4) are on, for readability. On it: the two fighters, entities, VFX.
 - **HUD** (IDE-themed):
   - Health bars are styled as **indexing progress bars**. A small label above each bar reads `Indexing…` normally; when `hp/max ≤ 0.25` it switches to `Low memory` with a yellow warning icon and the bar turns yellow/red.
   - Below the HP bar: ult meter; a drop icon when `LEAK` is active; `Warming up…` tag when `WARMUP` is active; a "hypnotized" swirl when `REVERSED`.
-  - Top center: round timer (monospace, build-timer look; TBD design) and round-win pips.
+  - Top center: round timer (monospace, `00:SS` over `BUILD TIME`) and round-win pips.
   - Names: `P1` / `P2` plus character name.
 - Round banners: `Round N`, `FIGHT!`, `K.O.`, `Time out`.
 - VFX driven by `ev`: hit spark, block spark, screen shake on hits and ults, flash on hitstop (`freeze > 0`), ult-start cut-in text of the ult name.
+- IntelliJ ult (design: `temp-assets/artifacts/intellij-ult.html`): during startup the screen dims, speed lines and a glowing bulb appear; the boilerplate wall then grows in, shedding code glyphs. The design plays this as a 6 s cut-scene; in the game it follows the real timing of the ult, and the wall is drawn as large as its hitbox (three panels of the art side by side).
+- A projectile stays visible for about half a second after the server removes it. One that hits on its spawn tick is never in a `snap`, so it is shown from the character data.
+- `HURTBOX`, `lowHpRatio`, the meter maximum and `roundsToWin` are copied into the display code, because the API does not expose `data/globals.json`. Change both together.
 
 **Result**
 - Winner side: `Build successful` (green). Loser side: `Build failed` (red).
@@ -61,40 +65,46 @@ The display builds QR contents itself: `joinBase + "/play/?slot=" + n`.
 ```
 frontend/public/assets/
   characters/<id>/manifest.json
-  characters/<id>/<state>.png      // horizontal strip of frames, transparent, FACING RIGHT
-  characters/<id>/portrait.png     // select/result screens
-  characters/<id>/defeat.png       // character-specific defeat animation strip (+ manifest entry)
-  arena/bg-far.png  bg-mid.png  floor.png   // 1920x1080, parallax layers
-  ui/...                           // optional PNGs; HUD can also be drawn procedurally
-  audio/...                        // sfx + music (ogg/mp3)
+  characters/<id>/<sheet>.png      // grid sheets, or one horizontal strip per state; transparent
+  characters/<id>/fx/*.png         // optional: shield, projectile, defeat pop-up
+  characters/<id>/portrait.png     // used by the phone's character select
+  audio/manifest.json + files
   fonts/
 ```
 
+A state takes its frames either from a `row` of the sheet or from its own strip `file`:
+
 ```json
 {
-  "frameWidth": 512, "frameHeight": 512,
-  "anchor": { "x": 256, "y": 500 }, "scale": 1.0,
+  "frameWidth": 192, "frameHeight": 128,
+  "anchor": { "x": 96, "y": 124 }, "scale": 3,
+  "sheet": { "right": "intellij_sheet_right.png", "left": "intellij_sheet_left.png" },
   "states": {
-    "IDLE":     { "file": "idle.png",   "frames": 6, "fps": 8,  "loop": true  },
-    "WALK":     { "file": "walk.png",   "frames": 6, "fps": 12, "loop": true  },
-    "BACK":     { "file": "back.png",   "frames": 6, "fps": 10, "loop": true  },
-    "BLOCK":    { "file": "block.png",  "frames": 2, "fps": 8,  "loop": true  },
-    "JUMP":     { "file": "jump.png",   "frames": 4, "fps": 10, "loop": false },
-    "PUNCH":    { "file": "punch.png",  "frames": 5, "fps": 0,  "loop": false },
-    "ULT":      { "file": "ult.png",    "frames": 8, "fps": 0,  "loop": false },
-    "HITSTUN":  { "file": "hit.png",    "frames": 2, "fps": 0,  "loop": false },
-    "BLOCKSTUN":{ "file": "blockhit.png","frames": 2, "fps": 0, "loop": false },
-    "KO":       { "file": "ko.png",     "frames": 4, "fps": 8,  "loop": false },
-    "WIN":      { "file": "win.png",    "frames": 4, "fps": 8,  "loop": true  }
-  }
+    "IDLE":  { "row": 0, "frames": 4, "fps": 6, "loop": true },
+    "BACK":  { "row": 1, "frames": 4, "fps": 8, "loop": true, "reverse": true },
+    "PUNCH": { "row": 2, "frames": 5, "fps": 0, "loop": false,
+               "segments": { "startup": [0, 1], "active": [2, 3], "recovery": [4] } },
+    "JUMP":  { "file": "jump.png", "fileLeft": "jump_left.png", "frames": 4, "fps": 10, "loop": false }
+  },
+  "shield": { "right": "fx/shield_right.png", "left": "fx/shield_left.png",
+              "frameWidth": 20, "frameHeight": 64, "frames": 2, "frameMs": 160, "offsetX": 26, "offsetY": 80 },
+  "entities": { "boilerplate": { "right": "fx/boilerplate_right.png", "left": "fx/boilerplate_left.png",
+              "frameWidth": 56, "frameHeight": 92, "frames": 3, "frameMs": 110,
+              "glow": "#087cfa", "glyphs": ["{ }", ";"], "glyphColors": ["#fe2857"] } },
+  "ultCharge": { "color": "#ffe46b", "x": 0, "y": 109 },
+  "defeatPopup": { "file": "fx/npe_popup.png", "frame": 4, "offsetY": 94 }
 }
 ```
 
-- `anchor` is the pixel inside a frame that sits at the fighter's feet center. `fps: 0` means "stretch frames over the state's duration" using the snapshot's `sf/sd`.
-- **Fallbacks are mandatory:** missing state file → draw the `IDLE` frame; missing everything → draw a colored rectangle (hurtbox size) with the character name. The game must be fully playable with zero art.
-- Sprites facing right; the renderer mirrors when `face = -1`. P2 mirror matches get a hue shift.
+- States: `IDLE WALK BACK BLOCK JUMP PUNCH ULT HITSTUN BLOCKSTUN KO WIN`, and optionally `DEFEAT` for the result screen (otherwise `KO` is used there).
+- `anchor` is the pixel inside a frame that sits at the fighter's feet center. `scale` should be a whole number (3 matches the arena's pixel size and the 300 high hurtbox). Offsets of `shield`, `ultCharge` and `defeatPopup` are in sprite pixels from the feet.
+- `fps: 0` means "stretch frames over the state's duration" using the snapshot's `sf/sd`. `segments` ties frames to the attack's startup, active and recovery times from `characters.json`.
+- A `left` sheet (or `fileLeft`) is used when `face = -1`. Without one the renderer mirrors the right-facing art, **which also mirrors logos**, so characters with a logo need both. P2 gets a hue shift in mirror matches.
+- **Fallbacks are mandatory:** missing state → a still `IDLE` frame; missing everything → a hurtbox-sized colored block with the character name. The game must be fully playable with zero art.
+- Delivered so far: IntelliJ (design: `temp-assets/artifacts/intellij-character.html`; no jump art, so `IDLE` shows). `portrait.png` is its first idle frame, cropped.
 - Logos and branding must come from the official JetBrains brand assets, not redrawn.
 
 ### 7.5 Audio
 
-- Web Audio; preload everything in the loading phase. SFX: hit, block, whoosh (punch), ult-start (one per character), KO, round start, UI. Music: lobby loop, fight loop, result sting. Missing files are silently skipped (TBD design).
+- Web Audio; preload everything up front. SFX: hit, block, whoosh (punch), ult-start (one per character), KO, round start, UI. Music: lobby loop, fight loop, result sting. Missing files are silently skipped (TBD design).
+- `assets/audio/manifest.json` lists what exists: `{ "sfx": { "hit": "hit.ogg" }, "music": { "lobby": "lobby.ogg" } }`. Names: `hit`, `block`, `whoosh`, `ult_<characterId>`, `ko`, `round_start`, `ui`; music `lobby`, `fight`, `result`. No sounds are delivered yet. They are loaded on the "Click to start" gesture.
