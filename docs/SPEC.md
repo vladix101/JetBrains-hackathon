@@ -584,7 +584,7 @@ Fallback (LAN mode): laptop hotspot or a travel router, open `http://<laptop-ip>
 **M3 — Fight core with one placeholder character.** Everything in Section 4 using rectangles: movement, jump, punch, block, hitstop, HP, meter, rounds, timer, KO, tie handling. Fixtures + contract tests.
 *Accept:* all server unit tests and the 20 000-tick invariant test pass; two people can play a full best-of-3 with rectangles.
 
-**M4 — Full flow and HUD.** Character select (stat bars, lock-in), loading with tips, round banners, IDE-themed HUD (`Indexing…` / `Low memory`), result screen (`Build successful/failed`, defeat panel, funnel button, reward code), phones' screens from 8.2.
+**M4 — Full flow and HUD.** Character select (stat bars, lock-in), loading with tips, round banners, fight HUD (portraits, health and ult bars, `Low memory`), result screen (`Build successful/failed`, defeat panel, funnel button, reward code), phones' screens from 8.2.
 *Accept:* a complete cycle LOBBY → RESULT → LOBBY runs repeatedly without restart; stats endpoint increments.
 
 **M5 — Four characters.** All punches, ults (the four kinds), passive WARMUP, statuses REVERSED/LEAK with their HUD/phone effects, per-character defeat data.

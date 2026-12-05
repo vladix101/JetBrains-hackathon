@@ -3,6 +3,7 @@
   "frameHeight": 128,
   "anchor": {"x": 96, "y": 124},
   "scale": 3,
+  "hudHead": "hud.png",
   "sheet": {"right": "webstorm_sheet_right.png", "left": "webstorm_sheet_left.png"},
   "states": {
     "IDLE": {"row": 0, "frames": 4, "fps": 6, "loop": true},

@@ -47,11 +47,13 @@ Section numbers are shared across all spec files, so "Section 3" or "9.1" mean t
 - Arenas: the one chosen in arena select, from `arenaId` in the `FIGHT` and `RESULT` phases (`src/render/arenas.ts`), so a display reloaded mid-match shows the right one. The floor of both lies under the fighters' feet, and the camera never moves, so there is no parallax.
 - **City Arena** (design: `artifacts/city-arena.html`): a night skyline from `assets/arena/city.png` (320×180, scaled 6×), animated in `src/render/cityArena.ts`: windows switch on and off, stars twinkle, the river ripples and the tower lights blink. Until the image has loaded the screen is plain dark blue.
 - **Terminal Arena** (design: `artifacts/terminal-arena.html`), drawn procedurally in `src/render/arena.ts`: code rain with near and far columns, CRT monitors and a command-line floor. 640×360 scaled 3×. It has no image files. The design's `topCalmRows` (5) and `centerDim` (0.4) are on, for readability. On it: the two fighters, entities, VFX.
-- **HUD** (IDE-themed):
-  - Health bars are styled as **indexing progress bars**. A small label above each bar reads `Indexing…` normally; when `hp/max ≤ 0.25` it switches to `Low memory` with a yellow warning icon and the bar turns yellow/red. On the bar, both the share of max HP and the points are shown (`80% · 480 HP`), the share nearer the timer; the share decides a timed-out round.
-  - Below the HP bar: ult meter; a drop icon when `LEAK` is active; `Warming up…` tag when `WARMUP` is active; a "hypnotized" swirl when `REVERSED`; a broken shield and `Block disabled` when `GUARD_BROKEN` (also over the head).
-  - Top center: round timer (monospace, `00:SS` over `BUILD TIME`) and round-win pips.
-  - Names: `P1` / `P2` plus character name.
+- **HUD** (design: `artifacts/hud.html`, code in `src/render/hud.ts`): drawn on a 320×180 pixel grid scaled 6×; P2 mirrors P1.
+  - Each side: a round portrait with the character's head, the character name in the arcade font, a thin green health bar, a thinner red ult bar under it and one round-win pip per round to win.
+  - The health bar is anchored at the portrait and empties from the timer's end. The damage just taken stays as a pale trail for 400 ms, then drains; each loss also flashes the bar. At `hp/max ≤ 0.25` the bar blinks. On the bar, both the share of max HP and the points are shown (`80% · 480 HP`) at the timer's end, the share nearer the timer; the share decides a timed-out round.
+  - A full ult bar blinks and lights the dot in the emblem at the end of the health bar.
+  - Status row under the pips: `Low memory` with a yellow warning icon when `hp/max ≤ 0.25`; a drop icon when `LEAK` is active; a "hypnotized" swirl when `REVERSED`; a broken shield and `Block disabled` when `GUARD_BROKEN` (also over the head); `Warming up…` when `WARMUP` is active.
+  - Top center: round timer, seconds only, in the arcade font.
+  - `P1` / `P2` is shown over each fighter's head, not in the HUD.
 - Round banners: `Round N`, `FIGHT!`, `K.O.`, `Time out`.
 - VFX driven by `ev`: hit spark, block spark, screen shake on hits and ults, flash on hitstop (`freeze > 0`), ult-start cut-in text of the ult name, and the same strip reading `P# GUARD BROKEN` on that `status_on`.
 - Combos (designs: `artifacts/intellij-combo.html`, `pycharm-combo.html`, and the character pages of CLion and WebStorm): each hit has its own animation, picked by `combo` in the snapshot. CLion and WebStorm have their sparks in the sheet. For IntelliJ and PyCharm the sparks, IntelliJ's bulb flash, the thrown tube with its splash and the venom spit are drawn in `src/render/combo.ts`, listed per hit in the manifest's `comboFx`. The tube and venom cross the third hit's reach and stop at whoever they reach; they decide nothing. The tube's pool fades within a second, since it harms nobody.
@@ -84,6 +86,7 @@ frontend/public/assets/
   characters/<id>/<sheet>.png      // grid sheets, or one horizontal strip per state; transparent
   characters/<id>/fx/*.png         // optional: shield, projectile, defeat pop-up
   characters/<id>/portrait.png     // used by the phone's character select
+  characters/<id>/hud.png          // head in the HUD's round portrait
   arena/city.png                   // City Arena backdrop
   audio/manifest.json + files
   fonts/
@@ -96,6 +99,7 @@ A state takes its frames either from a `row` of the sheet or from its own strip 
   "frameWidth": 192, "frameHeight": 128,
   "anchor": { "x": 96, "y": 124 }, "scale": 3,
   "sheet": { "right": "intellij_sheet_right.png", "left": "intellij_sheet_left.png" },
+  "hudHead": "hud.png",
   "states": {
     "IDLE":  { "row": 0, "frames": 4, "fps": 6, "loop": true },
     "BACK":  { "row": 1, "frames": 4, "fps": 8, "loop": true, "reverse": true },
@@ -120,6 +124,7 @@ A state takes its frames either from a `row` of the sheet or from its own strip 
 }
 ```
 
+- `hudHead` is the head in the HUD's portrait, clipped to a circle and the same for both sides; without it the circle stays empty.
 - `sway` bends the frames above row `neck` during the ult. `ultFx.kind` picks the choreography (`snake_charm`, `storm` or `leak`) and names its strip. `shine` is the part of the frame a chrome reflection sweeps over. `statusIcons` is shown over whoever has that status.
 - `comboFx` has one entry per combo hit (`spark`, `tube` or `venom`, or null for none), at sprite pixels from the feet.
 - States: `IDLE WALK BACK BLOCK JUMP PUNCH ULT HITSTUN BLOCKSTUN KO WIN`, `PUNCH2` and `PUNCH3` for the follow-ups of the combo (`PUNCH` is the first hit and the fallback), and optionally `DEFEAT` for the result screen (otherwise `KO` is used there).

@@ -21,6 +21,8 @@ export interface Manifest {
   /** Grid sheets: states pick a `row`. `left` is used instead of mirroring, to keep logos readable. */
   sheet?: { right: string; left?: string };
   states: Partial<Record<FighterState | 'DEFEAT' | 'PUNCH2' | 'PUNCH3', StateDef>>;
+  /** The head in the round portrait of the HUD. */
+  hudHead?: string;
   /** Offsets are in sprite pixels from the feet. */
   shield?: FxStrip & { offsetX: number; offsetY: number };
   entities?: Record<string, FxStrip & { glow?: string; glyphs?: string[]; glyphColors?: string[] }>;
@@ -81,6 +83,7 @@ function fileNames(m: Manifest): string[] {
   const names = [
     m.sheet?.right,
     m.sheet?.left,
+    m.hudHead,
     ...Object.values(m.states).flatMap((s) => [s.file, s.fileLeft]),
     m.shield?.right,
     m.shield?.left,

@@ -9,6 +9,7 @@ is removed, nothing else is changed.
 |---|---|---|
 | `terminal-arena.html` | Arena background | https://claude.ai/artifact/EPYnQ8jT3S1voXyXu2swYs |
 | `city-arena.html` | Second arena background | https://claude.ai/artifact/435ASadZopEPueb9bPudRA |
+| `hud.html` | Fight HUD (health and ult bars, portraits, pips, timer) | https://claude.ai/artifact/PATcvfngRbwuvA7LYVTdgv |
 | `intellij-character.html` | IntelliJ IDEA sprites | https://claude.ai/artifact/6cddecK4tND2AGKkxfuCtt |
 | `intellij-combo.html` | IntelliJ IDEA combo | https://claude.ai/artifact/TMuvhsDkpbCnm1pSKSrW8V |
 | `intellij-ult.html` | Generate Boilerplate | https://claude.ai/artifact/75YFNq8BDFVTiajg7EzNtc |

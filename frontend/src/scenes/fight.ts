@@ -6,7 +6,7 @@ import { comboHit } from '../data';
 import { ComboEffect } from '../render/combo';
 import { dripColor, drawDrop } from '../render/drop';
 import { HURTBOX, isMirrorTint, type Pose } from '../render/fighters';
-import { brokenShield, drawHud, swirl } from '../render/hud';
+import { brokenShield, Hud, swirl } from '../render/hud';
 import { createUltEffect, type UltEffect } from '../render/ults';
 import { FLOOR_Y, text, WIDTH } from '../render/ui';
 import { banner, Vfx } from '../render/vfx';
@@ -40,6 +40,7 @@ interface Tracked {
 export class FightScene implements Scene {
   private snap: SnapMessage | null = null;
   private vfx = new Vfx();
+  private hud = new Hud();
   private states = new Map<Slot, Tracked>();
   private entities = new Map<number, Seen>();
   private ghosts: Ghost[] = [];
@@ -241,7 +242,7 @@ export class FightScene implements Scene {
     ctx.restore();
 
     this.vfx.drawFlash(ctx, now);
-    drawHud(ctx, snap, characters(), now);
+    this.hud.draw(ctx, snap, characters(), sprites.art, now);
     for (const f of snap.f) {
       const x = Math.max(60, Math.min(WIDTH - 60, f.x));
       text(ctx, `P${f.slot}`, x, FLOOR_Y - f.y - HURTBOX.height - 70, {
