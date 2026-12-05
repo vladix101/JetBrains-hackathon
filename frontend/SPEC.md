@@ -32,7 +32,11 @@ Section numbers are shared across all spec files, so "Section 3" or "9.1" mean t
 - Shows both players' current choice and lock state (`LOCKED IN`), portraits with names, titles, ult name, and the four stat bars (`ui` values). No countdown: nothing is picked automatically.
 
 **Loading**
-- Background art (TBD design), `P1 character vs P2 character`, and the tip in large type. Minimum duration is controlled by the server.
+- Design: `temp-assets/LoadingScene.ts`, ported to the canvas at the same 1920×1080 coordinates. Black with a banded radial glow, `LOADING` with animated dots, a "Tip of the Day" panel and a mock progress bar. No matchup, branding or arena.
+- The tip is the one the server sent (the phones show the same one), typed in on a green "added line" that fades. The prototype's own tip list and 10 s rotation are not used: `tips.ts` was not delivered, and the screen lasts 7 s.
+- Bar phases and timing come from `shared/src/loading.ts`, shared with the phone. The bar shows `READY!` just before the end.
+- The server controls the duration (`timing.loadingMinMs`, 7000).
+- The prototype's body font was not delivered; JetBrains Mono is used.
 
 **Fight**
 - Arena: **Terminal Arena** (design: `temp-assets/artifacts/terminal-arena.html`), drawn procedurally in `src/render/arena.ts`: code rain with near and far columns, CRT monitors and a command-line floor. 640×360 scaled 3×, so the floor surface lies under the fighters' feet. It has no image files; the camera never moves, so there is no parallax. The design's `topCalmRows` (5) and `centerDim` (0.4) are on, for readability. On it: the two fighters, entities, VFX.
