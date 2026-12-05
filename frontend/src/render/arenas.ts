@@ -3,6 +3,9 @@
 import type { ArenaId } from '@merge-conflict/shared/constants';
 import { TerminalArena } from './arena';
 import { CityArena } from './cityArena';
+import { japanArena } from './japanArena';
+import { motherboardArena } from './motherboardArena';
+import { mountainsArena } from './mountainsArena';
 
 export interface Arena {
   /** Advance the animation and paint it over the whole target. */
@@ -10,7 +13,13 @@ export interface Arena {
 }
 
 export class Arenas implements Arena {
-  private readonly byId: Record<ArenaId, Arena> = { city: new CityArena(), terminal: new TerminalArena() };
+  private readonly byId: Record<ArenaId, Arena> = {
+    city: new CityArena(),
+    terminal: new TerminalArena(),
+    japan: japanArena(),
+    mountains: mountainsArena(),
+    motherboard: motherboardArena(),
+  };
   private current: Arena = this.byId.terminal;
 
   get(id: ArenaId): Arena {

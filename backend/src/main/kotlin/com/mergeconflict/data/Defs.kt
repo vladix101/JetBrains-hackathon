@@ -29,6 +29,9 @@ enum class StatusName { REVERSED, LEAK, WARMUP, GUARD_BROKEN }
 enum class ArenaId {
     @SerialName("city") CITY,
     @SerialName("terminal") TERMINAL,
+    @SerialName("japan") JAPAN,
+    @SerialName("mountains") MOUNTAINS,
+    @SerialName("motherboard") MOTHERBOARD,
 }
 
 // ---- globals.json ----

@@ -1,18 +1,20 @@
-// Arena select on the big screen (7.2). The picks stay hidden until both have locked in; two
-// different ones are then shuffled.
+// Arena select on the big screen (7.2), laid out like character select: one panel per player. The
+// picks are secret until both have locked in; then both are shown live, and two different ones are
+// shuffled.
 
-import { ARENA_IDS, ARENA_NAMES, type ArenaId, type Slot } from '@merge-conflict/shared/constants';
+import { ARENA_NAMES, type Slot } from '@merge-conflict/shared/constants';
 import type { ArenaSelectPhase } from '@merge-conflict/shared/protocol';
 import type { Arenas } from '../render/arenas';
 import { bevel, COLOR, dim, HEIGHT, panel, slotColor, text, WIDTH } from '../render/ui';
 import { ROLL_SHARE, shuffleIndex } from './arenaShuffle';
+import { TAGS } from './characterSelect';
 import type { Scene, SceneContext } from './scene';
 
-const CARD = { y: 220, w: 800, h: 450, gap: 80 };
-const CARD_X = (WIDTH - ARENA_IDS.length * CARD.w - (ARENA_IDS.length - 1) * CARD.gap) / 2;
-const STATUS_W = 560;
+const PANEL = { y: 210, w: 840, h: 810 };
+/** The live arena inside a panel, 16:9. */
+const VIEW = { y: 370, w: 736, h: 414 };
 
-const cardX = (index: number) => CARD_X + index * (CARD.w + CARD.gap);
+type Pick = ArenaSelectPhase['slots'][number];
 
 export class ArenaSelectScene implements Scene {
   /** When the outcome arrived. */
@@ -37,71 +39,80 @@ export class ArenaSelectScene implements Scene {
   draw(ctx: CanvasRenderingContext2D, now: number): void {
     this.context.arena.draw(ctx, now);
     dim(ctx, 0.72);
-    text(ctx, 'CHOOSE THE ARENA', WIDTH / 2, 110, { size: 80, title: true });
 
-    const { outcome } = this.state;
+    const { outcome, slots } = this.state;
     // `now` is the frame's timestamp, which can be a little older than the message.
     const elapsed = this.decidedAt === null ? 0 : Math.max(0, now - this.decidedAt);
-    const winner = outcome ? ARENA_IDS.indexOf(outcome.arenaId) : -1;
     const rolling = Boolean(outcome?.shuffled) && elapsed < outcome!.ms * ROLL_SHARE;
-    const lit = !outcome ? null
-      : rolling ? shuffleIndex(elapsed, outcome.ms, winner, ARENA_IDS.length)
-      : winner;
+    // The panel the shuffle is on; null while choosing, and when both agree (both are then lit).
+    const lit = outcome?.shuffled
+      ? shuffleIndex(elapsed, outcome.ms, slots.findIndex((s) => s.arenaId === outcome.arenaId), slots.length)
+      : null;
     if (rolling && lit !== this.lit) this.context.audio.play('ui');
     this.lit = lit;
 
-    ARENA_IDS.forEach((id, i) => this.drawCard(ctx, id, i, lit, now));
-    for (const pick of this.state.slots) this.drawStatus(ctx, pick.slot, pick.locked, now);
+    const title = !outcome ? 'CHOOSE THE ARENA' : rolling ? 'SHUFFLING...' : ARENA_NAMES[outcome.arenaId];
+    text(ctx, title, WIDTH / 2, 90, { size: 80, title: true });
+    if (outcome && !outcome.shuffled) {
+      text(ctx, 'BOTH PLAYERS AGREE', WIDTH / 2, 165, { size: 32, color: COLOR.good });
+    }
 
-    if (!outcome) return;
-    const verdict = rolling ? 'SHUFFLING...' : `${ARENA_NAMES[outcome.arenaId]}!`;
-    text(ctx, verdict, WIDTH / 2, 810, { size: 72, color: COLOR.warn });
-    if (!outcome.shuffled) text(ctx, 'BOTH PLAYERS AGREE', WIDTH / 2, 885, { size: 30, color: COLOR.good });
+    slots.forEach((pick, i) => {
+      const highlight = !outcome ? null : lit === null || lit === i;
+      this.drawPlayer(ctx, pick.slot, pick, highlight, now);
+    });
+    text(ctx, 'VS', WIDTH / 2, 580, { size: 90, title: true });
   }
 
-  private drawCard(
-    ctx: CanvasRenderingContext2D, id: ArenaId, index: number, lit: number | null, now: number,
+  /** `highlight` is null until the picks are revealed. */
+  private drawPlayer(
+    ctx: CanvasRenderingContext2D, slot: Slot, pick: Pick, highlight: boolean | null, now: number,
   ): void {
-    const x = cardX(index);
-    const on = lit === index;
-    panel(ctx, x - 12, CARD.y - 12, CARD.w + 24, CARD.h + 100, on ? COLOR.warn : COLOR.frame);
+    const x = slot === 1 ? 80 : WIDTH - 80 - PANEL.w;
+    const cx = x + PANEL.w / 2;
+    const color = slotColor(slot);
+    const border = highlight ? COLOR.warn : highlight === null && pick.locked ? color : COLOR.frame;
+    panel(ctx, x, PANEL.y, PANEL.w, PANEL.h, border);
+    bevel(ctx, x + 30, PANEL.y + 26, 90, 56, color);
+    text(ctx, `${slot}P`, x + 75, PANEL.y + 55, { size: 32 });
+    text(ctx, TAGS[slot], x + 140, PANEL.y + 55, { size: 22, color: COLOR.muted, align: 'left' });
 
-    // The arena itself, live and scaled down.
+    if (highlight !== null && pick.arenaId) {
+      this.drawArena(ctx, pick, cx, highlight, now);
+      return;
+    }
+    text(ctx, '?', cx, 570, { size: 320, color: pick.locked ? color : COLOR.frame });
+    text(ctx, 'HIDDEN UNTIL BOTH LOCK IN', cx, 820, { size: 28, color: COLOR.muted });
+
+    const blink = Math.floor(now / 420) % 2 === 0;
+    if (pick.locked) {
+      bevel(ctx, cx - 250, 930, 500, 66, color);
+      text(ctx, 'LOCKED IN', cx, 964, { size: 40 });
+    } else if (blink) {
+      text(ctx, 'CHOOSING...', cx, 964, { size: 34, color: COLOR.muted });
+    }
+  }
+
+  private drawArena(
+    ctx: CanvasRenderingContext2D, pick: Pick, cx: number, highlight: boolean, now: number,
+  ): void {
+    const id = pick.arenaId!;
+    const x = cx - VIEW.w / 2;
+    ctx.fillStyle = '#000';
+    ctx.fillRect(x - 6, VIEW.y - 6, VIEW.w + 12, VIEW.h + 12);
     ctx.save();
     ctx.beginPath();
-    ctx.rect(x, CARD.y, CARD.w, CARD.h);
+    ctx.rect(x, VIEW.y, VIEW.w, VIEW.h);
     ctx.clip();
-    ctx.translate(x, CARD.y);
-    ctx.scale(CARD.w / WIDTH, CARD.h / HEIGHT);
+    ctx.translate(x, VIEW.y);
+    ctx.scale(VIEW.w / WIDTH, VIEW.h / HEIGHT);
     this.arenas.get(id).draw(ctx, now);
     ctx.restore();
-
-    if (lit !== null && !on) {
+    if (!highlight) {
       ctx.fillStyle = 'rgba(5,7,12,0.65)';
-      ctx.fillRect(x, CARD.y, CARD.w, CARD.h);
+      ctx.fillRect(x, VIEW.y, VIEW.w, VIEW.h);
     }
-    text(ctx, ARENA_NAMES[id], x + CARD.w / 2, CARD.y + CARD.h + 46, {
-      size: 40, color: on ? COLOR.warn : COLOR.text,
-    });
-
-    // Who chose what, revealed once both are in.
-    if (!this.state.outcome) return;
-    for (const pick of this.state.slots) {
-      if (pick.arenaId !== id) continue;
-      const badgeX = pick.slot === 1 ? x + 20 : x + CARD.w - 110;
-      bevel(ctx, badgeX, CARD.y + 20, 90, 56, slotColor(pick.slot));
-      text(ctx, `${pick.slot}P`, badgeX + 45, CARD.y + 49, { size: 32 });
-    }
-  }
-
-  private drawStatus(ctx: CanvasRenderingContext2D, slot: Slot, locked: boolean, now: number): void {
-    const x = slot === 1 ? 80 : WIDTH - 80 - STATUS_W;
-    const cx = x + STATUS_W / 2;
-    if (locked) {
-      bevel(ctx, x, 940, STATUS_W, 66, slotColor(slot));
-      text(ctx, `${slot}P LOCKED IN`, cx, 974, { size: 40 });
-    } else if (Math.floor(now / 420) % 2 === 0) {
-      text(ctx, `${slot}P CHOOSING...`, cx, 974, { size: 34, color: COLOR.muted });
-    }
+    bevel(ctx, cx - 280, 930, 560, 66, highlight ? slotColor(pick.slot) : COLOR.empty);
+    text(ctx, ARENA_NAMES[id], cx, 964, { size: 40, color: highlight ? COLOR.text : COLOR.muted, maxWidth: 530 });
   }
 }

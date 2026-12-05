@@ -33,8 +33,8 @@ Section numbers are shared across all spec files, so "Section 3" or "9.1" mean t
 - **Versus:** once both are locked, the title becomes `THE MATCHUP`, both fighters appear idle and facing each other with their names, and the announcer says P1's name, "versus", P2's name. The server holds the phase for `timing.versusMs`.
 
 **Arena select**
-- Title `CHOOSE THE ARENA`, one card per arena with the arena itself running live in it, and under them each player's `CHOOSING...` or `LOCKED IN`. The picks stay hidden until both have locked in, then a `1P`/`2P` badge shows on each chosen card.
-- Same pick: that card lights up, with `BOTH PLAYERS AGREE`. Different picks: the highlight hops between the cards under `SHUFFLING...`, slows down and stops on the server's `outcome.arenaId` after 70% of `outcome.ms`; the rest shows the arena's name (`src/scenes/arenaShuffle.ts`).
+- Laid out like character select: title `CHOOSE THE ARENA` and one panel per player with its badge and tag, `VS` between them. **Picks are secret on the big screen until both have locked in**: until then each side shows only a `?` and `CHOOSING...` or `LOCKED IN`. Then each panel shows that player's arena running live, with its name.
+- Same pick: both panels light up, the title becomes the arena's name over `BOTH PLAYERS AGREE`. Different picks: the highlight hops between the two panels under `SHUFFLING...`, slows down and stops on the server's `outcome.arenaId` after 70% of `outcome.ms`; the rest shows the arena's name and the other panel stays dimmed (`src/scenes/arenaShuffle.ts`).
 
 **Loading**
 - Design: `temp-assets/LoadingScene.ts`, ported to the canvas at the same 1920×1080 coordinates. Black with a banded radial glow, `LOADING` with animated dots, a "Tip of the Day" panel and a mock progress bar. No matchup, branding or arena.
@@ -44,9 +44,10 @@ Section numbers are shared across all spec files, so "Section 3" or "9.1" mean t
 - The prototype's body font was not delivered; JetBrains Mono is used.
 
 **Fight**
-- Arenas: the one chosen in arena select, from `arenaId` in the `FIGHT` and `RESULT` phases (`src/render/arenas.ts`), so a display reloaded mid-match shows the right one. The floor of both lies under the fighters' feet, and the camera never moves, so there is no parallax.
+- Arenas: the one chosen in arena select, from `arenaId` in the `FIGHT` and `RESULT` phases (`src/render/arenas.ts`), so a display reloaded mid-match shows the right one. The floor of each lies under the fighters' feet, and the camera never moves, so there is no parallax.
 - **City Arena** (design: `artifacts/city-arena.html`): a night skyline from `assets/arena/city.png` (320×180, scaled 6×), animated in `src/render/cityArena.ts`: windows switch on and off, stars twinkle, the river ripples and the tower lights blink. Until the image has loaded the screen is plain dark blue.
-- **Terminal Arena** (design: `artifacts/terminal-arena.html`), drawn procedurally in `src/render/arena.ts`: code rain with near and far columns, CRT monitors and a command-line floor. 640×360 scaled 3×. It has no image files. The design's `topCalmRows` (5) and `centerDim` (0.4) are on, for readability. On it: the two fighters, entities, VFX.
+- **Japan**, **Mountains** and **Motherboard** arenas (designs: `artifacts/japan-arena.html`, `mountains-arena.html`, `motherboard-arena.html`): a 320×180 picture each, scaled 6× and animated pixel by pixel (`src/render/pixelArena.ts` and one file per arena). Japan: drifting clouds, falling cherry petals, a flickering lantern. Mountains: clouds, wind swirls, birds, wind on the hill and a monk walking up to the monastery. Motherboard: signals on the traces, blinking LEDs, a light chase on the floor pads and now and then a "boot" burst. `artifacts/extract_arenas.py` writes their pictures and data from the design pages into `assets/arena/`. The designs' fullscreen key and hint are left out.
+- **Terminal Arena** (design: `artifacts/terminal-arena.html`), drawn procedurally in `src/render/arena.ts`: code rain with near and far columns, CRT monitors and a command-line floor. 640×360 scaled 3×. The big screen uses no image file for it (`assets/arena/terminal.png`, a still of the design, is only the phone's thumbnail). The design's `topCalmRows` (5) and `centerDim` (0.4) are on, for readability. On it: the two fighters, entities, VFX.
 - **HUD** (design: `artifacts/hud.html`, code in `src/render/hud.ts`): drawn on a 320×180 pixel grid scaled 6×; P2 mirrors P1.
   - Each side: a round portrait with the character's head, the character name in the arcade font, a thin green health bar, a thinner red ult bar under it and one round-win pip per round to win.
   - The health bar is anchored at the portrait and empties from the timer's end. The damage just taken stays as a pale trail for 400 ms, then drains; each loss also flashes the bar. At `hp/max ≤ 0.25` the bar blinks. On the bar, both the share of max HP and the points are shown (`80% · 480 HP`) at the timer's end, the share nearer the timer; the share decides a timed-out round.
@@ -87,7 +88,8 @@ frontend/public/assets/
   characters/<id>/fx/*.png         // optional: shield, projectile, defeat pop-up
   characters/<id>/portrait.png     // used by the phone's character select
   characters/<id>/hud.png          // head in the HUD's round portrait
-  arena/city.png                   // City Arena backdrop
+  arena/<id>.png                   // arena backdrops; terminal.png is only the phone's thumbnail
+  arena/<id>.json, <id>-clouds.png // animation data of japan, mountains and motherboard
   audio/manifest.json + files
   fonts/
 ```

@@ -76,18 +76,33 @@ html, body {
 .select__ready { grid-area: ready; justify-self: center; width: min(360px, 100%); }
 .scanlines { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
 
-/* Arena select: two cards, READY below. */
-.screen--arena { position: relative; justify-content: space-between; gap: 8px; overflow: hidden; }
-.screen--arena .select__header { align-self: stretch; }
-.arena-list { flex: 1; min-height: 0; width: 100%; display: flex; justify-content: center; gap: 12px; }
-.arena-card { flex: 1; min-width: 0; min-height: 0; max-width: 460px; display: flex; flex-direction: column; gap: 6px; }
-.arena-card__art { flex: 1; min-height: 0; }
-.screen--arena .select__ready { width: min(360px, 100%); }
+/* Arena select: like character select, with the arena in the spotlight and no side panels. */
+.screen--arena { position: relative; justify-content: space-between; align-items: stretch; gap: 8px; overflow: hidden; }
+.screen--arena .select__ready { align-self: center; width: min(360px, 100%); }
+.screen--arena .select__stage { flex: 1; }
+.screen--arena .nameplate { align-self: center; width: min(520px, 100%); }
+.screen--arena .carousel { container-type: size; }
+/* 16:9, as large as the stage allows; the neighbours peek out from behind. */
+.arena-slide {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(60cqw, 160cqh);
+  aspect-ratio: 16 / 9;
+  transform: translate(-50%, -50%);
+  z-index: 2;
+}
+.arena-slide[data-offset="-1"], .arena-slide[data-offset="1"] { width: min(32cqw, 90cqh); z-index: 1; }
+.arena-slide[data-offset="-1"] { left: 17%; }
+.arena-slide[data-offset="1"] { left: 83%; }
+.arena-slide:not([data-offset="-1"], [data-offset="0"], [data-offset="1"]) { display: none; }
+.arena-slide__art { position: absolute; inset: 0; }
 
 @media (orientation: portrait) {
-  .screen--arena .select__header { grid-template-columns: 1fr; justify-items: center; }
-  .arena-list { flex-direction: column; align-items: center; }
-  .arena-card { width: 100%; }
+  .arena-slide { width: min(80cqw, 160cqh); }
+  .arena-slide[data-offset="-1"], .arena-slide[data-offset="1"] { width: 34cqw; }
+  .arena-slide[data-offset="-1"] { left: 8%; }
+  .arena-slide[data-offset="1"] { left: 92%; }
   .screen--select {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-rows: auto minmax(180px, 1fr) auto auto;

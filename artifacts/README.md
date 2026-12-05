@@ -10,6 +10,9 @@ is removed, nothing else is changed.
 | `terminal-arena.html` | Arena background | https://claude.ai/artifact/EPYnQ8jT3S1voXyXu2swYs |
 | `city-arena.html` | Second arena background | https://claude.ai/artifact/435ASadZopEPueb9bPudRA |
 | `hud.html` | Fight HUD (health and ult bars, portraits, pips, timer) | https://claude.ai/artifact/PATcvfngRbwuvA7LYVTdgv |
+| `japan-arena.html` | Japan arena background | https://claude.ai/artifact/KiXFe5g4fBGkvPQMQS5qMR |
+| `mountains-arena.html` | Mountains arena background | https://claude.ai/artifact/27RU7screorqNDNQ13Nzn4 |
+| `motherboard-arena.html` | Motherboard arena background | https://claude.ai/artifact/FRuEK4cebWcqiZhWu87XBo |
 | `intellij-character.html` | IntelliJ IDEA sprites | https://claude.ai/artifact/6cddecK4tND2AGKkxfuCtt |
 | `intellij-combo.html` | IntelliJ IDEA combo | https://claude.ai/artifact/TMuvhsDkpbCnm1pSKSrW8V |
 | `intellij-ult.html` | Generate Boilerplate | https://claude.ai/artifact/75YFNq8BDFVTiajg7EzNtc |
@@ -24,6 +27,9 @@ is removed, nothing else is changed.
 When a design changes, compare the new page with the copy here before replacing it, so the
 difference shows what to change in the game. Where the art goes is described in
 [`frontend/SPEC.md`](../frontend/SPEC.md), 7.4.
+
+`extract_arenas.py` writes the pictures and data of the Japan, Mountains and Motherboard arenas
+into the display's assets; run it again after replacing one of those pages.
 
 The IntelliJ and PyCharm combo pages animate their sprites in code. `bake_combos.py` turns those
 poses into rows of the two sprite sheets; run it again after replacing either sheet.

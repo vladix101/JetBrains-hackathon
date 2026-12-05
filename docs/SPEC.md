@@ -127,7 +127,7 @@ All messages are JSON objects with a string discriminator field `t`. Unknown fie
 INPUT BITS:  LEFT=1  RIGHT=2  UP=4  PUNCH=8  ULT=16  DOWN=32
 Phase:       LOBBY | CHARACTER_SELECT | ARENA_SELECT | LOADING | FIGHT | RESULT
 CharacterId: "intellij" | "pycharm" | "webstorm" | "clion"
-ArenaId:     "city" | "terminal"
+ArenaId:     "city" | "terminal" | "japan" | "mountains" | "motherboard"
 FighterState:IDLE | WALK | BACK (backward walk) | BLOCK | JUMP | PUNCH | ULT | HITSTUN | BLOCKSTUN | KO | WIN
 Status:      REVERSED | LEAK | WARMUP | GUARD_BROKEN
 ```

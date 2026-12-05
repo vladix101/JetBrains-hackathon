@@ -8,7 +8,7 @@ import { bevel, COLOR, dim, panel, slotColor, text, WIDTH } from '../render/ui';
 import { msToTicks, type Scene, type SceneContext } from './scene';
 
 const PANEL_W = 840;
-const TAGS: Record<Slot, string> = { 1: 'WORKS ON MY MACHINE', 2: 'NOT ON MINE' };
+export const TAGS: Record<Slot, string> = { 1: 'WORKS ON MY MACHINE', 2: 'NOT ON MINE' };
 
 export class CharacterSelectScene implements Scene {
   /** Both picks, from the moment both have locked in. */
