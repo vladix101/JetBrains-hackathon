@@ -59,14 +59,14 @@
       "ui": { "speed": 2, "power": 3, "defense": 3, "range": 5 },
       "stats": { "hp": 750, "walkSpeed": 5, "damageTakenMultiplier": 1.0 },
       "punch": { "damage": 28, "startup": 8, "active": 4, "recovery": 14, "whiffExtraRecovery": 0,
-                 "hitbox": { "offsetX": 60, "offsetY": 120, "width": 300, "height": 70 },
+                 "hitbox": { "offsetX": 60, "offsetY": 120, "width": 250, "height": 70 },
                  "hitstun": 13, "blockstun": 8, "pushbackHit": 20, "pushbackBlock": 40 },
       "combo": [
         { "damage": 25, "startup": 6, "active": 4, "recovery": 14, "whiffExtraRecovery": 0,
-          "hitbox": { "offsetX": 60, "offsetY": 160, "width": 330, "height": 90 },
+          "hitbox": { "offsetX": 60, "offsetY": 160, "width": 280, "height": 90 },
           "hitstun": 16, "blockstun": 8, "pushbackHit": 20, "pushbackBlock": 40 },
         { "damage": 40, "startup": 10, "active": 5, "recovery": 22, "whiffExtraRecovery": 0,
-          "hitbox": { "offsetX": 60, "offsetY": 140, "width": 560, "height": 90 },
+          "hitbox": { "offsetX": 60, "offsetY": 140, "width": 470, "height": 90 },
           "hitstun": 24, "blockstun": 12, "pushbackHit": 140, "pushbackBlock": 60 }
       ],
       "ult": { "id": "snake_charm", "name": "Snake Charm", "kind": "cone",
