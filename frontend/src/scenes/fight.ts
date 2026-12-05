@@ -4,6 +4,7 @@ import type { CharacterId, FighterState, Slot } from '@merge-conflict/shared/con
 import type { EntitySnapshot, FighterSnapshot, SnapMessage } from '@merge-conflict/shared/protocol';
 import { HURTBOX, isMirrorTint, type Pose } from '../render/fighters';
 import { drawHud, swirl } from '../render/hud';
+import { createUltEffect, type UltEffect } from '../render/ults';
 import { FLOOR_Y, text, WIDTH } from '../render/ui';
 import { banner, Vfx } from '../render/vfx';
 import { cornerQr } from './lobby';
@@ -38,6 +39,7 @@ export class FightScene implements Scene {
   private states = new Map<Slot, Tracked>();
   private entities = new Map<number, Seen>();
   private ghosts: Ghost[] = [];
+  private effects: UltEffect[] = [];
   /** Slots whose current ult has already put its projectile out. */
   private spawned = new Set<Slot>();
   private roundPhase: SnapMessage['round']['phase'] | null = null;
@@ -60,6 +62,14 @@ export class FightScene implements Scene {
       if (this.states.get(f.slot)?.st === f.st) continue;
       this.states.set(f.slot, { st: f.st, since: snap.tick });
       if (f.st === 'PUNCH') audio.play('whoosh');
+      if (f.st === 'ULT') {
+        const effect = createUltEffect(this.context, f, now);
+        if (effect) this.effects.push(effect);
+      }
+    }
+    for (const effect of this.effects) {
+      const f = snap.f.find((x) => x.slot === effect.slot)!;
+      effect.update(snap, this.pose(snap, f), this.vfx, now);
     }
 
     const ids = new Set<number>();
@@ -175,6 +185,8 @@ export class FightScene implements Scene {
     const poses = fighters.map((f) => ({ f, pose: this.pose(snap, f) }));
 
     for (const { f, pose } of poses) sprites.drawUltCharge(ctx, f.char, pose, now);
+    this.effects = this.effects.filter((e) => !e.done(now));
+    for (const effect of this.effects) effect.drawBack(ctx, now);
 
     ctx.save();
     ctx.translate(...this.vfx.offset(now));
@@ -186,9 +198,11 @@ export class FightScene implements Scene {
       this.drawStatuses(ctx, f, now);
     }
     for (const { e, owner, direction } of this.entities.values()) {
+      if (this.effects.some((effect) => effect.claims(e.id))) continue;
       sprites.drawEntity(ctx, e, owner, direction, now);
     }
     this.drawGhosts(ctx, now);
+    for (const effect of this.effects) effect.drawFront(ctx, now);
     for (const { f, pose } of poses) this.drawPopup(ctx, f.char, f.slot, pose, now);
     this.vfx.drawWorld(ctx, now);
     if (this.context.debug) this.drawBoxes(ctx, snap);
@@ -226,7 +240,9 @@ export class FightScene implements Scene {
 
   private drawStatuses(ctx: CanvasRenderingContext2D, f: FighterSnapshot, now: number): void {
     const head = FLOOR_Y - f.y - HURTBOX.height;
-    if (f.fx.includes('REVERSED')) swirl(ctx, f.x, head - 20, 34, now);
+    if (f.fx.includes('REVERSED') && !this.context.sprites.drawStatusIcon(ctx, 'REVERSED', f.x, head - 20, now)) {
+      swirl(ctx, f.x, head - 20, 34, now);
+    }
     if (f.fx.includes('LEAK')) {
       ctx.fillStyle = '#7fd4ff';
       for (let i = 0; i < 6; i++) {

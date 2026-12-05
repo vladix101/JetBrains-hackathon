@@ -4,8 +4,9 @@ import type { Manifest } from '../src/assets';
 import { frameIndex } from '../src/render/anim';
 
 const read = (path: string) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
-const manifest = read('../public/assets/characters/intellij/manifest.json') as Manifest;
-const intellij = (read('../../data/characters.json').characters as any[]).find((c) => c.id === 'intellij');
+const manifestOf = (id: string) => read(`../public/assets/characters/${id}/manifest.json`) as Manifest;
+const characters = read('../../data/characters.json').characters as any[];
+const withArt = ['intellij', 'pycharm', 'webstorm'];
 
 const at = (sf: number, sd: number) => ({ sf, sd, elapsed: 0 });
 
@@ -28,8 +29,14 @@ describe('frameIndex', () => {
     expect(frameIndex(hit, at(30, 12))).toBe(2);
   });
 
+});
+
+describe.each(withArt)('%s manifest', (id) => {
+  const manifest = manifestOf(id);
+  const character = characters.find((c) => c.id === id);
+
   it('shows the punch hit frames exactly while the hitbox is live', () => {
-    const { startup, active, recovery } = intellij.punch;
+    const { startup, active, recovery } = character.punch;
     const sd = startup + active + recovery;
     for (let sf = 0; sf < sd; sf++) {
       const frame = frameIndex(manifest.states.PUNCH!, { ...at(sf, sd), startup, active });
@@ -37,12 +44,13 @@ describe('frameIndex', () => {
     }
   });
 
-  it('shows the ult cast frame when the projectile spawns', () => {
-    const { startup, recovery } = intellij.ult;
-    const ult = (sf: number) =>
-      frameIndex(manifest.states.ULT!, { ...at(sf, startup + recovery), startup, active: 0 });
-    expect(ult(startup - 1)).toBeLessThan(3);
-    expect(ult(startup)).toBe(3);
-    expect(ult(startup + recovery - 1)).toBe(5);
+  it('changes to the casting frames when the ult takes effect', () => {
+    const { startup, recovery, active = 0 } = character.ult;
+    const sd = startup + active + recovery;
+    const cast = id === 'webstorm' ? 2 : 3; // the design's spawn frame
+    const ult = (sf: number) => frameIndex(manifest.states.ULT!, { ...at(sf, sd), startup, active });
+    expect(ult(startup - 1)).toBeLessThan(cast);
+    expect(ult(startup)).toBe(cast);
+    expect(ult(sd - 1)).toBe(5);
   });
 });

@@ -1,10 +1,11 @@
 // Fighters and their entities: sprites where the art exists, shapes where it does not (7.4).
 
-import type { CharacterId, FighterState, Slot } from '@merge-conflict/shared/constants';
+import { CHARACTER_IDS, type CharacterId, type FighterState, type Slot, type StatusName } from '@merge-conflict/shared/constants';
 import type { EntitySnapshot } from '@merge-conflict/shared/protocol';
 import { strip, type Art, type CharacterArt } from '../assets';
 import type { Characters } from '../data';
 import { frameIndex, type StateDef } from './anim';
+import { swayOffset } from './sway';
 import { COLOR, FLOOR_Y, HEIGHT, text, WIDTH } from './ui';
 
 /** `physics.hurtbox` of data/globals.json, which the API does not expose. */
@@ -111,11 +112,21 @@ export class Sprites {
     ctx.translate(Math.round(pose.x), Math.round(pose.y));
     // Only art without a left version is mirrored, since that mirrors logos too.
     if (pose.face < 0 && !useLeft) ctx.scale(-1, 1);
-    ctx.drawImage(
-      image,
-      found.index * w, (found.def.row ?? 0) * h, w, h,
-      -anchor.x * scale, -anchor.y * scale, w * scale, h * scale,
-    );
+    const sx = found.index * w;
+    const sy = (found.def.row ?? 0) * h;
+    const sway = pose.st === 'ULT' ? art.manifest.sway : undefined;
+    if (sway) {
+      // Row by row, so a wave can run down the neck.
+      for (let row = 0; row < h; row++) {
+        const shift = swayOffset(sway, row, pose.elapsed);
+        ctx.drawImage(
+          image, sx, sy + row, w, 1,
+          (-anchor.x + shift) * scale, (row - anchor.y) * scale, w * scale, scale,
+        );
+      }
+    } else {
+      ctx.drawImage(image, sx, sy, w, h, -anchor.x * scale, -anchor.y * scale, w * scale, h * scale);
+    }
     ctx.restore();
 
     this.drawShield(ctx, art, pose);
@@ -193,7 +204,7 @@ export class Sprites {
 
   /** Effects of body ults, for the kinds that spawn no entity. */
   drawBodyUlt(ctx: CanvasRenderingContext2D, id: CharacterId, pose: Pose): void {
-    if (pose.st !== 'ULT') return;
+    if (pose.st !== 'ULT' || this.art[id]?.manifest.ultFx) return;
     const ult = this.characters()[id].ult;
     const box = ult.hitbox;
     if (!box) return;
@@ -376,6 +387,28 @@ export class Sprites {
       }
     }
     ctx.restore();
+  }
+
+  /** The status icon some character's art provides, drawn centred. False if there is none. */
+  drawStatusIcon(ctx: CanvasRenderingContext2D, status: StatusName, x: number, y: number, now: number): boolean {
+    for (const id of CHARACTER_IDS) {
+      const art = this.art[id];
+      const icon = art?.manifest.statusIcons?.[status];
+      const image = icon && art.images.get(icon.right);
+      if (!icon || !image) continue;
+      const scale = 5;
+      const frame = Math.floor(now / icon.frameMs) % icon.frames;
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(
+        image, frame * icon.frameWidth, 0, icon.frameWidth, icon.frameHeight,
+        x - (icon.frameWidth * scale) / 2, y - (icon.frameHeight * scale) / 2,
+        icon.frameWidth * scale, icon.frameHeight * scale,
+      );
+      ctx.restore();
+      return true;
+    }
+    return false;
   }
 
   /** The character's error pop-up above the KO'd fighter, if the design has one. */

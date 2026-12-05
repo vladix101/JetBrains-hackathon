@@ -1,0 +1,22 @@
+{
+  "frameWidth": 192,
+  "frameHeight": 128,
+  "anchor": {"x": 96, "y": 124},
+  "scale": 3,
+  "sheet": {"right": "webstorm_sheet_right.png", "left": "webstorm_sheet_left.png"},
+  "states": {
+    "IDLE": {"row": 0, "frames": 4, "fps": 6, "loop": true},
+    "WALK": {"row": 1, "frames": 4, "fps": 10, "loop": true},
+    "BACK": {"row": 1, "frames": 4, "fps": 8, "loop": true, "reverse": true},
+    "BLOCK": {"row": 3, "frames": 2, "fps": 8, "loop": true},
+    "BLOCKSTUN": {"row": 3, "frames": 2, "fps": 0, "loop": false},
+    "PUNCH": {"row": 2, "frames": 6, "fps": 0, "loop": false, "segments": {"startup": [0, 1], "active": [2, 3], "recovery": [4, 5]}},
+    "ULT": {"row": 4, "frames": 6, "fps": 0, "loop": false, "segments": {"startup": [0, 1], "recovery": [2, 3, 4, 3, 4, 5]}},
+    "HITSTUN": {"row": 5, "frames": 3, "fps": 0, "loop": false},
+    "KO": {"row": 6, "frames": 6, "fps": 8, "loop": false},
+    "WIN": {"row": 7, "frames": 4, "fps": 8, "loop": true}
+  },
+  "shield": {"right": "fx/shield_right.png", "left": "fx/shield_left.png", "frameWidth": 20, "frameHeight": 64, "frames": 2, "frameMs": 160, "offsetX": 26, "offsetY": 80},
+  "defeatPopup": {"file": "fx/error_popup.png", "frame": 4, "offsetY": 94},
+  "ultFx": {"kind": "storm", "right": "fx/strike_right.png", "left": "fx/strike_left.png", "frameWidth": 36, "frameHeight": 180, "frames": 3, "glow": {"file": "fx/ult_glow.png", "x": -30, "y": 86}, "hand": {"x": 27, "y": 46}}
+}

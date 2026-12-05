@@ -1,10 +1,10 @@
 // Character art, loaded from assets/characters/<id>/manifest.json (7.4).
 // Everything is optional: whatever is missing is drawn procedurally instead.
 
-import { CHARACTER_IDS, type CharacterId, type FighterState } from '@merge-conflict/shared/constants';
+import { CHARACTER_IDS, type CharacterId, type FighterState, type StatusName } from '@merge-conflict/shared/constants';
 import type { StateDef } from './render/anim';
 
-interface FxStrip {
+export interface FxStrip {
   right: string;
   left?: string;
   frameWidth: number;
@@ -26,7 +26,19 @@ export interface Manifest {
   entities?: Record<string, FxStrip & { glow?: string; glyphs?: string[]; glyphColors?: string[] }>;
   ultCharge?: { color: string; x: number; y: number };
   defeatPopup?: { file: string; frame: number; offsetY: number };
+  /** The neck sways during the ult. `top` and `neck` are rows of the frame. */
+  sway?: { top: number; neck: number; amplitude: number };
+  /** Choreographed ult effects, in render/ults/. */
+  ultFx?: UltFx;
+  /** Shown over whoever suffers the status this character inflicts. */
+  statusIcons?: Partial<Record<StatusName, Omit<FxStrip, 'left'>>>;
 }
+
+export type UltFx = Omit<FxStrip, 'frameMs'> &
+  (
+    | { kind: 'snake_charm' }
+    | { kind: 'storm'; glow?: { file: string; x: number; y: number }; hand: { x: number; y: number } }
+  );
 
 export interface Strip {
   right: HTMLImageElement;
@@ -61,6 +73,10 @@ function fileNames(m: Manifest): string[] {
     m.shield?.left,
     ...Object.values(m.entities ?? {}).flatMap((e) => [e.right, e.left]),
     m.defeatPopup?.file,
+    m.ultFx?.right,
+    m.ultFx?.left,
+    m.ultFx?.kind === 'storm' ? m.ultFx.glow?.file : undefined,
+    ...Object.values(m.statusIcons ?? {}).map((i) => i.right),
   ];
   return [...new Set(names.filter((n): n is string => !!n))];
 }
