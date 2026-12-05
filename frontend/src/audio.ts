@@ -4,6 +4,8 @@
 
 const BASE = `${import.meta.env.BASE_URL}assets/audio/`;
 const MUSIC_VOLUME = 0.4;
+/** Effects from `play`: hits and ult shouts. The files are far louder than the music. */
+const SFX_VOLUME = 0.45;
 /** The music under an announcement. */
 const DUCKED_VOLUME = 0.12;
 const ANNOUNCE_LEAD_S = 0.4;
@@ -66,7 +68,9 @@ export class Audio {
     if (!buffer || this.context?.state !== 'running' || !this.master) return;
     const source = this.context.createBufferSource();
     source.buffer = buffer;
-    source.connect(this.master);
+    const gain = this.context.createGain();
+    gain.gain.value = SFX_VOLUME;
+    source.connect(gain).connect(this.master);
     source.start();
   }
 
