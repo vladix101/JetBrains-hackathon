@@ -4,7 +4,7 @@
 > Two players scan QR codes, their phones become controllers, the fight is shown on a big screen.
 > Server: Kotlin + Ktor on a laptop. Clients: plain web pages (TypeScript + canvas). No native apps.
 
-Tagline on screen: **MERGE CONFLICT — Resolve it with your fists**
+Tagline on screen: **MERGE CONFLICT — Resolve it with your fists.**
 
 ---
 

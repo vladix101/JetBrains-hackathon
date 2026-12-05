@@ -3,15 +3,12 @@
 import type { Slot } from '@merge-conflict/shared/constants';
 import type { LobbyPhase } from '@merge-conflict/shared/protocol';
 import { joinUrl } from '../joinUrl';
-import { bevel, COLOR, dim, HEIGHT, panel, qr, slotColor, text, WIDTH } from '../render/ui';
+import { COLOR, dim, HEIGHT, panel, qr, slotColor, text, WIDTH } from '../render/ui';
 import type { Scene, SceneContext } from './scene';
 
-/** `MERGE CONFLICT` and the two lines of the tagline are all one size. */
-const TITLE_SIZE = 88;
-const QR_SIZE = 360;
-const QR_Y = 428;
-/** The player tags, broken in two so they can be big. */
-const TAG_LINES: Record<Slot, [string, string]> = { 1: ['WORKS ON', 'MY MACHINE'], 2: ['NOT ON', 'MINE'] };
+const QR_SIZE = 420;
+const QR_Y = 396;
+const LABELS: Record<Slot, string> = { 1: 'PLAYER 1 — WORKS ON MY MACHINE', 2: 'PLAYER 2 — NOT ON MINE' };
 
 /** How many people are waiting, bottom right, in the lobby and during fights. */
 export function queueCount(ctx: CanvasRenderingContext2D, queueLength: number): void {
@@ -33,11 +30,9 @@ export class LobbyScene implements Scene {
     arena.draw(ctx, now);
     dim(ctx, 0.55);
 
-    // A little more room under the name than between the two lines of the tagline.
-    text(ctx, 'MERGE CONFLICT', WIDTH / 2, 94, { size: TITLE_SIZE, title: true });
-    text(ctx, 'RESOLVE IT WITH', WIDTH / 2, 204, { size: TITLE_SIZE, title: true });
-    text(ctx, 'YOUR FISTS', WIDTH / 2, 294, { size: TITLE_SIZE, title: true });
-    text(ctx, 'SCAN TO FIGHT', WIDTH / 2, 378, { size: 46 });
+    text(ctx, 'MERGE CONFLICT', WIDTH / 2, 130, { size: 130, title: true });
+    text(ctx, 'Resolve it with your fists.', WIDTH / 2, 235, { size: 36, color: COLOR.muted });
+    text(ctx, 'SCAN TO FIGHT', WIDTH / 2, 320, { size: 52 });
 
     const base = joinBase();
     for (const { slot, status } of this.state.slots) {
@@ -49,12 +44,7 @@ export class LobbyScene implements Scene {
       } else if (base) {
         qr(ctx, joinUrl(base, slot), x, QR_Y, QR_SIZE);
       }
-      // The color font cannot take the player color, so that goes on the block above the tag.
-      bevel(ctx, cx - 110, QR_Y + QR_SIZE + 26, 220, 42, slotColor(slot));
-      text(ctx, `PLAYER ${slot}`, cx, QR_Y + QR_SIZE + 48, { size: 28 });
-      TAG_LINES[slot].forEach((line, i) => {
-        text(ctx, line, cx, QR_Y + QR_SIZE + 112 + i * 68, { size: 56, title: true });
-      });
+      text(ctx, LABELS[slot], cx, QR_Y + QR_SIZE + 56, { size: 30, color: slotColor(slot) });
     }
 
     text(ctx, 'VS', WIDTH / 2, QR_Y + QR_SIZE / 2, { size: 110, title: true });
