@@ -21,7 +21,7 @@ Section numbers are shared across all spec files, so "Section 3" or "9.1" mean t
 ### 7.2 Scenes (driven only by `phase` messages)
 
 **Lobby**
-- Big title `MERGE CONFLICT`, subtitle `Resolve it with your fists.`
+- Big title `MERGE CONFLICT`, subtitle `Resolve it with your fists` (no full stop) at heading size, about half the title's
 - Header above the QRs: `SCAN TO FIGHT`.
 - Left QR labelled `PLAYER 1 — WORKS ON MY MACHINE`, right QR `PLAYER 2 — NOT ON MINE`. They must be readable from 10 m: QR side ≥ 28% of screen height, high contrast, quiet zone included.
 - When a slot becomes `READY`, its QR is replaced by `P1 READY ✓` (resp. P2). While only one is present: `Waiting for challenger…`.
