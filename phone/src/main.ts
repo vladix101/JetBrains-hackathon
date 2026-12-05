@@ -6,6 +6,7 @@ import { getClientId } from './clientId';
 import { Connection } from './connection';
 import { DebugOverlay } from './debug';
 import { el } from './dom';
+import { fullscreenOnTap } from './fullscreen';
 import { vibrate } from './haptics';
 import { InputSender } from './input/inputSender';
 import { characterSelectScreen } from './screens/characterSelect';
@@ -99,6 +100,7 @@ document.addEventListener('dblclick', (e) => e.preventDefault());
 if (debug) setInterval(() => connection.send({ t: 'ping', ts: Date.now() }), 2000);
 
 keepAwake();
+fullscreenOnTap();
 render();
 connection.connect();
 void loadCharacters().then((loaded) => {
