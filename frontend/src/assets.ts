@@ -137,9 +137,13 @@ export function strip(art: CharacterArt, files: { right: string; left?: string }
 
 /** Fonts the canvas draws with; it does not redraw by itself when one arrives late. */
 export async function loadFonts(): Promise<void> {
-  const title = new FontFace('ArcadeTitle', `url(${BASE}fonts/hyper-street-fighter-2-color.colr.ttf)`);
+  // The reversed copy has the same letters with the gradient upside down (fonts/changes.txt).
+  const titles = [
+    new FontFace('ArcadeTitle', `url(${BASE}fonts/hyper-street-fighter-2-color.colr.ttf)`),
+    new FontFace('ArcadeTitleReversed', `url(${BASE}fonts/hyper-street-fighter-2-color-reversed.colr.ttf)`),
+  ];
   await Promise.allSettled([
-    title.load().then((face) => document.fonts.add(face)),
+    ...titles.map((title) => title.load().then((face) => document.fonts.add(face))),
     document.fonts.load('400 32px "JetBrains Mono"'),
     document.fonts.load('800 32px "JetBrains Mono"'),
   ]);

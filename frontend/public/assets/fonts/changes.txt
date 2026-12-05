@@ -1,0 +1,4 @@
+hyper-street-fighter-2-color-reversed.colr.ttf is a modified copy of
+hyper-street-fighter-2-color.colr.ttf (license: license.txt). The only change: the six
+gradient colors of its palette (entries 2-7) are in reverse order, so letters run from
+orange at the top to white at the bottom.

@@ -14,14 +14,14 @@ Section numbers are shared across all spec files, so "Section 3" or "9.1" mean t
 - `requestAnimationFrame` renders the latest server state every frame; no client simulation, no interpolation needed at 60 Hz snapshots.
 - Hidden cursor, `F` toggles fullscreen, `M` mutes, `?debug=1` shows hit/hurt boxes, tick, snapshot rate, and connection RTT.
 - No start screen: the page follows the server as soon as it loads. Sound plays at once if the browser allows autoplay, otherwise from the first click or key press (see 7.5).
-- Look: pixel arcade, as in the character select design. Every scene is drawn on the one canvas over an arena: the Terminal Arena in the menus (darkened), the match's arena in the fight and (darkened) on the result. Big titles use the design's color font (CC BY 3.0, `assets/fonts/`, license files stay next to it); everything else is JetBrains Mono.
+- Look: pixel arcade, as in the character select design. Every scene is drawn on the one canvas over an arena: the Terminal Arena in the menus (darkened), the match's arena in the fight and (darkened) on the result. Big titles use the design's color font (CC BY 3.0, `assets/fonts/`, license files stay next to it; the copy with the reversed gradient is noted in `changes.txt`); everything else is JetBrains Mono.
 - Auto-reconnect with backoff (200 ms → 2 s). While disconnected show a "Reconnecting…" overlay; on reconnect the server resends the current phase.
 - `?dev=1` (only if the server reports `dev:true`): keyboard acts as two virtual controllers via `devInput` — P1: `A/D/W` move, `S` block, `J` punch, `K` ult; P2: `←/→/↑` move, `↓` block, `1` punch, `2` ult.
 
 ### 7.2 Scenes (driven only by `phase` messages)
 
 **Lobby**
-- Big title `MERGE CONFLICT`, subtitle `Resolve it with your fists` (no full stop) at heading size, about half the title's
+- Big title `MERGE CONFLICT`, subtitle `RESOLVE IT WITH YOUR FISTS` (no full stop) at heading size, about half the title's height, in the same color font with the gradient reversed: orange at the top, white at the bottom
 - Header above the QRs: `SCAN TO FIGHT`.
 - Left QR labelled `PLAYER 1 — WORKS ON MY MACHINE`, right QR `PLAYER 2 — NOT ON MINE`. They must be readable from 10 m: QR side ≥ 28% of screen height, high contrast, quiet zone included.
 - When a slot becomes `READY`, its QR is replaced by `P1 READY ✓` (resp. P2). While only one is present: `Waiting for challenger…`.

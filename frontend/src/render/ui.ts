@@ -29,8 +29,11 @@ export interface TextOptions {
   color?: string;
   align?: CanvasTextAlign;
   weight?: 400 | 700 | 800;
-  /** The color font of the design; its colors are built in, so `color` has no effect. */
-  title?: boolean;
+  /**
+   * The color font of the design; its colors are built in, so `color` has no effect.
+   * `reversed` runs its gradient from orange at the top to white at the bottom.
+   */
+  title?: boolean | 'reversed';
   /** Black outline and blue drop shadow, as in the design. */
   outline?: boolean;
   maxWidth?: number;
@@ -38,7 +41,8 @@ export interface TextOptions {
 
 export function text(ctx: CanvasRenderingContext2D, value: string, x: number, y: number, o: TextOptions): void {
   const { size, color = COLOR.text, align = 'center', weight = 800, title = false, outline = !title } = o;
-  ctx.font = title ? `${size}px ArcadeTitle, ${BODY}` : `${weight} ${size}px ${BODY}`;
+  const family = title === 'reversed' ? 'ArcadeTitleReversed' : 'ArcadeTitle';
+  ctx.font = title ? `${size}px ${family}, ${BODY}` : `${weight} ${size}px ${BODY}`;
   ctx.textAlign = align;
   ctx.textBaseline = 'middle';
   if (outline) {

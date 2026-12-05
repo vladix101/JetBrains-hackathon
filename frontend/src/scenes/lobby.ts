@@ -31,7 +31,7 @@ export class LobbyScene implements Scene {
     dim(ctx, 0.55);
 
     text(ctx, 'MERGE CONFLICT', WIDTH / 2, 130, { size: 130, title: true });
-    text(ctx, 'Resolve it with your fists', WIDTH / 2, 235, { size: 64, color: COLOR.muted });
+    text(ctx, 'RESOLVE IT WITH YOUR FISTS', WIDTH / 2, 235, { size: 56, title: 'reversed' });
     text(ctx, 'SCAN TO FIGHT', WIDTH / 2, 320, { size: 52 });
 
     const base = joinBase();
