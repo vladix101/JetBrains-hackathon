@@ -27,7 +27,7 @@ Section numbers are shared across all spec files, so "Section 3" or "9.1" mean t
 | `you.status = QUEUED` | "You're #N in line" with live position; promoted → vibration + "You're up! You are Player N" and an `I'm here` button (see below) |
 | `you.status = IDLE` (kicked) | "Timed out. Scan the QR code again." |
 | LOBBY (slot held) | "You are P1 — waiting for challenger…" |
-| CHARACTER_SELECT | Four character cards (portrait, name, title, ult name, four stat bars, one-line pro/con). Tap to select, big `LOCK IN` button (toggle). Shows the opponent's pick/lock state |
+| CHARACTER_SELECT | Carousel of the four characters with a `READY!` button (see 8.2.1). Shows the opponent's pick/lock state |
 | LOADING | The tip, large |
 | FIGHT | The controller (8.3) |
 | RESULT | "Build successful" / "Build failed", for the loser the `defeat` panel (error, traits, message), a funnel button (`funnel.label` → opens `funnel.url` in a new tab), the winner's `code` if present (tap to copy), a `Play again` button (sends `queue`) |
@@ -35,6 +35,18 @@ Section numbers are shared across all spec files, so "Section 3" or "9.1" mean t
 **ASSUMPTION:** `I'm here` button. A promoted phone has nothing to send while it waits in the lobby, so the server would drop it after `queueConfirmMs` (6.4). The button sends one `ping`, which counts as a response. The phone therefore sends `ping` only for this button and for `?debug=1`; with the debug overlay on, the 2 s pings also count, so such a phone never hits that timeout.
 
 **ASSUMPTION:** the result screen stays up after the match. When the server frees the slot (`you.status = IDLE` without `reason: "idle_timeout"`), a phone that just finished a match keeps showing its result, so the funnel button, reward code and `Play again` stay reachable. It leaves the result when the player is queued, is promoted again or is kicked for idling.
+
+#### 8.2.1 Character select
+
+Design source: `temp-assets/CharacterSelectScene.ts`, a 1920×1080 Phaser prototype. The phone rebuilds that look in HTML/CSS, resized so text stays readable; it does not use Phaser.
+
+- Header: `1P`/`2P` badge with the player tag, `SELECT YOUR IDE`, and the opponent's status and pick.
+- Center: the chosen character in a spotlight, its two neighbours smaller and greyed. Arrows rotate the carousel and send `select`. The character shown on entry is sent too, so a select timeout does not replace it with a random one.
+- Left: stat bars of five blocks. Right: tagline and ultimate name. Bottom: `READY!`, which sends `select` then `lock{locked:true}`. Then `WAITING FOR P2...` and `LET'S FIGHT!`.
+- The choice is final after `READY!`; the phone offers no unlock (the server still accepts one, 6.5).
+- Landscape: stats, spotlight and details side by side. Portrait: spotlight on top, the two panels below.
+- Player colors everywhere on the phone: 1P red, 2P blue.
+- **TBD (design):** the prototype refers to files that have not been delivered: fighter data (per-character colors, strengths, weaknesses, ultimate descriptions, HP and CHARGE stats), pixel fonts, arena background, sprites and mockups. Until then the phone uses `ui` and `tagline` from `characters.json` (speed, power, defense, range), the player color as accent, a monospace font, a plain background and the portrait or its initial letter.
 
 ### 8.3 Fight controller
 

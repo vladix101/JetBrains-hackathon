@@ -2,7 +2,7 @@
 
 **MERGE CONFLICT** — a 1v1 booth fighting game. Phones are the controllers, the fight runs on a big screen.
 
-The backend is implemented and the phone controller has a placeholder look. The display is still a placeholder, so the game is not playable end to end yet.
+The backend is implemented and the phone controller has a placeholder look apart from character select. The display is still a placeholder, so the game is not playable end to end yet.
 
 Server (needs JDK 21):
 

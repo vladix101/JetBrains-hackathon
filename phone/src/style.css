@@ -35,30 +35,64 @@ html, body {
     max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
 }
 
-/* Character select */
-.screen--select { justify-content: flex-start; gap: 8px; }
-.select__cards {
+/* Character select: stats | spotlight | details, READY below. */
+.screen--select {
+  position: relative;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: 'header header header' 'stats stage info' 'ready ready ready';
   gap: 8px;
-  width: 100%;
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  touch-action: pan-y;
+  /* Undo the centering from .screen, or the middle row's items do not fill it. */
+  align-items: stretch;
+  overflow: hidden;
 }
-@media (orientation: landscape) {
-  .select__cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.select__header {
+  grid-area: header;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
 }
-.card { display: flex; flex-direction: column; align-items: center; touch-action: pan-y; }
-.card__portrait { position: relative; display: grid; place-items: center; }
-.card__image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.card__stats { width: 100%; }
-.stat { display: flex; align-items: center; gap: 6px; }
-.stat__label { width: 5em; text-align: left; }
-.stat__bar { flex: 1; position: relative; }
-.stat__bar::after { content: ''; position: absolute; inset: 0; width: calc(var(--value, 0) * 100%); }
-.select__lock { flex: none; width: 100%; }
+.select__player { display: flex; align-items: center; gap: 8px; text-align: left; }
+.select__opponent { text-align: right; }
+.panel { min-height: 0; overflow-y: auto; touch-action: pan-y; text-align: left; }
+.panel--stats { grid-area: stats; }
+.panel--info { grid-area: info; }
+.stat__blocks { display: grid; grid-template-columns: repeat(5, 1fr); }
+.select__stage { grid-area: stage; position: relative; display: flex; flex-direction: column; min-height: 0; }
+.spotlight { position: absolute; inset: 0; pointer-events: none; }
+.carousel { position: relative; flex: 1; min-height: 0; }
+.fighter { position: absolute; bottom: 0; left: 50%; height: 100%; aspect-ratio: 292 / 448; transform: translateX(-50%); z-index: 2; }
+.fighter[data-offset="-1"], .fighter[data-offset="1"] { height: 45%; bottom: 18%; z-index: 1; }
+.fighter[data-offset="-1"] { left: 13%; }
+.fighter[data-offset="1"] { left: 87%; }
+.fighter:not([data-offset="-1"], [data-offset="0"], [data-offset="1"]) { display: none; }
+.fighter__body { position: relative; width: 100%; height: 100%; display: grid; place-items: center; }
+.fighter__image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: bottom; }
+.nameplate { position: relative; display: flex; align-items: center; gap: 4px; }
+.nameplate__text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.arrow { flex: none; width: 48px; height: 48px; }
+.select__ready { grid-area: ready; justify-self: center; width: min(360px, 100%); }
+.scanlines { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
+
+@media (orientation: portrait) {
+  .screen--select {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto minmax(180px, 1fr) auto auto;
+    grid-template-areas: 'header header' 'stage stage' 'stats info' 'ready ready';
+    overflow-y: auto;
+  }
+  .select__header { grid-template-columns: 1fr; justify-items: center; }
+  /* A tall stage would make the fighters so wide that they hide the neighbours. */
+  .fighter { height: min(100%, 72vw); }
+  .fighter[data-offset="-1"], .fighter[data-offset="1"] { height: min(32%, 36vw); }
+  .select__opponent { text-align: center; }
+}
+/* Short or narrow screens drop the extras first. */
+@media (max-width: 700px), (max-height: 340px) {
+  .select__tag, .nameplate__sub { display: none; }
+}
 
 /* Result */
 .screen--result { gap: 12px; }

@@ -1,17 +1,24 @@
 /*
- * TBD (design): PLACEHOLDER LOOK. Replace this whole file with the real design.
+ * Character select follows temp-assets/CharacterSelectScene.ts.
+ * TBD (design): every other screen still has a PLACEHOLDER LOOK. So does the art
+ * the design refers to but has not delivered: fonts, arena background, sprites.
  *
  * Nothing in the TypeScript depends on anything here. Layout that the controls
  * need lives in style.css. Hooks available to the design:
  *
  *   screens    .screen--connecting | queue | idle | lobby | select | loading | fight | result
- *   buttons    .button  .button--primary  .select__lock  .reward__button
+ *   select     .select__badge .select__title .select__opponent .panel .stat__block
+ *              .spotlight .fighter[data-offset] .nameplate .arrow .select__ready .scanlines
+ *              [data-character] on the screen and on each fighter
+ *   buttons    .button  .button--primary  .reward__button
  *              .result__funnel  .result__again  .action-button--punch | --ult
- *   states     .is-selected .is-opponent (cards), .is-pressed (action buttons),
+ *   states     .is-ready (select screen, opponent text), .is-filled (stat block),
+ *              .has-art (fighter), .is-pressed (action buttons),
  *              .is-ready (ULT), .is-active (stick zone), .is-mirrored (stick)
  *              [aria-disabled] [aria-pressed] [data-slot="1|2"]
  *              [data-outcome="win|loss"] [data-connected] [data-left|right|up]
  *   variables  --meter (ULT, 0..1), --value (HP and stat bars, 0..1),
+ *              --hero (accent on select) --font-title --font-body
  *              --stick-radius --stick-x --stick-y --knob-x --knob-y
  */
 
@@ -22,12 +29,16 @@
   --text: #f2f2f5;
   --muted: #a0a0ab;
   --accent: #7c6cff;
-  --p1: #3ea6ff;
-  --p2: #ff8a3e;
+  /* Arcade convention from the design: 1P red, 2P blue. */
+  --p1: #e8323c;
+  --p2: #2f6bff;
   --good: #3ecf6e;
   --bad: #ff5a5f;
   --warn: #ffd23e;
   --font: 'JetBrains Mono', ui-monospace, monospace;
+  /* The font files are not delivered yet; add their @font-face rules here. */
+  --font-title: 'ArcadeTitle', monospace;
+  --font-body: 'ArcadeBody', monospace;
 }
 
 body { background: var(--bg); color: var(--text); font-family: var(--font); }
@@ -53,25 +64,139 @@ body { background: var(--bg); color: var(--text); font-family: var(--font); }
 .button:disabled { opacity: 0.4; }
 
 /* Character select */
-.select__opponent { margin: 0; color: var(--muted); }
-.card {
-  font: inherit;
-  font-size: 12px;
+.screen--select {
+  --bg: #07090f;
+  --frame: #3d4a6b;
+  --empty: #1b2133;
+  --fill: #0e1220;
+  --text: #f2f4ff;
+  --muted: #8a94b0;
+  --good: #4ee08f;
+  --shadow: #000088;
+  /* One accent per fighter belongs in the missing characters.ts; until then, the player color. */
+  --hero: var(--slot-color, var(--p1));
+  background: var(--bg);
   color: var(--text);
-  background: var(--surface);
-  border: 3px dashed var(--line);
-  border-radius: 8px;
-  padding: 6px;
-  gap: 3px;
+  font-family: var(--font-body);
+  font-weight: 700;
+  text-transform: uppercase;
 }
-.card.is-opponent { box-shadow: inset 0 -4px 0 var(--warn); }
-.card.is-selected { border: 3px solid var(--accent); }
-.card:disabled:not(.is-selected) { opacity: 0.4; }
-.card__portrait { width: 56px; height: 56px; background: var(--bg); font-size: 28px; }
-.card__name { font-size: 15px; font-weight: 700; }
-.card__title, .card__tagline { color: var(--muted); }
-.stat__bar { height: 6px; background: var(--bg); }
-.stat__bar::after { background: var(--accent); }
+.screen--select h1, .screen--select h2, .screen--select p { margin: 0; }
+.select__header, .nameplate, .select__ready {
+  text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 2px 2px 0 var(--shadow);
+}
+.select__title {
+  font-family: var(--font-title);
+  font-size: clamp(16px, 5.5vmin, 30px);
+  color: #ffb000;
+  white-space: nowrap;
+}
+.select__badge {
+  font-size: 18px;
+  color: #fff;
+  padding: 4px 10px;
+  background: var(--hero);
+  box-shadow: inset 0 3px rgb(255 255 255 / 0.35), inset 0 -4px rgb(0 0 0 / 0.35), 0 0 0 2px #000;
+}
+.select__tag { font-size: 10px; color: var(--muted); }
+.select__opponent { font-size: 11px; color: var(--muted); }
+.select__opponent.is-ready { color: var(--good); }
+
+.panel {
+  background: rgb(14 18 32 / 0.92);
+  border: 3px solid var(--frame);
+  box-shadow: 0 0 0 2px #000;
+  padding: 8px 10px;
+}
+.screen--select .panel__heading { font-size: 12px; color: var(--muted); margin: 0 0 6px; }
+.screen--select .panel__tagline { font-size: 13px; line-height: 1.4; margin-bottom: 12px; }
+.panel__ult { font-size: 15px; color: var(--hero); }
+.stat { margin-bottom: 6px; }
+.stat__label { display: block; font-size: 12px; margin-bottom: 3px; }
+.stat__blocks { gap: 4px; }
+.stat__block { height: clamp(10px, 4vmin, 18px); background: var(--empty); border: 2px solid #000; }
+.stat__block.is-filled {
+  background: var(--hero);
+  box-shadow: inset 0 2px rgb(255 255 255 / 0.35), inset 0 -3px rgb(0 0 0 / 0.35);
+}
+
+/* Spotlight cones from above and the glowing floor under the fighter. */
+.spotlight::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 48px;
+  background: rgb(255 255 255 / 0.05);
+  clip-path: polygon(40% 0, 60% 0, 90% 100%, 10% 100%);
+}
+.spotlight::after {
+  content: '';
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  bottom: 40px;
+  height: 22px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 255 255 / 0.35) 45%, var(--hero) 46% 72%, transparent 100%);
+  opacity: 0.6;
+}
+.fighter__body {
+  background: var(--empty);
+  border: 3px solid var(--hero);
+  box-shadow: 0 0 0 2px #000;
+  font-size: clamp(32px, 14vmin, 80px);
+}
+.fighter__body.has-art { background: none; border: none; box-shadow: none; }
+.fighter__body.has-art .fighter__initial { display: none; }
+.fighter__image { image-rendering: pixelated; }
+/* Neighbours stand greyed out in the shadow. */
+.fighter[data-offset="-1"] .fighter__body, .fighter[data-offset="1"] .fighter__body {
+  filter: grayscale(1) brightness(0.4);
+  font-size: clamp(18px, 7vmin, 40px);
+}
+/* Stepped motion only: a short flash on selection, then a one-pixel idle bob. */
+.fighter[data-offset="0"] .fighter__body {
+  animation: select-flash 70ms steps(1) 1, select-bob 840ms steps(1) 70ms infinite;
+}
+@keyframes select-flash { 0% { filter: brightness(0) invert(1); } }
+@keyframes select-bob { 50% { transform: translateY(-5px); } }
+
+.nameplate__name { font-size: clamp(16px, 6vmin, 30px); color: var(--hero); }
+.nameplate__sub { font-size: 10px; color: var(--muted); }
+.arrow { position: relative; background: none; border: none; padding: 0; }
+.arrow::before {
+  content: '';
+  position: absolute;
+  inset: 12px 15px;
+  background: #fff;
+}
+.arrow--prev::before { clip-path: polygon(100% 0, 100% 100%, 0 50%); }
+.arrow--next::before { clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.arrow--prev:active { transform: translateX(-4px); }
+.arrow--next:active { transform: translateX(4px); }
+.arrow:disabled { opacity: 0.25; transform: none; }
+
+.select__ready {
+  font: inherit;
+  font-size: clamp(20px, 7vmin, 32px);
+  text-transform: uppercase;
+  color: #fff;
+  min-height: 52px;
+  padding: 6px 12px;
+  border: none;
+  background: var(--hero);
+  box-shadow: inset 0 4px rgb(255 255 255 / 0.35), inset 0 -6px rgb(0 0 0 / 0.35), 0 0 0 3px #000, 6px 6px 0 3px #000;
+  animation: select-blink 840ms steps(1) infinite;
+}
+.select__ready:disabled {
+  animation: none;
+  color: var(--hero);
+  background: var(--fill);
+  font-size: clamp(14px, 5vmin, 22px);
+  box-shadow: 0 0 0 3px var(--hero), 0 0 0 6px #000;
+}
+/* Only the label blinks, as in the design. */
+@keyframes select-blink { 50% { color: transparent; text-shadow: none; } }
+.scanlines { background: repeating-linear-gradient(transparent 0 3px, rgb(0 0 0 / 0.18) 3px 4px); }
 
 /* Result */
 [data-outcome="win"] .result__outcome { color: var(--good); }

@@ -6,16 +6,18 @@ export interface CharacterCard {
   id: CharacterId;
   name: string;
   title: string;
+  language: string;
   tagline: string;
   ui: { speed: number; power: number; defense: number; range: number };
   ult: { name: string };
 }
 
-/** Used until the real data arrives, so the four cards are always tappable. */
+/** Used until the real data arrives, so all four fighters can always be picked. */
 export const placeholderCards: CharacterCard[] = CHARACTER_IDS.map((id) => ({
   id,
   name: id,
   title: '',
+  language: '',
   tagline: '',
   ui: { speed: 0, power: 0, defense: 0, range: 0 },
   ult: { name: '' },
