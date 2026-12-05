@@ -45,6 +45,9 @@ data class PhysicsDef(
 data class CombatDef(
     val blockChipRatio: Double, val hitstopHit: Int, val hitstopBlock: Int, val stunLockGraceFrames: Int,
     val ultMeterMax: Double, val meterPerDamageDealt: Double, val meterPerDamageTaken: Double,
+    /** Slow ult charge from walking and jumping. */
+    val meterPerSecondMoving: Double,
+   
     val lowHpRatio: Double, val inputBufferFrames: Int, val backWalkMultiplier: Double,
 )
 
@@ -265,6 +268,7 @@ object DataLoader {
         check(g.physics.hurtbox.width > 0 && g.physics.hurtbox.height > 0, f) { "hurtbox must have a size" }
         check(g.physics.pushbox.width in 0.0..(g.arena.maxX - g.arena.minX), f) { "pushbox.width must fit the arena" }
         check(g.combat.ultMeterMax > 0, f) { "ultMeterMax must be positive" }
+        check(g.combat.meterPerSecondMoving >= 0, f) { "meterPerSecondMoving must not be negative" }
         check(g.combat.blockChipRatio in 0.0..1.0, f) { "blockChipRatio must be 0..1" }
         check(
             listOf(g.combat.hitstopHit, g.combat.hitstopBlock, g.combat.stunLockGraceFrames, g.combat.inputBufferFrames)

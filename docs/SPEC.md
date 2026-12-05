@@ -303,6 +303,7 @@ Jump physics: `vy = +jumpVelocity` at takeoff, `vy -= gravity` per tick, land wh
 - Unblocked hit: `damage * defender.damageTakenMultiplier * attacker warm-up factor`, rounded.
 - Blocked hit on a blockable attack: `damage * blockChipRatio` (0.15) and `blockstun`. Attacks flagged `unblockable` / `ignoresBlock` ignore the block state.
 - Ult meter 0–100. Gain: `+meterPerDamageDealt * damage` for the attacker, `+meterPerDamageTaken * damage` for the defender (applies to blocked chip too, using chip damage). Meter is **not** gained from DoT.
+- Moving also fills the meter, slowly: `meterPerSecondMoving` (2.0, so 50 s of constant movement from empty) while walking either way or jumping. Only real displacement counts: standing, blocking, pushing into a wall, hitstop, intro and KO give nothing.
 - Chip damage is taken from the damage after both multipliers, then rounded once.
 - A fighter in `BLOCKSTUN` keeps blocking. "From the front" is judged by the attacker's position for body attacks and by the direction of travel for entities.
 - A fighter hit in the air falls while in `HITSTUN`. Pushback is applied at once.
@@ -335,7 +336,7 @@ Jump physics: `vy = +jumpVelocity` at takeoff, `vy -= gravity` per tick, land wh
   "physics": { "jumpVelocity": 26, "gravity": 1.0, "airPassHeight": 60,
                "hurtbox": { "width": 120, "height": 300 }, "pushbox": { "width": 100, "height": 300 } },
   "combat": { "blockChipRatio": 0.15, "hitstopHit": 5, "hitstopBlock": 3, "stunLockGraceFrames": 8,
-              "ultMeterMax": 100, "meterPerDamageDealt": 0.15, "meterPerDamageTaken": 0.25,
+              "ultMeterMax": 100, "meterPerDamageDealt": 0.15, "meterPerDamageTaken": 0.25, "meterPerSecondMoving": 2.0,
               "lowHpRatio": 0.25, "inputBufferFrames": 4, "backWalkMultiplier": 0.6 },
   "match": { "roundsToWin": 2, "roundSeconds": 45, "introFrames": 120, "koFrames": 150 },
   "timing": { "lobbyBannerMs": 2000, "selectIdleKickMs": 300000, "afterLockMs": 1500,

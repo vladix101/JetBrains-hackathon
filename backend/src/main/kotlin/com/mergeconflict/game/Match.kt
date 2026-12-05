@@ -134,6 +134,7 @@ class Match(
 
         // 3. Fighters. Positions are captured first so neither slot gets to see the other's move.
         val startX = fighters.map { it.x }
+        val startY = fighters.map { it.y }
         val spawns = mutableListOf<Pair<Fighter, UltDef>>()
         fighters.forEachIndexed { i, f ->
             val actions = mutableListOf<FighterAction>()
@@ -149,6 +150,7 @@ class Match(
         }
         // Walls apply before hits, so a dash cannot connect from outside the arena.
         fighters.forEach { Physics.clampToArena(it, globals) }
+        chargeFromMovement(startX, startY)
 
         // 4. Entities.
         entityList.forEach { it.advance() }
@@ -178,6 +180,15 @@ class Match(
             }
         }
         entityList.removeAll { it.expired }
+    }
+
+    /** Walking and jumping slowly fill the ult meter. Only real displacement counts, not holding into a wall. */
+    private fun chargeFromMovement(startX: List<Double>, startY: List<Double>) {
+        val gain = globals.combat.meterPerSecondMoving / globals.tickHz
+        fighters.forEachIndexed { i, f ->
+            val moving = f.state == FighterState.WALK || f.state == FighterState.BACK || f.state == FighterState.JUMP
+            if (moving && (f.x != startX[i] || f.y != startY[i])) Combat.gainMeter(f, gain, globals)
+        }
     }
 
     /** A leaking projectile that missed lands at the end of its range, or against a wall. */
