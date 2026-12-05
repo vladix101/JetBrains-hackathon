@@ -5,5 +5,10 @@
     "shared",
     "frontend",
     "phone"
-  ]
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspaces --if-present",
+    "build": "npm run build --workspaces --if-present",
+    "test": "npm test --workspaces --if-present"
+  }
 }

@@ -1,0 +1,134 @@
+/*
+ * TBD (design): PLACEHOLDER LOOK. Replace this whole file with the real design.
+ *
+ * Nothing in the TypeScript depends on anything here. Layout that the controls
+ * need lives in style.css. Hooks available to the design:
+ *
+ *   screens    .screen--connecting | queue | idle | lobby | select | loading | fight | result
+ *   buttons    .button  .button--primary  .select__lock  .reward__button
+ *              .result__funnel  .result__again  .action-button--punch | --ult
+ *   states     .is-selected .is-opponent (cards), .is-pressed (action buttons),
+ *              .is-ready (ULT), .is-active (stick zone), .is-mirrored (stick)
+ *              [aria-disabled] [aria-pressed] [data-slot="1|2"]
+ *              [data-outcome="win|loss"] [data-connected] [data-left|right|up]
+ *   variables  --meter (ULT, 0..1), --value (HP and stat bars, 0..1),
+ *              --stick-radius --stick-x --stick-y --knob-x --knob-y
+ */
+
+:root {
+  --bg: #16161a;
+  --surface: #26262d;
+  --line: #55555f;
+  --text: #f2f2f5;
+  --muted: #a0a0ab;
+  --accent: #7c6cff;
+  --p1: #3ea6ff;
+  --p2: #ff8a3e;
+  --good: #3ecf6e;
+  --bad: #ff5a5f;
+  --warn: #ffd23e;
+  --font: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+body { background: var(--bg); color: var(--text); font-family: var(--font); }
+
+.headline { font-size: clamp(22px, 6vmin, 40px); margin: 0 0 12px; }
+.subline { color: var(--muted); margin: 4px 0; }
+.error-text { color: var(--bad); }
+.tip { font-size: clamp(22px, 6vmin, 36px); max-width: 28ch; }
+
+.button {
+  font: inherit;
+  font-weight: 700;
+  font-size: 18px;
+  color: var(--text);
+  background: var(--surface);
+  border: 2px dashed var(--line);
+  border-radius: 8px;
+  padding: 14px 28px;
+  min-height: 52px;
+  text-decoration: none;
+}
+.button--primary { background: var(--accent); border-color: var(--accent); }
+.button:disabled { opacity: 0.4; }
+
+/* Character select */
+.select__opponent { margin: 0; color: var(--muted); }
+.card {
+  font: inherit;
+  font-size: 12px;
+  color: var(--text);
+  background: var(--surface);
+  border: 3px dashed var(--line);
+  border-radius: 8px;
+  padding: 6px;
+  gap: 3px;
+}
+.card.is-opponent { box-shadow: inset 0 -4px 0 var(--warn); }
+.card.is-selected { border: 3px solid var(--accent); }
+.card:disabled:not(.is-selected) { opacity: 0.4; }
+.card__portrait { width: 56px; height: 56px; background: var(--bg); font-size: 28px; }
+.card__name { font-size: 15px; font-weight: 700; }
+.card__title, .card__tagline { color: var(--muted); }
+.stat__bar { height: 6px; background: var(--bg); }
+.stat__bar::after { background: var(--accent); }
+
+/* Result */
+[data-outcome="win"] .result__outcome { color: var(--good); }
+[data-outcome="loss"] .result__outcome { color: var(--bad); }
+.defeat { background: var(--surface); border-left: 4px solid var(--bad); padding: 12px 20px; }
+.defeat__error { color: var(--bad); font-size: 18px; }
+.defeat__why { font-size: 14px; margin: 10px 0 0; }
+.defeat__traits { color: var(--muted); margin: 4px 0; }
+.defeat__message { margin: 4px 0; }
+.reward__code { font-size: 24px; }
+.reward__hint { font-size: 12px; color: var(--muted); }
+
+/* Fight */
+[data-slot="1"] { --slot-color: var(--p1); }
+[data-slot="2"] { --slot-color: var(--p2); }
+.screen--lobby .headline { color: var(--slot-color, var(--text)); }
+.hud__slot { background: var(--slot-color, var(--line)); color: var(--bg); font-weight: 700; padding: 4px 10px; }
+.hud__hp { height: 22px; background: var(--surface); }
+.hud__hp-fill { background: var(--good); }
+.hud__hp-text { font-size: 13px; line-height: 22px; text-shadow: 0 1px 2px #000; }
+.hud__link { font-size: 12px; color: var(--good); }
+.hud__link[data-connected="false"] { color: var(--bad); }
+.banner { background: var(--warn); color: #000; font-weight: 700; padding: 8px 20px; }
+
+.stick-hint { color: var(--line); border: 2px dashed var(--line); border-radius: 12px; margin: 8px; }
+.stick-base { border: 3px solid var(--line); border-radius: 50%; }
+.stick-knob { background: var(--muted); border-radius: 50%; }
+.stick-dir { background: var(--line); border-radius: 50%; }
+.stick-base[data-left="true"] .stick-dir--left,
+.stick-base[data-right="true"] .stick-dir--right,
+.stick-base[data-up="true"] .stick-dir--up { background: var(--accent); }
+.stick-base.is-mirrored { border-color: var(--warn); border-style: dashed; }
+
+.action-button {
+  font: inherit;
+  font-weight: 700;
+  font-size: clamp(16px, 5vmin, 28px);
+  color: var(--text);
+  background: var(--surface);
+  border: 4px solid var(--line);
+  border-radius: 50%;
+  padding: 0;
+}
+.action-button--punch { background: var(--bad); }
+.action-button.is-pressed { transform: scale(0.94); filter: brightness(1.3); }
+/* The meter ring. */
+.action-button--ult {
+  border: none;
+  background:
+    radial-gradient(closest-side, var(--surface) 82%, transparent 84%),
+    conic-gradient(var(--accent) calc(var(--meter, 0) * 360deg), var(--line) 0);
+}
+.action-button--ult[aria-disabled="true"] .action-button__label { opacity: 0.4; }
+.action-button--ult.is-ready { animation: pulse 0.9s infinite; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 10px rgb(124 108 255 / 0.35); } }
+
+.rotate-overlay { background: var(--bg); }
+.rotate-overlay__icon { font-size: 72px; }
+
+.debug-overlay { font-size: 11px; background: rgb(0 0 0 / 0.7); color: var(--good); padding: 4px 8px; }

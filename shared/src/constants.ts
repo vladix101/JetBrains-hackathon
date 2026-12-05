@@ -1,2 +1,24 @@
-// TODO: PROTOCOL_VERSION, input bits, enums (3.2)
-export {};
+// Protocol constants (docs/SPEC.md, 3.2). Must stay identical to the Kotlin side.
+
+export const PROTOCOL_VERSION = 1;
+
+export const INPUT = {
+  LEFT: 1,
+  RIGHT: 2,
+  UP: 4,
+  PUNCH: 8,
+  ULT: 16,
+} as const;
+
+export const CHARACTER_IDS = ['intellij', 'pycharm', 'webstorm', 'clion'] as const;
+export type CharacterId = (typeof CHARACTER_IDS)[number];
+
+export type Phase = 'LOBBY' | 'CHARACTER_SELECT' | 'LOADING' | 'FIGHT' | 'RESULT';
+
+export type FighterState =
+  | 'IDLE' | 'WALK' | 'BACK' | 'JUMP' | 'PUNCH' | 'ULT'
+  | 'HITSTUN' | 'BLOCKSTUN' | 'KO' | 'WIN';
+
+export type StatusName = 'REVERSED' | 'LEAK' | 'WARMUP';
+
+export type Slot = 1 | 2;
