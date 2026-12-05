@@ -52,6 +52,8 @@ export class FightScene implements Scene {
   private roundPhaseSince = 0;
   private popupSince = new Map<Slot, number>();
   private frozen = false;
+  /** Jumps heard so far, to take turns between the two jump sounds. */
+  private jumps = 0;
 
   constructor(private context: SceneContext, private queueLength: number) {}
 
@@ -65,6 +67,12 @@ export class FightScene implements Scene {
     }
 
     for (const f of snap.f) {
+      const before = this.snap?.f.find((x) => x.slot === f.slot);
+      // Holding up jumps again on the landing tick, so only `sf` starting over shows it. A fighter
+      // hit in the air goes back to JUMP without having jumped.
+      if (f.st === 'JUMP' && before?.st !== 'HITSTUN' && (before?.st !== 'JUMP' || f.sf < before.sf)) {
+        audio.play(this.jumps++ % 2 === 0 ? 'jump1' : 'jump2');
+      }
       // Hits of a combo can follow each other without leaving PUNCH.
       const seen = this.states.get(f.slot);
       if (seen?.st === f.st && seen.combo === f.combo) continue;

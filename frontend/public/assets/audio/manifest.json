@@ -2,6 +2,8 @@
   "sfx": {
     "hit": "punch.mp3",
     "hit_finisher": "third-punch.mp3",
+    "jump1": "jump1.mp3",
+    "jump2": "jump2.mp3",
     "ult_pycharm": "pycharm.mp3",
     "ult_intellij": "intellij.mp3",
     "ult_webstorm": "webstorm.mp3",
