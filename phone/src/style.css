@@ -94,6 +94,22 @@ html, body {
   .select__tag, .nameplate__sub { display: none; }
 }
 
+/* Loading: title, tip panel, progress bar. */
+.screen--loading { position: relative; gap: 3vmin; }
+.screen--loading > * { flex: none; width: min(100%, 680px); }
+.screen--loading > .scanlines { width: auto; }
+.loading__title { position: relative; }
+/* The dots hang off the title, so it does not shift while they animate. */
+.loading__dots { position: absolute; left: 100%; text-align: left; }
+.tip-panel__header { display: flex; align-items: center; gap: 8px; }
+.tip-panel__row { display: flex; gap: 12px; text-align: left; }
+.tip__rest { visibility: hidden; }
+.tip__caret { display: inline-block; width: 0; position: relative; visibility: hidden; }
+.tip__caret.is-on { visibility: visible; }
+.loading__status { display: flex; justify-content: space-between; gap: 8px; }
+.loading__bar { display: grid; grid-template-columns: repeat(36, 1fr); }
+.loading__file { text-align: left; min-height: 1.4em; }
+
 /* Result */
 .screen--result { gap: 12px; }
 .reward__button { display: flex; flex-direction: column; align-items: center; }

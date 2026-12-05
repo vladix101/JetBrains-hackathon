@@ -10,6 +10,8 @@
  *   select     .select__badge .select__title .select__opponent .panel .stat__block
  *              .spotlight .fighter[data-offset] .nameplate .arrow .select__ready .scanlines
  *              [data-character] on the screen and on each fighter
+ *   loading    .loading__title .tip-panel .tip .loading__bar .loading__segment[.is-filled]
+ *              .loading__progress.is-ready, --phase (bar color) --highlight (tip row)
  *   buttons    .button  .button--primary  .reward__button
  *              .result__funnel  .result__again  .action-button--punch | --ult
  *   states     .is-ready (select screen, opponent text), .is-filled (stat block),
@@ -57,7 +59,6 @@ body { background: var(--bg); color: var(--text); font-family: var(--font); }
 .headline { font-size: clamp(22px, 6vmin, 40px); margin: 0 0 12px; }
 .subline { color: var(--muted); margin: 4px 0; }
 .error-text { color: var(--bad); }
-.tip { font-size: clamp(22px, 6vmin, 36px); max-width: 28ch; }
 
 .button {
   font: inherit;
@@ -211,6 +212,60 @@ body { background: var(--bg); color: var(--text); font-family: var(--font); }
 /* Only the label blinks, as in the design. */
 @keyframes select-blink { 50% { color: transparent; text-shadow: none; } }
 .scanlines { background: repeating-linear-gradient(transparent 0 3px, rgb(0 0 0 / 0.18) 3px 4px); }
+
+/* Loading, from temp-assets/LoadingScene.ts */
+.screen--loading {
+  --shadow: #000088;
+  color: #f2f4ff;
+  font-family: var(--font-body);
+  font-weight: 700;
+  text-transform: uppercase;
+  text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 2px 2px 0 var(--shadow);
+  /* Black with a radial glow in hard bands. */
+  background: radial-gradient(circle,
+    #26175a 0 9%, #211552 0 14%, #1b1349 0 19%, #16113f 0 25%,
+    #110f34 0 31%, #0c0e28 0 37%, #080a1c 0 43%, #05060f 0 50%, #000 0);
+}
+.screen--loading h1, .screen--loading h2, .screen--loading p { margin: 0; }
+.loading__title {
+  font-family: var(--font-title);
+  font-weight: 400;
+  font-size: clamp(24px, 10vmin, 56px);
+  text-shadow: none;
+  color: #ffb000;
+}
+/* Only as wide as the word, so the dots follow it. */
+.screen--loading > .loading__title { width: auto; }
+.tip-panel { background: #0e1220; border: 3px solid #3d4a6b; box-shadow: 0 0 0 2px #000; }
+.tip-panel__header { padding: 8px 12px; border-bottom: 2px solid #232b42; }
+.screen--loading .tip-panel__heading { font-size: 14px; color: #ffd23f; }
+.tip-panel__bulb {
+  width: 10px;
+  height: 10px;
+  margin-bottom: 5px;
+  background: #ffd23f;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #000, 0 7px 0 -2px #8a94b0;
+}
+.tip-panel__row {
+  --highlight: 1;
+  padding: 3vmin 12px;
+  border-left: 8px solid #4ee08f;
+  background: rgb(29 92 58 / var(--highlight));
+}
+.tip-panel__mark { color: #ffd23f; font-size: clamp(16px, 5vmin, 26px); }
+.screen--loading .tip { font-size: clamp(15px, 4.8vmin, 24px); line-height: 1.5; }
+.tip__caret::after { content: ''; position: absolute; left: 1px; bottom: -0.2em; width: 0.55em; height: 1.05em; background: #f2f4ff; }
+.loading__progress { --phase: #21d789; }
+.loading__status { font-size: 14px; margin-bottom: 6px; }
+.loading__bar { gap: 2px; padding: 5px; background: #000; border: 3px solid #3d4a6b; }
+.loading__segment { height: clamp(14px, 4.5vmin, 24px); background: #1b2133; }
+.loading__segment.is-filled {
+  background: var(--phase);
+  box-shadow: inset 0 2px rgb(255 255 255 / 0.35), inset 0 -3px rgb(0 0 0 / 0.35);
+}
+.loading__progress.is-ready .loading__label { color: #4ee08f; }
+.screen--loading .loading__file { font-size: 10px; color: #5b6585; text-transform: none; text-shadow: none; margin-top: 6px; }
 
 /* Result */
 [data-outcome="win"] .result__outcome { color: var(--good); }

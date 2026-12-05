@@ -338,7 +338,7 @@ Jump physics: `vy = +jumpVelocity` at takeoff, `vy -= gravity` per tick, land wh
               "lowHpRatio": 0.25, "inputBufferFrames": 4, "backWalkMultiplier": 0.6 },
   "match": { "roundsToWin": 2, "roundSeconds": 45, "introFrames": 120, "koFrames": 150 },
   "timing": { "lobbyBannerMs": 2000, "selectIdleKickMs": 300000, "afterLockMs": 1500,
-              "loadingMinMs": 3500, "resultMinMs": 12000, "idleKickMs": 300000,
+              "loadingMinMs": 7000, "resultMinMs": 12000, "idleKickMs": 300000,
               "reconnectGraceMs": 8000, "queueConfirmMs": 20000 },
   "funnel": { "url": "https://www.jetbrains.com/", "label": "Try JetBrains IDEs free" }
 }

@@ -29,7 +29,7 @@ Section numbers are shared across all spec files, so "Section 3" or "9.1" mean t
 | `you.status = IDLE` (kicked) | "Timed out. Scan the QR code again." |
 | LOBBY (slot held) | "You are P1 — waiting for challenger…" |
 | CHARACTER_SELECT | Carousel of the four characters with a `READY!` button (see 8.2.1). Shows the opponent's pick/lock state |
-| LOADING | The tip, large |
+| LOADING | `LOADING...`, the tip of the day and a progress bar (see 8.2.2), for `minMs` (7 s) |
 | FIGHT | The controller (8.3) |
 | RESULT | "Build successful" / "Build failed", for the loser the `defeat` panel (error, traits, message), a funnel button (`funnel.label` → opens `funnel.url` in a new tab), the winner's `code` if present (tap to copy), a `Play again` button (sends `queue`) |
 
@@ -49,6 +49,15 @@ Design source: `temp-assets/CharacterSelectScene.ts`, a 1920×1080 Phaser protot
 - Landscape: stats, spotlight and details side by side. Portrait: spotlight on top, the two panels below.
 - Player colors everywhere on the phone: 1P red, 2P blue.
 - **TBD (design):** the prototype refers to files that have not been delivered: fighter data (per-character colors, strengths, weaknesses, ultimate descriptions, HP and CHARGE stats), the one-color body font, arena background, sprites and mockups. Until then the phone uses `ui` and `tagline` from `characters.json` (speed, power, defense, range), the player color as accent, a monospace body font, a plain background and the portrait or its initial letter.
+
+#### 8.2.2 Loading screen
+
+Design source: `temp-assets/LoadingScene.ts`. Rebuilt in HTML/CSS, not Phaser. It lasts `timing.loadingMinMs` (7000) between character select and the fight, on the phone and the display.
+
+- Black with a banded radial glow; `LOADING` with animated dots in the title font.
+- "Tip of the Day" panel with the one tip the server sent, typed in on a green "added line" that then fades. Both screens show the same tip. The prototype rotates every 10 s from its own list; in 7 s it would never rotate, and its `tips.ts` was not delivered.
+- Mock progress bar of 36 segments with joke phase names and file names. It fills up and shows `READY!` just before the screen ends.
+- The timing and phase list live in `shared/src/loading.ts`, used by both screens.
 
 ### 8.3 Fight controller
 
