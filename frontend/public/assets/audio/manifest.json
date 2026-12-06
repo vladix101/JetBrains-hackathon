@@ -16,7 +16,8 @@
     "name_goland": "goland.mp3",
     "versus": "versus.ogg",
     "lets_fight": "lets-fight.mp3",
-    "round_start": "round-start.mp3"
+    "round_start": "round-start.mp3",
+    "ko": "ko.mp3"
   },
   "music": {
     "lobby": "loop-ZaSelect.ogg",

@@ -154,7 +154,8 @@ export class FightScene implements Scene {
         }
         case 'ko':
           this.vfx.shake(30, 400, now);
-          audio.play('ko');
+          // The announcer, so it is heard over the fight music.
+          audio.announce(['ko'], 0.05);
           break;
         default:
           break;
