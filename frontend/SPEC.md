@@ -79,7 +79,7 @@ Section numbers are shared across all spec files, so "Section 3" or "9.1" mean t
 
 ### 7.3 Join URL construction (important)
 
-The display builds QR contents itself: `joinBase + "/play/?slot=" + n`.
+The display builds QR contents itself: both QRs show `joinBase + "/play/"`, and the server seats each phone in the first free slot.
 
 - If the display page was opened via a non-localhost host (tunnel hostname or LAN IP), `joinBase = location.origin`. This makes tunnels work with zero configuration: open the display through the tunnel URL.
 - If the display page is on `localhost`/`127.0.0.1`, use `lanBaseUrl` from `/api/config` (server-detected LAN IPv4; if several, the first private address; `PUBLIC_BASE_URL` overrides everything).

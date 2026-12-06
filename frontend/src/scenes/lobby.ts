@@ -50,7 +50,8 @@ export class LobbyScene implements Scene {
       if (status === 'READY') {
         text(ctx, `P${slot} READY ✓`, cx, QR_Y + QR_SIZE / 2, { size: 56, color: COLOR.good });
       } else if (base) {
-        qr(ctx, joinUrl(base, slot), x, QR_Y, QR_SIZE);
+        // Both lead to the same link: the server seats each phone in the first free slot.
+        qr(ctx, joinUrl(base), x, QR_Y, QR_SIZE);
       }
       text(ctx, LABELS[slot], cx, QR_Y + QR_SIZE + 56, { size: 30, color: slotColor(slot) });
     }
