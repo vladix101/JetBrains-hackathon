@@ -69,6 +69,8 @@ export class FightScene implements Scene {
     const now = performance.now();
     const { audio } = this.context;
     if (snap.round.phase !== this.roundPhase) {
+      // The bell rings as the fighters are let loose, not as the intro starts.
+      if (snap.round.phase === 'FIGHT' && this.roundPhase === 'INTRO') audio.play('round_start');
       this.roundPhase = snap.round.phase;
       this.roundPhaseSince = snap.tick;
       if (snap.round.phase === 'INTRO') this.popupSince.clear();
@@ -153,9 +155,6 @@ export class FightScene implements Scene {
         case 'ko':
           this.vfx.shake(30, 400, now);
           audio.play('ko');
-          break;
-        case 'round_start':
-          audio.play('round_start');
           break;
         default:
           break;

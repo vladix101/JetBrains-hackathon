@@ -15,7 +15,8 @@
     "name_clion": "clion.mp3",
     "name_goland": "goland.mp3",
     "versus": "versus.ogg",
-    "lets_fight": "lets-fight.mp3"
+    "lets_fight": "lets-fight.mp3",
+    "round_start": "round-start.mp3"
   },
   "music": {
     "lobby": "loop-ZaSelect.ogg",
