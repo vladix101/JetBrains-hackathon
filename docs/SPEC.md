@@ -194,7 +194,7 @@ On connect (and reconnect) the server immediately sends the current `phase` (and
 
 // CHARACTER_SELECT
 { t:"phase", phase:"CHARACTER_SELECT",   // no countdown and no automatic pick; once both are
-                                         // locked it stays for versusMs (the display reveals the picks)
+                                         // locked it stays for versusMs (the display shows the matchup)
   slots: [{ slot:1, characterId: CharacterId|null, locked: boolean },
           { slot:2, characterId: CharacterId|null, locked: boolean }] }
 

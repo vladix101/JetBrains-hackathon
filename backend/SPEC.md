@@ -83,7 +83,7 @@ How the rules above are applied:
 ### 6.5 Character select
 
 - Each player sends `select` freely (changes allowed until locked) and `lock{locked:true}`. Unlock allowed until both are locked.
-- Both locked → wait `versusMs` (5500), while the display reveals and announces the matchup ([frontend spec](../frontend/SPEC.md) 7.2) → `ARENA_SELECT`. The announcement takes up to about 5 s, so do not set it much lower.
+- Both locked → wait `versusMs` (5500), while the display shows and announces the matchup ([frontend spec](../frontend/SPEC.md) 7.2) → `ARENA_SELECT`. The announcement takes up to about 5 s, so do not set it much lower.
 - Nobody is ever locked in automatically. The phase lasts until both players lock, or one is gone (back to `LOBBY`).
 - A player who has not locked and sends no `select` or `lock` for `selectIdleKickMs` (5 min) is removed with `you{IDLE, reason:"idle_timeout"}`. A locked player waiting for the opponent is never removed. No countdown is sent to clients.
 - ASSUMPTION: both players may pick the same character (mirror match). The display tints P2's sprite (hue shift) so the fighters are distinguishable.
