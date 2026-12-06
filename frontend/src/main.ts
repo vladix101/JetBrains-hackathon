@@ -110,7 +110,12 @@ const connection = new Connection(
   { onMessage, onStatus: (open) => (connected = open) },
 );
 
-function frame(now: number): void {
+function frame(): void {
+  // Scheduled first, so a frame that throws costs that one frame and never freezes the screen.
+  requestAnimationFrame(frame);
+  // Not the rAF timestamp: it can be earlier than the performance.now() that snapshots
+  // were handled at, which would make effects see negative ages.
+  const now = performance.now();
   ctx.imageSmoothingEnabled = false;
   if (scene) scene.draw(ctx, now);
   else context.arena.draw(ctx, now);
@@ -120,7 +125,6 @@ function frame(now: number): void {
     text(ctx, 'Reconnecting…', WIDTH / 2, HEIGHT / 2, { size: 70, color: COLOR.warn });
   }
   debug?.draw(ctx, now);
-  requestAnimationFrame(frame);
 }
 
 // No start screen (7.1). Browsers that block autoplay let the sound in on the first click or key.

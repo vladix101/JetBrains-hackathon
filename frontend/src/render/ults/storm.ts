@@ -22,6 +22,9 @@ const STRIKE_SCALE = 5;
 const CALM_AFTER_MS = 700;
 const CALM_MS = 600;
 const AFTERMATH_MS = 1800;
+/** How long the bolt stays up: solid at first, then flickering out. */
+const BOLT_MS = 700;
+const BOLT_SOLID_MS = 320;
 
 type StormFx = Extract<UltFx, { kind: 'storm' }>;
 type Point = [number, number];
@@ -189,6 +192,12 @@ export class Storm implements UltEffect {
     ctx.save();
     ctx.imageSmoothingEnabled = false;
 
+    // The flash goes under the bolt, so it lights the scene without hiding the strike.
+    if (d < 90) {
+      ctx.fillStyle = `rgba(255,255,255,${0.75 * (1 - d / 90)})`;
+      ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    }
+
     // scorch mark
     if (d > 100) {
       ctx.fillStyle = `rgba(0,0,0,${0.55 * (1 - clamp((d - 900) / 900))})`;
@@ -199,14 +208,18 @@ export class Storm implements UltEffect {
     }
 
     const images = strip(this.art, this.fx);
-    if (d < 380 && (d < 120 || Math.floor(d / 45) % 2 === 0)) {
+    if (d < BOLT_MS && (d < BOLT_SOLID_MS || Math.floor(d / 60) % 2 === 0)) {
       const seed = Math.floor(d / 90) * 31 + 5;
       const { frameWidth: fw, frameHeight: fh, frames } = this.fx;
       if (images) {
+        // The strip is thin and pale: a dark edge and a yellow halo keep it readable on any arena.
+        ctx.save();
+        ctx.filter = 'drop-shadow(0 0 4px #000) drop-shadow(0 0 4px #000) drop-shadow(0 0 22px #ffd21f)';
         ctx.drawImage(
           images.right, (Math.floor(d / 50) % frames) * fw, 0, fw, fh,
           x - (fw * STRIKE_SCALE) / 2, FLOOR_Y - fh * STRIKE_SCALE, fw * STRIKE_SCALE, fh * STRIKE_SCALE,
         );
+        ctx.restore();
       } else {
         bolt(ctx, path(seed, x, -10, x, FLOOR_Y, 14, 120), 24, 8);
       }
@@ -239,11 +252,6 @@ export class Storm implements UltEffect {
         ctx.fillStyle = i % 3 ? YELLOW : CYAN;
         ctx.fillRect(px, py, 8, 8);
       }
-    }
-
-    if (d < 70) {
-      ctx.fillStyle = `rgba(255,255,255,${0.85 - d / 100})`;
-      ctx.fillRect(0, 0, WIDTH, HEIGHT);
     }
     ctx.restore();
   }
