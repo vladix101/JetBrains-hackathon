@@ -1,0 +1,12 @@
+**/node_modules
+**/build
+.gradle
+.kotlin
+.git
+.idea
+backend/src/main/resources/static
+data/reward-codes.txt
+issued-codes.log
+*.log
+.env
+.env.*

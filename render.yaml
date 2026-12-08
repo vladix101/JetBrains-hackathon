@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: jetfight
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: main
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/config
+    # Deploy each push to main, but only after the GitHub Actions CI passes.
+    autoDeployTrigger: checksPass
