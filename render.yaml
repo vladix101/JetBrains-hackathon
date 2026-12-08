@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: merge-conflict
+    name: jetfight
     runtime: docker
     plan: free
     region: frankfurt
