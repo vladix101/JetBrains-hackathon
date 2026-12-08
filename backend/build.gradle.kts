@@ -5,7 +5,8 @@ plugins {
 }
 
 kotlin {
-    jvmToolchain(21)
+    // JDK 21 by default; override locally with jdkVersion=NN in ~/.gradle/gradle.properties.
+    jvmToolchain((findProperty("jdkVersion") as String?)?.toInt() ?: 21)
 }
 
 application {
